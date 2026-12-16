@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{Areas/Admin/Shared/_Layout :: page(~{::content}, 'Xóa Thuốc', ~{::scripts})}">
+<th:block th:fragment="content">
+
+
+
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-lg-6">
+            <div class="card shadow mb-4" style="border-radius: 1rem; border: none; overflow: hidden;">
+                <div class="card-header py-3" style="background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%); color: white;">
+                    <h6 class="m-0 font-weight-bold text-center"><i class="fas fa-exclamation-triangle mr-2"></i>Xác nhận xóa thuốc</h6>
+                </div>
+                <div class="card-body p-5 text-center">
+                    <div class="mb-3">
+<th:block th:if="${!#strings.isEmpty(row['ImageUrl'])}">
+                            <img th:src="@{/danh-muc/thuoc/anh(id=${row.MedicineID})}" style="width: 80px; height: 80px; border-radius: 1rem; object-fit: cover; border: 3px solid #fdeaea;" alt="Thuốc">
+</th:block>
+<th:block th:unless="${!#strings.isEmpty(row['ImageUrl'])}">
+                            <div style="width: 80px; height: 80px; border-radius: 1rem; display: inline-flex; align-items: center; justify-content: center; font-size: 2.5rem; color: #eb3349; background: #fdeaea; margin: 0 auto;">
+                                <i class="fas fa-capsules"></i>
+                            </div>
+</th:block>
+                    </div>
+
+                    <h4 class="font-weight-bold text-gray-800 mb-2">[[${row.MedicineName}]]</h4>
+<th:block th:if="${!#strings.isEmpty(row.MedicineCode)}">
+                        <p class="text-muted mb-1">Mã: <strong>[[${row.MedicineCode}]]</strong></p>
+</th:block>
+                    <p class="mb-1"><strong style="color: #009efd;">[[${#numbers.formatDecimal(row.Price ?: 0,1,'POINT',0,'COMMA')}]] VNĐ</strong> / [[${row.Unit}]]</p>
+                    <p class="text-muted mb-4">Tồn kho: <strong>[[${row.StockQuantity}]] [[${row.Unit}]]</strong></p>
+
+<th:block th:if="${usageCount > 0}">
+                        <div class="alert alert-warning" role="alert">
+                            <strong>Lưu ý:</strong> Thuốc này đã được kê <strong>[[${usageCount}]] lần</strong> trong đơn thuốc. Hệ thống sẽ từ chối xóa.
+                        </div>
+</th:block>
+
+                    <div class="alert alert-danger" role="alert">
+                        <strong>Cảnh báo:</strong> Hành động này không thể hoàn tác.
+                    </div>
+
+                    <form th:action="@{/Admin/Medicine/Delete}" method="post" class="mt-4">
+                <input type="hidden" name="version" th:value="${version}">
+                        <input type="hidden" id="MedicineID" name="MedicineID" th:value="${row['MedicineID']}" />
+                        <button type="submit" class="btn btn-danger px-4 py-2 mr-2" style="border-radius: 0.5rem; background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%); border: none;">
+                            <i class="fas fa-trash-alt mr-2"></i> Xác nhận Xóa
+                        </button>
+                        <a th:href="@{/Admin/Medicine/Index}" class="btn btn-secondary px-4 py-2" style="border-radius: 0.5rem;">
+                            Hủy bỏ
+                        </a>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</th:block>
+<th:block th:fragment="scripts"></th:block></html>

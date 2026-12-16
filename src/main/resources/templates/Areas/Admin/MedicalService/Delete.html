@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{Areas/Admin/Shared/_Layout :: page(~{::content}, 'Xóa Dịch vụ Y tế', ~{::scripts})}">
+<th:block th:fragment="content">
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-lg-6">
+            <div class="card shadow mb-4" style="border-radius: 1rem; border: none; overflow: hidden;">
+                <div class="card-header py-3" style="background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%); color: white;">
+                    <h6 class="m-0 font-weight-bold text-center"><i class="fas fa-exclamation-triangle mr-2"></i>Xác nhận xóa dịch vụ</h6>
+                </div>
+                <div class="card-body p-5 text-center">
+                    <div class="mb-4" style="font-size: 4rem; color: #eb3349;">
+                        <i class="fas fa-hand-holding-medical"></i>
+                    </div>
+
+                    <h4 class="font-weight-bold text-gray-800 mb-2">[[${row.ServiceName}]]</h4>
+                    <p class="text-muted mb-1">Mã: <strong>#DV-[[${row.ServiceID}]]</strong></p>
+                    <p class="mb-4"><span class="font-weight-bold" style="color: #00b09b; font-size: 1.2rem;">[[${#numbers.formatDecimal(row.BasePrice ?: 0,1,'POINT',0,'COMMA')}]] VNĐ</span></p>
+
+                    <th:block th:if="${usageCount > 0}">
+                        <div class="alert alert-warning" role="alert">
+                            <strong>Lưu ý:</strong> Dịch vụ này đã được sử dụng <strong>[[${usageCount}]] lần</strong> trong các bệnh án. Việc xóa có thể gây lỗi dữ liệu.
+                        </div>
+                    </th:block>
+
+                    <div class="alert alert-danger" role="alert">
+                        <strong>Cảnh báo:</strong> Hành động này không thể hoàn tác. Nếu dịch vụ đã có liên kết với bệnh án, hệ thống sẽ từ chối xóa.
+                    </div>
+
+                    <form th:action="@{/Admin/MedicalService/Delete}" method="post" class="mt-4">
+                        <input type="hidden" name="version" th:value="${version}">
+                        <input type="hidden" id="ServiceID" name="ServiceID" th:value="${row['ServiceID']}" />
+                        <button type="submit" class="btn btn-danger px-4 py-2 mr-2" style="border-radius: 0.5rem; background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%); border: none;">
+                            <i class="fas fa-trash-alt mr-2"></i> Xác nhận Xóa
+                        </button>
+                        <a th:href="@{/Admin/MedicalService/Index}" class="btn btn-secondary px-4 py-2" style="border-radius: 0.5rem;">
+                            Hủy bỏ
+                        </a>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</th:block>
+<th:block th:fragment="scripts"></th:block></html>

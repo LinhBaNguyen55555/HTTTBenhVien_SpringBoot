@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{Areas/Admin/Shared/_Layout :: page(~{::content}, 'Cập nhật Bệnh án', ~{::scripts})}">
+<th:block th:fragment="content">
+<style>
+    .card-header-gradient { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; }
+    .vital-card { background: #f8f9fe; border-radius: 0.75rem; padding: 1.25rem; border: 1px solid #e8edfc; }
+    .vital-input { text-align: center; font-weight: 700; font-size: 1.1rem; }
+    .vital-label { font-size: 0.8rem; color: #764ba2; font-weight: 600; text-align: center; }
+    .vital-unit { font-size: 0.75rem; color: #a0aec0; text-align: center; }
+</style>
+
+<div class="container-fluid">
+    <div class="card shadow mb-4">
+        <div class="card-header card-header-gradient py-3">
+            <h6 class="m-0 font-weight-bold"><i class="fas fa-edit mr-2"></i>Cập nhật bệnh án #[[${row.RecordId}]]</h6>
+        </div>
+        <div class="card-body p-4">
+            <form method="post" th:action="@{/Admin/MedicalRecord/Edit}">
+                <div th:if="${!#strings.isEmpty(error)}" th:text="${error}" class="text-danger mb-3"></div>
+                <input type="hidden" id="RecordId" name="RecordId" th:value="${row['RecordId']}" />
+
+                <h5 class="border-bottom pb-2 mb-4" style="color: #764ba2;"><i class="fas fa-users mr-2"></i>Thông tin khám bệnh</h5>
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="form-group mb-3">
+                            <label for="PatientId" class="font-weight-bold">Bệnh nhân <span class="text-danger">*</span></label>
+                            <select id="PatientId" name="PatientId" class="form-control"  required>
+                                <option value="">-- Chọn Bệnh nhân --</option>
+                            <option th:each="opt : ${patients}" th:value="${opt.id}" th:text="${opt.label}" th:selected="${opt.id.toString() == row['PatientId']?.toString()}"></option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="form-group mb-3">
+                            <label for="DoctorId" class="font-weight-bold">Bác sĩ khám <span class="text-danger">*</span></label>
+                            <select id="DoctorId" name="DoctorId" class="form-control"  required>
+                                <option value="">-- Chọn Bác sĩ --</option>
+                            <option th:each="opt : ${doctors}" th:value="${opt.id}" th:text="${opt.label}" th:selected="${opt.id.toString() == row['DoctorId']?.toString()}"></option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="form-group mb-3">
+                            <label for="VisitDate" class="font-weight-bold">Ngày khám <span class="text-danger">*</span></label>
+                            <input id="VisitDate" name="VisitDate" th:value="${row['VisitDate']}" type="date" class="form-control" required />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="form-group mb-3">
+                            <label for="RecordType" class="font-weight-bold">Loại khám</label>
+                            <select id="RecordType" name="RecordType" class="form-control">
+                                <option value="">-- Chọn --</option>
+                                <option value="Khám mới" th:selected="${row['RecordType'] == 'Khám mới'}">Khám mới</option>
+                                <option value="Tái khám" th:selected="${row['RecordType'] == 'Tái khám'}">Tái khám</option>
+                                <option value="Cấp cứu" th:selected="${row['RecordType'] == 'Cấp cứu'}">Cấp cứu</option>
+                                <option value="Nhập viện" th:selected="${row['RecordType'] == 'Nhập viện'}">Nhập viện</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="form-group mb-3">
+                            <label for="IcdCode" class="font-weight-bold">Mã bệnh ICD-10</label>
+                            <select id="IcdCode" name="IcdCode" class="form-control" >
+                                <option value="">-- Chọn mã bệnh --</option>
+                            <option th:each="opt : ${codes}" th:value="${opt.id}" th:text="${opt.label}" th:selected="${opt.id.toString() == row['IcdCode']?.toString()}"></option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="form-group mb-3">
+                            <label for="AppointmentId" class="font-weight-bold">Mã lịch hẹn</label>
+                            <input id="AppointmentId" name="AppointmentId" th:value="${row['AppointmentId']}" type="number" class="form-control" />
+                        </div>
+                    </div>
+                </div>
+
+                <h5 class="border-bottom pb-2 mt-4 mb-4" style="color: #764ba2;"><i class="fas fa-heartbeat mr-2"></i>Chỉ số sinh tồn (Vital Signs)</h5>
+                <div class="vital-card mb-4">
+                    <div class="row">
+                        <div class="col-md-2">
+                            <div class="form-group text-center mb-2">
+                                <label class="vital-label"><i class="fas fa-tint text-danger mr-1"></i>Huyết áp</label>
+                                <input id="BloodPressure" name="BloodPressure" th:value="${row['BloodPressure']}" class="form-control vital-input" placeholder="120/80" />
+                                <small class="vital-unit">mmHg</small>
+                            </div>
+                        </div>
+                        <div class="col-md-2">
+                            <div class="form-group text-center mb-2">
+                                <label class="vital-label"><i class="fas fa-heartbeat text-primary mr-1"></i>Mạch</label>
+                                <input id="PulseRate" name="PulseRate" th:value="${row['PulseRate']}" type="number" class="form-control vital-input" placeholder="80" />
+                                <small class="vital-unit">lần/phút</small>
+                            </div>
+                        </div>
+                        <div class="col-md-2">
+                            <div class="form-group text-center mb-2">
+                                <label class="vital-label"><i class="fas fa-thermometer-half text-warning mr-1"></i>Nhiệt độ</label>
+                                <input id="Temperature" name="Temperature" th:value="${row['Temperature']}" type="number" step="0.1" class="form-control vital-input" placeholder="37.0" />
+                                <small class="vital-unit">°C</small>
+                            </div>
+                        </div>
+                        <div class="col-md-2">
+                            <div class="form-group text-center mb-2">
+                                <label class="vital-label"><i class="fas fa-ruler-vertical text-success mr-1"></i>Chiều cao</label>
+                                <input id="Height" name="Height" th:value="${row['Height']}" type="number" class="form-control vital-input" placeholder="170" />
+                                <small class="vital-unit">cm</small>
+                            </div>
+                        </div>
+                        <div class="col-md-2">
+                            <div class="form-group text-center mb-2">
+                                <label class="vital-label"><i class="fas fa-weight text-info mr-1"></i>Cân nặng</label>
+                                <input id="Weight" name="Weight" th:value="${row['Weight']}" type="number" step="0.1" class="form-control vital-input" placeholder="60.0" />
+                                <small class="vital-unit">kg</small>
+                            </div>
+                        </div>
+                        <div class="col-md-2">
+                            <div class="form-group text-center mb-2">
+                                <label class="vital-label"><i class="fas fa-lungs text-danger mr-1"></i>SpO2</label>
+                                <input id="SpO2" name="SpO2" th:value="${row['SpO2']}" type="number" class="form-control vital-input" placeholder="98" />
+                                <small class="vital-unit">%</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <h5 class="border-bottom pb-2 mt-4 mb-4" style="color: #764ba2;"><i class="fas fa-stethoscope mr-2"></i>Kết quả khám</h5>
+                <div class="row">
+                    <div class="col-md-12">
+                        <div class="form-group mb-3">
+                            <label for="Symptoms" class="font-weight-bold">Triệu chứng <span class="text-danger">*</span></label>
+                            <textarea id="Symptoms" name="Symptoms" th:text="${row['Symptoms']}" class="form-control" rows="3" required></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group mb-3">
+                            <label for="Diagnosis" class="font-weight-bold">Chẩn đoán <span class="text-danger">*</span></label>
+                            <textarea id="Diagnosis" name="Diagnosis" th:text="${row['Diagnosis']}" class="form-control" rows="3" required></textarea>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group mb-3">
+                            <label for="Conclusion" class="font-weight-bold">Kết luận / Hướng điều trị</label>
+                            <textarea id="Conclusion" name="Conclusion" th:text="${row['Conclusion']}" class="form-control" rows="3"></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-12">
+                        <div class="form-group mb-3">
+                            <label for="Notes" class="font-weight-bold">Ghi chú thêm</label>
+                            <textarea id="Notes" name="Notes" th:text="${row['Notes']}" class="form-control" rows="2"></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <hr class="mt-4 mb-4" />
+                <div class="text-center">
+                    <button type="submit" class="btn px-5 py-2 mr-3" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border: none; color: white; font-weight: 600;">
+                        <i class="fas fa-save mr-2"></i> Lưu thay đổi
+                    </button>
+                    <a th:href="@{/Admin/MedicalRecord/Index}" class="btn btn-secondary px-5 py-2">
+                        <i class="fas fa-arrow-left mr-2"></i> Quay lại
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+</th:block>
+<th:block th:fragment="scripts">
+    <th:block th:replace="~{Areas/Admin/Shared/_ValidationScriptsPartial :: scripts}"></th:block>
+</th:block>
+</html>

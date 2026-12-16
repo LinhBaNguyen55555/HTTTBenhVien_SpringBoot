@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{Areas/Admin/Shared/_Layout :: page(~{::content}, 'Bảng điều khiển', ~{::scripts})}">
+<th:block th:fragment="content">
+<style>
+    .dashboard-container { padding: 1.5rem; background: #f8fafc; min-height: 100vh; }
+    .header-greeting h2 { color: #1a202c; font-weight: 800; letter-spacing: -0.025em; }
+    .header-date { color: #718096; font-weight: 500; }
+    
+    .stat-widget {
+        background: white; border-radius: 1.25rem; padding: 1.5rem; border: 1px solid #edf2f7;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); position: relative; overflow: hidden;
+    }
+    .stat-widget:hover { transform: translateY(-4px); box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04); }
+    .stat-widget .icon-box {
+        width: 56px; height: 56px; border-radius: 1rem; display: flex; align-items: center; justify-content: center; font-size: 1.5rem;
+        margin-bottom: 1.25rem;
+    }
+    .stat-widget .label { color: #718096; font-size: 0.875rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+    .stat-widget .value { color: #1a202c; font-size: 1.75rem; font-weight: 800; margin-top: 0.25rem; }
+    .stat-widget .trend { font-size: 0.75rem; margin-top: 0.75rem; display: flex; align-items: center; gap: 0.25rem; }
+    
+    .bg-soft-primary { background: #ebf4ff; color: #3182ce; }
+    .bg-soft-success { background: #f0fff4; color: #38a169; }
+    .bg-soft-info { background: #e6fffa; color: #319795; }
+    .bg-soft-warning { background: #fffaf0; color: #d69e2e; }
+
+    .quick-action-btn {
+        border-radius: 0.75rem; padding: 1.25rem 1rem; text-align: center; transition: all 0.3s;
+        border: 1px solid #edf2f7; background: white; color: #4a5568; font-weight: 700;
+        display: flex; flex-direction: column; align-items: center; gap: 0.75rem; text-decoration: none;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .quick-action-btn:hover {
+        background: white; transform: translateY(-3px); color: #4e73df; border-color: #4e73df; 
+        text-decoration: none; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+    }
+    .quick-action-btn i { font-size: 1.5rem; }
+
+    .card-header-premium {
+        background: white; border-bottom: 1px solid #edf2f7; padding: 1.25rem 1.5rem;
+        display: flex; justify-content: space-between; align-items: center;
+    }
+    .card-header-premium h6 { margin: 0; font-weight: 700; color: #2d3748; font-size: 1rem; }
+    
+    .table-modern thead th {
+        background: #f8fafc; text-transform: uppercase; font-size: 0.75rem; letter-spacing: 0.05em;
+        color: #a0aec0; border-bottom: 1px solid #edf2f7; padding: 1rem 1.5rem;
+    }
+    .table-modern tbody td { padding: 1.25rem 1.5rem; border-color: #edf2f7; vertical-align: middle; color: #4a5568; }
+    .avatar-sm { width: 36px; height: 36px; border-radius: 10px; background: #edf2f7; display: flex; align-items: center; justify-content: center; font-weight: 700; color: #4a5568; }
+     .card-body canvas { max-width: 100%; }
+</style>
+
+
+
+<div class="container-fluid dashboard-container">
+    <!-- Header Section -->
+    <div class="row align-items-end mb-5">
+        <div class="col">
+            <div class="header-greeting">
+                <h2 class="mb-1">Xin chào, [[${staffName}]] 👋</h2>
+                <div class="header-date">
+                    <span class="badge mr-2" style="background: linear-gradient(135deg, #4e73df, #36b9cc); color: white; padding: 4px 12px; border-radius: 20px; font-size: 0.8rem;">[[${roleName}]]</span>
+                    <i class="far fa-calendar-alt mr-1"></i> [[${todayLabel}]]
+                </div>
+            </div>
+        </div>
+        <div class="col-auto">
+            <div class="d-flex gap-2">
+                <div class="bg-white border rounded-pill px-3 py-2 d-flex align-items-center shadow-sm">
+                    <span class="dot bg-success mr-2" style="width:8px; height:8px; border-radius:50%"></span>
+                    <span class="small font-weight-bold text-gray-700">[[${stats.todayAppointments}]] Lịch hẹn mới</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stats Grid -->
+    <div class="row mb-5">
+        <!-- Revenue Widget -->
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="stat-widget">
+                <div class="icon-box bg-soft-primary">
+                    <i class="fas fa-wallet"></i>
+                </div>
+                <div class="label">Doanh thu tháng</div>
+                <div class="value">[[${stats.monthlyRevenue}]]<small class="text-muted ml-1">đ</small></div>
+                <div class="trend text-success">
+                    <i class="fas fa-arrow-up"></i> <span>+12.5%</span> <span class="text-muted font-weight-normal">so với tháng trước</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Patients Widget -->
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="stat-widget">
+                <div class="icon-box bg-soft-success">
+                    <i class="fas fa-users"></i>
+                </div>
+                <div class="label">Tổng bệnh nhân</div>
+                <div class="value">[[${stats.totalPatients}]]</div>
+                <div class="trend text-success">
+                    <i class="fas fa-arrow-up"></i> <span>+5.2%</span> <span class="text-muted font-weight-normal">tăng trưởng</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Doctors Widget -->
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="stat-widget">
+                <div class="icon-box bg-soft-info">
+                    <i class="fas fa-user-md"></i>
+                </div>
+                <div class="label">Nhân sự hệ thống</div>
+                <div class="value">[[${stats.totalEmployees}]]</div>
+                <div class="trend text-info">
+                    <i class="fas fa-check-circle"></i> <span class="text-muted font-weight-normal">Đang hoạt động tốt</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Supplies Widget -->
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="stat-widget">
+                <div class="icon-box bg-soft-warning">
+                    <i class="fas fa-exclamation-circle"></i>
+                </div>
+                <div class="label">Cảnh báo tồn kho</div>
+                <div class="value">[[${stats.lowStockMedicine}]]</div>
+                <div class="trend text-warning">
+                    <i class="fas fa-history"></i> <span class="text-muted font-weight-normal">Cần nhập thêm thuốc</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Area Chart -->
+        <div class="col-xl-8 col-lg-7">
+            <div class="card shadow mb-4 stat-card">
+                <div class="card-header-premium">
+                    <h6><i class="fas fa-chart-line mr-2 text-primary"></i>Xu hướng khám bệnh (7 ngày qua)</h6>
+                </div>
+                <div class="card-body">
+                    <div class="chart-area">
+                        <canvas id="appointmentChart" style="height: 300px;"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charts Row -->
+            <div class="row mb-4">
+                <div class="col-md-4">
+                    <div class="card shadow stat-card h-100">
+                        <div class="card-header-premium">
+                            <h6><i class="fas fa-chart-pie mr-2 text-success"></i>Trạng thái lịch khám</h6>
+                        </div>
+                        <div class="card-body d-flex justify-content-center align-items-center">
+                            <canvas id="pieChart" style="max-height: 250px;"></canvas>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card shadow stat-card h-100">
+                        <div class="card-header-premium">
+                            <h6><i class="fas fa-chart-pie mr-2 text-warning"></i>Doanh thu theo PT thanh toán</h6>
+                        </div>
+                        <div class="card-body d-flex justify-content-center align-items-center">
+                            <canvas id="doughnutChart" style="max-height: 250px;"></canvas>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card shadow stat-card h-100">
+                        <div class="card-header-premium">
+                            <h6><i class="fas fa-hospital mr-2 text-danger"></i>Top 5 Khoa hoạt động sôi nổi</h6>
+                        </div>
+                        <div class="card-body d-flex justify-content-center align-items-center">
+                            <canvas id="radarChart" style="max-height: 250px;"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Appointments -->
+            <div class="card shadow mb-4 stat-card">
+                <div class="card-header-premium">
+                    <h6><i class="fas fa-calendar-alt mr-2 text-info"></i>Lịch khám vừa đăng ký</h6>
+                    <a th:if="${staffRole == 'ADMIN' or staffRole == 'DOCTOR' or staffRole == 'NURSE' or staffRole == 'RECEPTION'}" href="/Admin/Appointment/Index" class="btn btn-sm btn-link">Xem tất cả</a>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-modern mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Bệnh nhân</th>
+                                    <th>Ngày khám</th>
+                                    <th>Trạng thái</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="app : ${recentAppointments}">
+                                        <td>
+                                            <div class="d-flex align-items-center">
+                                                <div class="avatar-sm mr-2 text-info">[[${app.initial}]]</div>
+                                                <div>
+                                                    <div class="font-weight-bold">[[${app.fullName}]]</div>
+                                                    <div class="small text-muted">[[${app.phone}]]</div>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td>[[${app.date}]]</td>
+                                        <td>
+                                            <th:block th:switch="${app.status}">
+<span th:case="'New'" class="badge badge-info">Mới</span>
+                                                <span th:case="'Confirmed'" class="badge badge-success">Đã xác nhận</span>
+                                                <span th:case="'Pending'" class="badge badge-warning">Đang chờ</span>
+                                                <span th:case="'Completed'" class="badge badge-primary">Hoàn thành</span>
+                                                <span th:case="'Cancelled'" class="badge badge-danger">Đã hủy</span>
+                                                <span th:case="*" class="badge badge-light">[[${app.status}]]</span>
+</th:block>
+                                        </td>
+                                    </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Actions & Side Stats -->
+        <div class="col-xl-4 col-lg-5">
+            <div class="card shadow mb-4 stat-card">
+                <div class="card-header-premium">
+                    <h6><i class="fas fa-bolt mr-2 text-warning"></i>Thao tác nhanh</h6>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div th:if="${staffRole == 'EMERGENCY'}" class="col-12 mb-3">
+                            <a href="/Admin/EmergencyWorkspace/Index" class="quick-action-btn">
+                                <i class="fas fa-ambulance text-danger"></i>
+                                <span>Bàn cấp cứu &amp; Triage</span>
+                            </a>
+                        </div>
+                        <div th:if="${staffRole == 'ADMIN' or staffRole == 'DOCTOR' or staffRole == 'NURSE' or staffRole == 'RECEPTION' or staffRole == 'CASHIER' or staffRole == 'ACCOUNTING'}" class="col-6 mb-3">
+                            <a href="/Admin/Patient/Create" class="quick-action-btn">
+                                <i class="fas fa-user-plus text-primary"></i>
+                                <span>Thêm BN</span>
+                            </a>
+                        </div>
+                        <div th:if="${staffRole == 'ADMIN' or staffRole == 'DOCTOR' or staffRole == 'NURSE' or staffRole == 'RECEPTION'}" class="col-6 mb-3">
+                            <a href="/Admin/Appointment/Create" class="quick-action-btn">
+                                <i class="fas fa-calendar-plus text-success"></i>
+                                <span>Đặt lịch</span>
+                            </a>
+                        </div>
+                        <div th:if="${staffRole == 'ADMIN' or staffRole == 'DOCTOR' or staffRole == 'PHARMACY'}" class="col-6 mb-3">
+                            <a href="/Admin/Prescription/Create" class="quick-action-btn">
+                                <i class="fas fa-file-medical text-info"></i>
+                                <span>Kê đơn</span>
+                            </a>
+                        </div>
+                        <div th:if="${staffRole == 'ADMIN' or staffRole == 'CASHIER' or staffRole == 'ACCOUNTING'}" class="col-6 mb-3">
+                            <a href="/Admin/Invoice/Create" class="quick-action-btn">
+                                <i class="fas fa-file-invoice-dollar text-warning"></i>
+                                <span>Hóa đơn</span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Invoices -->
+            <div class="card shadow mb-4 stat-card">
+                <div class="card-header-premium">
+                    <h6><i class="fas fa-file-invoice-dollar mr-2 text-warning"></i>Hóa đơn vừa xuất</h6>
+                    <a th:if="${staffRole == 'ADMIN' or staffRole == 'CASHIER' or staffRole == 'ACCOUNTING' or staffRole == 'RECEPTION'}" href="/Admin/Invoice/Index" class="btn btn-sm btn-link">Xem tất cả</a>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-modern mb-0">
+                            <thead>
+                                <tr>
+                                    <th>BN</th>
+                                    <th>Số tiền</th>
+                                    <th>Trạng thái</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="inv : ${recentInvoices}">
+                                        <td class="font-weight-bold">[[${inv.fullName}]]</td>
+                                        <td class="text-primary">[[${inv.total}]]</td>
+                                        <td>
+                                            <span th:if="${inv.status != null and paidStatuses.contains(inv.status)}" class="badge badge-success">Đã thu</span>
+                                            <span th:unless="${inv.status != null and paidStatuses.contains(inv.status)}" class="badge badge-warning">Chờ thu</span>
+                                        </td>
+                                    </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Patients -->
+            <div class="card shadow mb-4 stat-card">
+                <div class="card-header-premium">
+                    <h6><i class="fas fa-users mr-2 text-success"></i>Bệnh nhân mới</h6>
+                </div>
+                <div class="card-body p-0">
+                    <ul class="list-group list-group-flush">
+                        <li th:each="p : ${recentPatients}" class="list-group-item d-flex justify-content-between align-items-center border-0 px-4 py-3">
+                                <div class="d-flex align-items-center">
+                                    <div class="avatar-sm mr-3 bg-light text-primary"><i class="fas fa-user"></i></div>
+                                    <div>
+                                        <div class="font-weight-bold">[[${p.fullName}]]</div>
+                                        <div class="small text-muted">[[${p.phone}]]</div>
+                                    </div>
+                                </div>
+                                <a th:if="${staffRole == 'ADMIN' or staffRole == 'DOCTOR' or staffRole == 'NURSE' or staffRole == 'RECEPTION' or staffRole == 'CASHIER' or staffRole == 'ACCOUNTING'}" th:href="@{/Admin/Patient/Details/{id}(id=${p.patientId})}" class="btn btn-sm btn-light rounded-circle"><i class="fas fa-chevron-right"></i></a>
+                            </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</th:block>
+<th:block th:fragment="scripts">
+<script src="/admin/vendor/chart.js/Chart.min.js"></script>
+    <script th:inline="javascript">
+        var ctx = document.getElementById('appointmentChart').getContext('2d');
+        var myChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: /*[[${chartLabels}]]*/ [],
+                datasets: [{
+                    label: 'Số ca khám',
+                    data: /*[[${chartData}]]*/ [],
+                    backgroundColor: 'rgba(78, 115, 223, 0.05)',
+                    borderColor: 'rgba(78, 115, 223, 1)',
+                    pointRadius: 3,
+                    pointBackgroundColor: 'rgba(78, 115, 223, 1)',
+                    pointBorderColor: 'rgba(78, 115, 223, 1)',
+                    pointHoverRadius: 5,
+                    pointHoverBackgroundColor: 'rgba(78, 115, 223, 1)',
+                    pointHoverBorderColor: 'rgba(78, 115, 223, 1)',
+                    pointHitRadius: 10,
+                    pointBorderWidth: 2,
+                    lineTension: 0.4,
+                    fill: true
+                }]
+            },
+            options: {
+                maintainAspectRatio: false,
+                scales: {
+                    xAxes: [{ gridLines: { display: false, drawBorder: false } }],
+                    yAxes: [{ticks: {beginAtZero: true, stepSize: 1}, gridLines: { color: 'rgb(234, 236, 244)', drawBorder: false, borderDash: [2], zeroLineColor: 'rgb(234, 236, 244)' }}]
+                },
+                legend: { display: false }
+            }
+        });
+    </script>
+    <script>
+        // Pie Chart - Trạng thái lịch khám
+        var pieCtx = document.getElementById('pieChart').getContext('2d');
+        new Chart(pieCtx, {
+            type: 'pie',
+            data: {
+                labels: /*[[${pieLabels}]]*/ [],
+                datasets: [{
+                    data: /*[[${pieData}]]*/ [],
+                    backgroundColor: [
+                        'rgba(28, 200, 138, 0.85)',
+                        'rgba(246, 194, 62, 0.85)',
+                        'rgba(231, 74, 59, 0.85)',
+                        'rgba(54, 185, 204, 0.85)',
+                        'rgba(133, 135, 150, 0.85)'
+                    ],
+                    borderColor: '#fff',
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                legend: { position: 'bottom', labels: { padding: 15, fontSize: 12 } }
+            }
+        });
+
+        // Doughnut Chart - Doanh thu theo phương thức thanh toán
+        var doughnutCtx = document.getElementById('doughnutChart').getContext('2d');
+        new Chart(doughnutCtx, {
+            type: 'doughnut',
+            data: {
+                labels: /*[[${doughnutLabels}]]*/ [],
+                datasets: [{
+                    data: /*[[${doughnutData}]]*/ [],
+                    backgroundColor: [
+                        'rgba(78, 115, 223, 0.85)',
+                        'rgba(28, 200, 138, 0.85)',
+                        'rgba(246, 194, 62, 0.85)',
+                        'rgba(231, 74, 59, 0.85)',
+                        'rgba(54, 185, 204, 0.85)'
+                    ],
+                    borderColor: '#fff',
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                cutoutPercentage: 60,
+                responsive: true,
+                legend: { position: 'bottom', labels: { padding: 15, fontSize: 12 } }
+            }
+        });
+
+        // Radar Chart - Chỉ số vận hành
+        var radarCtx = document.getElementById('radarChart').getContext('2d');
+        new Chart(radarCtx, {
+            type: 'radar',
+            data: {
+                labels: /*[[${radarLabels}]]*/ [],
+                datasets: [{
+                    label: 'Chỉ số hiện tại',
+                    data: /*[[${radarData}]]*/ [],
+                    fill: true,
+                    backgroundColor: 'rgba(231, 74, 59, 0.2)',
+                    borderColor: 'rgb(231, 74, 59)',
+                    pointBackgroundColor: 'rgb(231, 74, 59)',
+                    pointBorderColor: '#fff',
+                    pointHoverBackgroundColor: '#fff',
+                    pointHoverBorderColor: 'rgb(231, 74, 59)'
+                }]
+            },
+            options: {
+                responsive: true,
+                elements: { line: { borderWidth: 3 } },
+                scale: { angleLines: {display:true}, ticks: {suggestedMin:0, suggestedMax:100} },
+                legend: { display: false }
+            }
+        });
+    </script>
+</th:block>
+</html>

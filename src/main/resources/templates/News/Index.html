@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{Shared/_Layout :: page(~{::content}, 'Tin tức y khoa')}">
+<th:block th:fragment="content">
+<main class="main">
+
+    <section class="news-section section">
+        <div class="container" data-aos="fade-up" data-aos-delay="100">
+            <div class="news-header">
+                <div class="news-header-left">
+                    <h1 class="news-main-title">Tin tức y khoa</h1>
+                    <p class="news-subtitle">Cập nhật những tin tức, kiến thức y khoa mới nhất từ các chuyên gia hàng đầu</p>
+                </div>
+                <div class="news-header-right">
+                    <div class="news-stats">
+                        <div class="stat-item">
+                            <span class="stat-number">[[${total}]]</span>
+                            <span class="stat-label">Bài viết</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-number">8</span>
+                            <span class="stat-label">Chuyên mục</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="news-filter-bar" data-aos="fade-up" data-aos-delay="200">
+                <div class="filter-tabs">
+                    <a th:each="cat : ${categories}" th:href="@{/News(category=${cat},page=1)}" class="filter-tab" th:classappend="${cat == category ? 'active' : ''}" th:text="${cat == 'all' ? 'Tất cả' : cat}"></a>
+                </div>
+                <div class="filter-search">
+                    <form method="get" action="/News">
+                        <input type="text" name="search" th:value="${search}" placeholder="Tìm kiếm bài viết..." class="search-input">
+                        <button type="submit" class="search-btn"><i class="bi bi-search"></i></button>
+                    </form>
+                </div>
+            </div>
+
+            
+
+            <div th:unless="${featured.empty}" class="featured-article" data-aos="fade-up" data-aos-delay="300">
+                    <div th:each="article : ${featured}" class="featured-card">
+                            <div class="featured-image">
+                                <img onerror="this.hidden=true; this.nextElementSibling.hidden=false" th:if="${article.ThumbnailUrl}" th:src="${article.ThumbnailUrl}" th:alt="${article.Title}">
+<div th:hidden="${article.ThumbnailUrl != null and !#strings.isEmpty(article.ThumbnailUrl)}" class="featured-placeholder">
+                                        <i class="bi bi-newspaper"></i>
+                                    </div>
+                                <span class="featured-badge">
+                                    <i class="bi bi-star-fill"></i> Nổi bật
+                                </span>
+                            </div>
+                            <div class="featured-content">
+                                <div class="article-category-tag" style="background: var(--accent-color); color: #fff;">
+                                    [[${article.Category}]]
+                                </div>
+                                <h2 class="featured-title">
+                                    <a th:href="@{/tin-tuc/{slug}(slug=${article.Slug})}">[[${article.Title}]]</a>
+                                </h2>
+                                <p class="featured-summary">[[${article.Summary}]]</p>
+                                <div class="article-meta">
+                                    <span th:if="${article.FullName}" class="meta-author"><i class="bi bi-person"></i> [[${article.FullName}]]</span>
+                                    <span class="meta-date"><i class="bi bi-calendar3"></i> [[${article.dateMedium}]]</span>
+                                    <span class="meta-views"><i class="bi bi-eye"></i> [[${article.ViewCount ?: 0}]] lượt xem</span>
+                                </div>
+                                <a th:href="@{/tin-tuc/{slug}(slug=${article.Slug})}" class="btn-read-featured">
+                                    Đọc bài viết <i class="bi bi-arrow-right"></i>
+                                </a>
+                            </div>
+                        </div>
+</div>
+<div th:unless="${rest.empty}" class="articles-grid" data-aos="fade-up" data-aos-delay="400">
+                    <div th:each="article : ${rest}" class="article-card">
+                            <div class="article-image-wrap">
+                                <img onerror="this.hidden=true; this.nextElementSibling.hidden=false" th:if="${article.ThumbnailUrl}" th:src="${article.ThumbnailUrl}" th:alt="${article.Title}" loading="lazy">
+<div th:hidden="${article.ThumbnailUrl != null and !#strings.isEmpty(article.ThumbnailUrl)}" class="article-placeholder">
+                                        <i class="bi bi-newspaper"></i>
+                                    </div>
+                                <div class="article-overlay">
+                                    <a th:href="@{/tin-tuc/{slug}(slug=${article.Slug})}" class="overlay-read">
+                                        <i class="bi bi-book"></i> Đọc ngay
+                                    </a>
+                                </div>
+                            </div>
+                            <div class="article-card-body">
+                                <div class="article-category-small">[[${article.Category}]]</div>
+                                <h3 class="article-card-title">
+                                    <a th:href="@{/tin-tuc/{slug}(slug=${article.Slug})}">[[${article.Title}]]</a>
+                                </h3>
+                                <p class="article-card-summary">[[${article.Summary}]]</p>
+                                <div class="article-card-footer">
+                                    <div class="article-meta-small">
+                                        <span><i class="bi bi-calendar3"></i> [[${article.dateShort}]]</span>
+                                        <span><i class="bi bi-eye"></i> [[${article.ViewCount ?: 0}]]</span>
+                                    </div>
+                                    <a th:href="@{/tin-tuc/{slug}(slug=${article.Slug})}" class="card-read-more">
+                                        Xem thêm <i class="bi bi-arrow-right-short"></i>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+</div>
+<div th:if="${total == 0}" class="empty-state" data-aos="fade-up">
+                    <div class="empty-icon"><i class="bi bi-search"></i></div>
+                    <h3>Không tìm thấy bài viết</h3>
+                    <p>Không có bài viết nào phù hợp với từ khóa hoặc danh mục bạn chọn.</p>
+                    <a href="/News" class="btn-reset">Xem tất cả bài viết</a>
+                </div>
+<div class="pagination-wrapper" th:if="${totalPages > 1}"><nav class="pagination-nav">
+                <ul class="pagination-list">
+                    <li th:if="${page > 1}">
+                        <a class="page-btn" th:href="@{/News(category=${category},search=${search},page=${page-1})}"><i class="bi bi-chevron-left"></i></a>
+                    </li>
+                    <th:block th:each="p,iter : ${pages}">
+                        <li th:if="${!iter.first and p > pages[iter.index - 1] + 1}"><span class="page-ellipsis">...</span></li>
+                        <li>
+                            <span th:if="${p == page}" class="page-num active" th:text="${p}"></span>
+                            <a th:unless="${p == page}" class="page-num" th:text="${p}" th:href="@{/News(category=${category},search=${search},page=${p})}"></a>
+                        </li>
+                    </th:block>
+                    <li th:if="${page < totalPages}">
+                        <a class="page-btn" th:href="@{/News(category=${category},search=${search},page=${page+1})}"><i class="bi bi-chevron-right"></i></a>
+                    </li>
+                </ul>
+            </nav>
+                    <p class="pagination-info">Trang [[${page}]] / [[${totalPages}]] - Hiển thị [[${shown}]] bài viết</p>
+                </div>
+        </div>
+    </section>
+</main>
+
+<style>
+    .news-section {
+        padding-top: 130px !important;
+    }
+    
+    .news-main-title {
+        margin-top: 20px;
+    }
+</style>
+</th:block></html>

@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{Areas/Admin/Shared/_Layout :: page(~{::content}, 'Cập nhật Chỉ định CLS', ~{::scripts})}">
+<th:block th:fragment="content">
+<style>
+    .card-header-gradient { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white; }
+</style>
+
+
+<div class="container-fluid">
+    <div class="card shadow mb-4" style="border-radius: 1rem; border: none; overflow: hidden;">
+        <div class="card-header card-header-gradient py-3">
+            <h6 class="m-0 font-weight-bold"><i class="fas fa-edit mr-2"></i>Cập nhật chỉ định #[[${row.RsId}]]</h6>
+        </div>
+        <div class="card-body p-4">
+            <form th:action="@{/Admin/RecordService/Edit}" method="post">
+                <div th:if="${!#strings.isEmpty(error)}" th:text="${error}" class="text-danger mb-3"></div>
+                <input type="hidden" name="RsId" id="RsId" th:value="${row['RsId']}" />
+
+                <h5 class="border-bottom pb-2 mb-4" style="color: #f5576c;"><i class="fas fa-link mr-2"></i>Liên kết dữ liệu</h5>
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="form-group mb-3">
+                            <label for="RecordId" class="font-weight-bold">Bệnh án <span class="text-danger">*</span></label>
+                            <select name="RecordId" id="RecordId" class="form-control" required>
+                                <option value="">-- Chọn Bệnh án --</option>
+                            <option th:each="dept : ${options['RecordId']}" th:value="${dept.id}" th:text="${dept.label}" th:selected="${#strings.toString(dept.id) == #strings.toString(row['RecordId'])}"></option></select>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="form-group mb-3">
+                            <label for="ServiceId" class="font-weight-bold">Dịch vụ CLS <span class="text-danger">*</span></label>
+                            <select name="ServiceId" id="ServiceId" class="form-control" required>
+                                <option value="">-- Chọn Dịch vụ --</option>
+                            <option th:each="dept : ${options['ServiceId']}" th:value="${dept.id}" th:text="${dept.label}" th:selected="${#strings.toString(dept.id) == #strings.toString(row['ServiceId'])}"></option></select>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="form-group mb-3">
+                            <label for="DoctorId" class="font-weight-bold">Bác sĩ thực hiện <span class="text-danger">*</span></label>
+                            <select name="DoctorId" id="DoctorId" class="form-control" required>
+                                <option value="">-- Chọn Bác sĩ --</option>
+                            <option th:each="dept : ${options['DoctorId']}" th:value="${dept.id}" th:text="${dept.label}" th:selected="${#strings.toString(dept.id) == #strings.toString(row['DoctorId'])}"></option></select>
+                        </div>
+                    </div>
+                </div>
+
+                <h5 class="border-bottom pb-2 mt-4 mb-4" style="color: #f5576c;"><i class="fas fa-clipboard-check mr-2"></i>Thông tin thực hiện</h5>
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="form-group mb-3">
+                            <label for="ExecuteDate" class="font-weight-bold">Ngày thực hiện</label>
+                            <input name="ExecuteDate" id="ExecuteDate" th:value="${row['ExecuteDate']}" type="date" class="form-control" />
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="form-group mb-3">
+                            <label for="Status" class="font-weight-bold">Trạng thái</label>
+                            <select name="Status" id="Status" class="form-control">
+                                <option value="Chờ thực hiện" th:selected="${(row['displayStatus'] ?: row['Status']) == 'Chờ thực hiện'}">Chờ thực hiện</option>
+                                <option value="Đang thực hiện" th:selected="${(row['displayStatus'] ?: row['Status']) == 'Đang thực hiện'}">Đang thực hiện</option>
+                                <option value="Đã có kết quả" th:selected="${(row['displayStatus'] ?: row['Status']) == 'Đã có kết quả'}">Đã có kết quả</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="form-group mb-3">
+                            <label for="ResultImages" class="font-weight-bold">Link ảnh kết quả</label>
+                            <input name="ResultImages" id="ResultImages" th:value="${row['ResultImages']}" class="form-control" placeholder="URL hình ảnh" />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-12">
+                        <div class="form-group mb-3">
+                            <label for="ResultValue" class="font-weight-bold">Kết quả xét nghiệm / Mô tả kết quả</label>
+                            <textarea id="ResultValue" name="ResultValue" th:text="${row['ResultValue']}" class="form-control" rows="4"></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <hr class="mt-4 mb-4" />
+                <div class="text-center">
+                    <button type="submit" class="btn px-5 py-2 mr-3" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); border: none; color: white; font-weight: 600;">
+                        <i class="fas fa-save mr-2"></i> Lưu thay đổi
+                    </button>
+                    <a th:href="@{/Admin/RecordService/Index}" class="btn btn-secondary px-5 py-2">
+                        <i class="fas fa-arrow-left mr-2"></i> Quay lại
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+</th:block>
+<th:block th:fragment="scripts">
+    <th:block th:replace="~{Areas/Admin/Shared/_ValidationScriptsPartial :: scripts}"></th:block>
+</th:block></html>

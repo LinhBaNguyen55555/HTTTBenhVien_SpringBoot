@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{Areas/Admin/Shared/_Layout :: page(~{::content}, 'Thêm phòng mới', ~{::scripts})}">
+<th:block th:fragment="content">
+
+<div class="container-fluid">
+    <div class="card shadow mb-4">
+        <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+            <h6 class="m-0 font-weight-bold text-primary"><i class="fas fa-plus mr-2"></i>Thêm phòng mới</h6>
+        </div>
+        <div class="card-body">
+            <form th:action="@{/Admin/Room/Create}" method="post">
+                <div th:if="${!#strings.isEmpty(error)}" th:text="${error}" class="text-danger mb-3"></div>
+                
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label for="RoomNumber" class="control-label font-weight-bold">Số phòng</label>
+                            <input id="RoomNumber" name="RoomNumber" th:value="${row['RoomNumber']}" class="form-control" placeholder="Nhập số phòng..." required data-val="true" data-val-required="Vui lòng nhập số phòng.">
+                            <span class="text-danger" data-valmsg-for="RoomNumber" data-valmsg-replace="true"></span>
+                            
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label for="DeptID" class="control-label font-weight-bold">Thuộc khoa</label>
+                            <select name="DeptID" id="DeptID" class="form-control" required><option th:each="o : ${options['DeptID']}" th:value="${o.value}" th:selected="${o.value == #strings.toString(row['DeptID'])}" th:text="${o.label}"></option></select>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label for="RoomTypeID" class="control-label font-weight-bold">Loại phòng</label>
+                            <select name="RoomTypeID" id="RoomTypeID" class="form-control" required><option th:each="o : ${options['RoomTypeID']}" th:value="${o.value}" th:selected="${o.value == #strings.toString(row['RoomTypeID'])}" th:text="${o.label}"></option></select>
+                        </div>
+                    </div>
+                </div>
+
+                <hr />
+                <div class="form-group text-center mt-4">
+                    <button type="submit" class="btn btn-primary px-4 mr-2">
+                        <i class="fas fa-save mr-1"></i> Lưu phòng
+                    </button>
+                    <a th:href="@{/Admin/Room/Index}" class="btn btn-secondary px-4">
+                        <i class="fas fa-arrow-left mr-1"></i> Quay lại
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+</th:block>
+<th:block th:fragment="scripts">
+    <th:block th:replace="~{Areas/Admin/Shared/_ValidationScriptsPartial :: scripts}"></th:block>
+</th:block></html>

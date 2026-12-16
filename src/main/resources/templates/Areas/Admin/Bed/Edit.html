@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{Areas/Admin/Shared/_Layout :: page(~{::content}, 'Chỉnh sửa giường', ~{::scripts})}">
+<th:block th:fragment="content">
+<style>
+    .card-header-gradient {
+        background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        color: white;
+    }
+</style>
+
+
+<div class="container-fluid">
+    <div class="card shadow mb-4">
+        <div class="card-header card-header-gradient py-3 d-flex flex-row align-items-center justify-content-between">
+            <h6 class="m-0 font-weight-bold"><i class="fas fa-edit mr-2"></i>Chỉnh sửa thông tin giường</h6>
+        </div>
+        <div class="card-body p-4">
+            <form th:action="@{/Admin/Bed/Edit}" method="post">
+                <input type="hidden" name="version" th:value="${version}">
+                <div th:if="${!#strings.isEmpty(error)}" th:text="${error}" class="text-danger mb-3"></div>
+                <input type="hidden" id="BedID" name="BedID" th:value="${row['BedID']}" />
+                
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group mb-3">
+                            <label for="BedNumber" class="control-label font-weight-bold">Số/Mã giường <span class="text-danger">*</span></label>
+                            <input id="BedNumber" name="BedNumber" th:value="${row['BedNumber']}" class="form-control" required data-val="true" data-val-required="Vui lòng nhập số/mã giường.">
+                            <span class="text-danger" data-valmsg-for="BedNumber" data-valmsg-replace="true"></span>
+                            
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group mb-3">
+                            <label for="RoomID" class="control-label font-weight-bold">Thuộc phòng <span class="text-danger">*</span></label>
+                            <select name="RoomID" id="RoomID" class="form-control" required><option th:each="o : ${options['RoomID']}" th:value="${o.value}" th:selected="${o.value == #strings.toString(row['RoomID'])}" th:text="${o.label}"></option></select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group mb-3">
+                            <label for="PricePerDay" class="control-label font-weight-bold">Giá thuê / ngày (VNĐ)</label>
+                            <input id="PricePerDay" name="PricePerDay" th:value="${row['PricePerDay']}" type="number" step="1000" min="0" class="form-control" />
+                            
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group mb-3">
+                            <label class="control-label font-weight-bold">Trạng thái hiện tại</label>
+                            <div class="custom-control custom-switch mt-2">
+                                <input type="checkbox" class="custom-control-input" id="IsOccupied" name="IsOccupied" value="true" th:checked="${#strings.toString(row['IsOccupied']) == 'true'}">
+                                <input type="hidden" name="IsOccupied" value="false">
+                                <label class="custom-control-label" for="IsOccupied">Đang có bệnh nhân nằm</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <hr class="mt-4 mb-4" />
+                <div class="form-group text-center">
+                    <button type="submit" class="btn btn-primary px-5 py-2 mr-3" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); border: none;">
+                        <i class="fas fa-save mr-2"></i> Lưu thay đổi
+                    </button>
+                    <a th:href="@{/Admin/Bed/Index}" class="btn btn-secondary px-5 py-2">
+                        <i class="fas fa-arrow-left mr-2"></i> Quay lại
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+</th:block>
+<th:block th:fragment="scripts">
+    <th:block th:replace="~{Areas/Admin/Shared/_ValidationScriptsPartial :: scripts}"></th:block>
+</th:block></html>

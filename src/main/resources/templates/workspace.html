@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${current.label + ' · Hệ thống bệnh viện'}"></title>
+    <link rel="stylesheet" th:href="@{/css/access.css}">
+</head>
+<body>
+<header class="masthead"><span class="cross" aria-hidden="true">✚</span> Hệ thống thông tin bệnh viện</header>
+<main class="card workspace">
+    <h1 th:text="${current.label}"></h1>
+    <dl>
+        <dt>Người đăng nhập</dt><dd th:text="${user.displayName}"></dd>
+        <dt>Vai trò</dt><dd th:text="${user.role.label}"></dd>
+        <dt th:text="${user.patientId != null ? 'Mã bệnh nhân' : 'Mã nhân viên'}"></dt>
+        <dd th:text="${user.patientId != null ? user.patientId : user.employeeId}"></dd>
+    </dl>
+    <nav th:if="${current.name() == 'ADMIN' or current.name() == 'PHARMACY' or current.name() == 'LAB'}">
+        <a th:href="@{/danh-muc}">Quản trị danh mục</a>
+    </nav>
+    <nav th:if="${spaces.size() > 1}" aria-label="Không gian làm việc">
+        <h2>Chuyển không gian</h2>
+        <ul><li th:each="space : ${spaces}" th:if="${space != current}">
+            <a th:href="@{${space.path}}" th:text="${space.label}"></a>
+        </li></ul>
+    </nav>
+    <form method="post" th:action="@{/logout}"><button type="submit">Đăng xuất</button></form>
+</main>
+</body>
+</html>

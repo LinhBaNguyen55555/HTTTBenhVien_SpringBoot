@@ -1,0 +1,1300 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{Areas/Admin/Shared/_Layout :: page(~{::content}, 'Khám bệnh', ~{::scripts})}">
+<th:block th:fragment="content">
+<!-- Select2 CSS for searchable dropdown -->
+<link href="/admin/vendor/select2/select2.min.css" rel="stylesheet" />
+
+<style>
+    .emr-container { font-family: 'Inter', sans-serif; }
+    .panel-header {
+        background-color: #4e73df;
+        color: white;
+        padding: 10px 15px;
+        border-radius: 5px 5px 0 0;
+        font-weight: bold;
+    }
+    .panel-body {
+        border: 1px solid #e3e6f0;
+        border-top: none;
+        padding: 15px;
+        border-radius: 0 0 5px 5px;
+        background: #fff;
+    }
+    .vital-sign-input { width: 80px; display: inline-block; }
+    .input-group-text { background-color: #f8f9fc; }
+    .form-control:focus { border-color: #4e73df; box-shadow: 0 0 0 0.2rem rgba(78, 115, 223, 0.25); }
+    .select2-container .select2-selection--single { height: 38px !important; }
+    .select2-container--default .select2-selection--single .select2-selection__rendered { line-height: 38px !important; }
+    .select2-container--default .select2-selection--single .select2-selection__arrow { height: 36px !important; }
+    .select2-container--open { z-index: 9999999 !important; }
+    .select2-dropdown { z-index: 9999999 !important; }
+</style>
+
+<div class="container-fluid emr-container mb-5">
+    <div class="d-sm-flex align-items-center justify-content-between mb-4">
+        <h1 class="h3 mb-0 text-gray-800"><i class="fas fa-file-medical text-primary mr-2"></i> Hồ sơ khám bệnh</h1>
+        <a href="/Admin/DoctorWorkspace/Index" class="btn btn-secondary shadow-sm">
+            <i class="fas fa-arrow-left fa-sm text-white-50"></i> Quay lại Danh sách
+        </a>
+    </div>
+
+    <th:block th:if="${error != null}">
+        <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+            <i class="fas fa-exclamation-triangle mr-2"></i> [[${error}]]
+            <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                <span aria-hidden="true">&times;</span>
+            </button>
+        </div>
+    </th:block>
+
+    <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
+    <form th:action="@{/Admin/DoctorWorkspace/SaveRecord}" method="post">
+        
+        <input type="hidden" id="RecordId" name="RecordId" th:value="${r.RecordId}" />
+        <input type="hidden" id="PatientId" name="PatientId" th:value="${r.PatientId}" />
+        <input type="hidden" id="DoctorId" name="DoctorId" th:value="${r.DoctorId}" />
+        <input type="hidden" id="AppointmentId" name="AppointmentId" th:value="${r.AppointmentId}" />
+
+        <div class="row">
+            <!-- Cột trái: Thông tin hành chính & Sinh hiệu -->
+            <div class="col-xl-3 col-lg-4">
+                <div class="card shadow mb-4">
+                    <div class="panel-header bg-gradient-primary">
+                        <i class="fas fa-user-injured mr-1"></i> Thông tin Bệnh nhân
+                    </div>
+                    <div class="panel-body">
+                        <div class="text-center mb-3">
+                            <i class="fas fa-user-circle fa-4x text-gray-300"></i>
+                            <h5 class="mt-2 font-weight-bold text-primary">[[${r.PatientName}]]</h5>
+                            <span class="badge p-2" th:classappend="${r.Gender ? 'badge-info' : 'badge-danger'}">
+                                [[${r.Gender ? 'Nam' : 'Nữ'}]]
+                            </span>
+                        </div>
+                        <hr />
+                        <div class="mb-2"><strong>Mã BN:</strong> [[${r.PatientId}]]</div>
+                        <div class="mb-2"><strong>Ngày sinh:</strong> [[${r.DobText ?: 'N/A'}]]</div>
+                        <div class="mb-2"><strong>SĐT:</strong> [[${r.Phone}]]</div>
+                        <div class="mb-2"><strong>Địa chỉ:</strong> [[${r.Address ?: 'Chưa cập nhật'}]]</div>
+                        <div class="mb-2"><strong>CCCD:</strong> [[${r.CitizenId ?: 'Chưa cập nhật'}]]</div>
+                        <div class="mb-2"><strong>Nghề nghiệp:</strong> [[${r.Occupation ?: 'Chưa cập nhật'}]]</div>
+                        <div class="mb-2"><strong>BHYT:</strong> [[${r.BhytCode ?: 'Không có'}]]</div>
+                    </div>
+                </div>
+
+                <!-- Tiền sử bệnh (Bác sĩ khai thác & chỉnh sửa) -->
+                <div class="card shadow mb-4">
+                    <div class="panel-header" style="background: linear-gradient(135deg, #e74a3b 0%, #be2617 100%);">
+                        <i class="fas fa-history mr-1"></i> Tiền sử bệnh
+                    </div>
+                    <div class="panel-body">
+                        <div class="form-group mb-3">
+                            <label class="text-xs font-weight-bold text-danger text-uppercase">Tiền sử bệnh bản thân</label>
+                            <textarea id="tempPersonalHistory" class="form-control form-control-sm" rows="3" 
+                                placeholder="VD: Tăng huyết áp 5 năm, tiểu đường type 2...">[[${r.PersonalMedicalHistory}]]</textarea>
+                        </div>
+                        <div class="form-group mb-3">
+                            <label class="text-xs font-weight-bold text-danger text-uppercase">Tiền sử bệnh gia đình</label>
+                            <textarea id="tempFamilyHistory" class="form-control form-control-sm" rows="3" 
+                                placeholder="VD: Cha bị tiểu đường, Mẹ bị cao huyết áp...">[[${r.FamilyMedicalHistory}]]</textarea>
+                        </div>
+                        <button type="button" class="btn btn-sm btn-outline-danger btn-block shadow-sm" onclick="submitPatientHistory()">
+                            <i class="fas fa-save mr-1"></i> Lưu tiền sử bệnh
+                        </button>
+                    </div>
+                </div>
+
+                <div class="card shadow mb-4">
+                    <div class="panel-header bg-info">
+                        <i class="fas fa-heartbeat mr-1"></i> Sinh hiệu (Vitals)
+                    </div>
+                    <div class="panel-body">
+                        <div class="form-group mb-3">
+                            <label class="text-xs font-weight-bold text-gray-800">Huyết áp (mmHg)</label>
+                            <input id="BloodPressure" name="BloodPressure" th:value="${r.BloodPressure}" class="form-control form-control-sm" placeholder="VD: 120/80" />
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group col-6 mb-3">
+                                <label class="text-xs font-weight-bold text-gray-800">Mạch (lần/p)</label>
+                                <input id="PulseRate" name="PulseRate" th:value="${r.PulseRate}" class="form-control form-control-sm" placeholder="VD: 80" />
+                            </div>
+                            <div class="form-group col-6 mb-3">
+                                <label class="text-xs font-weight-bold text-gray-800">Nhiệt độ (°C)</label>
+                                <input id="Temperature" name="Temperature" th:value="${r.Temperature}" class="form-control form-control-sm" placeholder="VD: 37.0" />
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group col-6 mb-3">
+                                <label class="text-xs font-weight-bold text-gray-800">Chiều cao (cm)</label>
+                                <input id="Height" name="Height" th:value="${r.Height}" class="form-control form-control-sm" placeholder="VD: 170" />
+                            </div>
+                            <div class="form-group col-6 mb-3">
+                                <label class="text-xs font-weight-bold text-gray-800">Cân nặng (kg)</label>
+                                <input id="Weight" name="Weight" th:value="${r.Weight}" class="form-control form-control-sm" placeholder="VD: 65" />
+                            </div>
+                        </div>
+                        <div class="form-group mb-0">
+                            <label class="text-xs font-weight-bold text-gray-800">SpO2 (%)</label>
+                            <input id="SpO2" name="SpO2" th:value="${r.SpO2}" class="form-control form-control-sm" placeholder="VD: 98" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Cột giữa: Ghi nhận Lâm sàng (SOAP) -->
+            <div class="col-xl-9 col-lg-8">
+                <div class="card shadow mb-4">
+                    <div class="panel-header bg-dark">
+                        <i class="fas fa-notes-medical mr-1"></i> Khám Lâm sàng & Chẩn đoán
+                    </div>
+                    <div class="panel-body p-4">
+                        
+                        <div class="form-group">
+                            <label class="font-weight-bold text-dark">Lý do vào viện / Triệu chứng (Subjective)</label>
+                            <textarea id="Symptoms" name="Symptoms" th:text="${r.Symptoms}" class="form-control" rows="3" placeholder="Ghi nhận lời kể của bệnh nhân..."></textarea>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="font-weight-bold text-dark">Khám thực thể (Objective)</label>
+                            <textarea id="Notes" name="Notes" th:text="${r.Notes}" class="form-control" rows="3" placeholder="Ghi nhận quá trình thăm khám..."></textarea>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-5">
+                                <div class="form-group">
+                                    <label class="font-weight-bold text-dark"><i class="fas fa-stethoscope text-primary mr-1"></i>Chẩn đoán (Diagnosis)</label>
+                                    <input id="Diagnosis" name="Diagnosis" th:value="${r.Diagnosis}" class="form-control" placeholder="Chẩn đoán bệnh..." />
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="form-group">
+                                    <label class="font-weight-bold text-dark"><i class="fas fa-book-medical text-primary mr-1"></i>Mã ICD-10</label>
+                                    <select id="IcdCode" name="IcdCode" class="form-control select2">
+                                        <option value="">-- Chọn mã ICD --</option>
+                                        <th:block th:if="${icds != null}">
+                                            <th:block th:each="icd, iter : ${icds}">
+                                                <option th:value="${icd.code}" th:selected="${r.IcdCode == icd.code}" th:text="|[${icd.code}] ${icd.DiseaseName}|"></option>
+                                            </th:block>
+                                        </th:block>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="form-group">
+                                    <label class="font-weight-bold text-dark"><i class="fas fa-procedures text-primary mr-1"></i>Hướng xử lý / Loại bệnh án</label>
+                                    <select id="RecordType" name="RecordType" class="form-control font-weight-bold text-primary">
+                                        <option value="Khám ngoại trú" th:selected="${r.RecordType == 'Khám ngoại trú'}">Khám ngoại trú (Cho về kê đơn)</option>
+                                        <option value="Nhập viện" th:selected="${r.RecordType == 'Nhập viện'}">Nhập viện (Điều trị nội trú)</option>
+                                        <option value="Tái khám" th:selected="${r.RecordType == 'Tái khám'}">Hẹn tái khám</option>
+                                        <option value="Cấp cứu" th:selected="${r.RecordType == 'Cấp cứu'}">Cấp cứu chuyển khoa</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Khối phụ khi chọn Nhập viện -->
+                        <div id="inpatientAdmissionContainer" class="card p-3 mb-3 border-left-info shadow-sm" style="display: none; background-color: #f0f9ff; border-radius: 8px;">
+                            <h6 class="font-weight-bold text-info"><i class="fas fa-hospital-user mr-2"></i> Chỉ định nhập viện điều trị nội trú</h6>
+                            <div class="row mt-2">
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label class="font-weight-bold text-dark"><i class="fas fa-hospital mr-1"></i>Khoa nội trú tiếp nhận</label>
+                                        <select id="TargetDeptId" name="TargetDeptId" class="form-control font-weight-bold text-info" >
+                                            <option value="">-- Chọn khoa tiếp nhận --</option>
+                                        <option th:each="dept : ${departments}" th:value="${dept.DeptID}" th:selected="${dept.DeptID == r.TargetDeptId}" th:text="${dept.DeptName}"></option></select>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label class="font-weight-bold text-dark"><i class="fas fa-comment-medical mr-1"></i>Lý do nhập viện / Lời dặn chi tiết</label>
+                                        <input id="AdmissionNotes" name="AdmissionNotes" th:value="${r.AdmissionNotes}" class="form-control" placeholder="Ví dụ: Theo dõi suy ruột thừa cấp, nghỉ ngơi tĩnh dưỡng..." />
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="font-weight-bold text-dark">Kết luận / Hướng xử lý (Plan)</label>
+                            <textarea id="Conclusion" name="Conclusion" th:text="${r.Conclusion}" class="form-control" rows="2" placeholder="Kê đơn, cho về, hoặc nhập viện..."></textarea>
+                        </div>
+
+                        <hr class="mt-4 mb-4" />
+
+                        <div class="d-flex justify-content-end align-items-center">
+                            <th:block th:if="${r.RecordID != null}">
+                                <a id="btn-print-admission" th:href="@{/Admin/DoctorWorkspace/PrintAdmissionSlip(recordId=${r.RecordID})}" target="_blank" class="btn btn-info btn-lg shadow-sm mr-3 px-4" style="border-radius:30px" th:styleappend="${r.RecordType == 'Nhập viện' ? '' : 'display:none'}">
+                                    <i class="fas fa-print mr-2"></i> In Giấy Nhập Viện
+                                </a>
+                            </th:block>
+                            <button type="submit" id="btn-submit-record" class="btn btn-primary btn-lg shadow-sm px-5" style="border-radius: 30px;">
+                                <i class="fas fa-save mr-2"></i> Lưu Bệnh Án
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bảng Kê đơn / Dịch vụ -->
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="card shadow mb-4 border-left-success">
+                            <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+                                <h6 class="m-0 font-weight-bold text-success"><i class="fas fa-prescription-bottle-alt mr-2"></i>Đơn thuốc</h6>
+                                <th:block th:if="${r.RecordID != null}">
+                                    <button type="button" class="btn btn-sm btn-outline-success shadow-sm" th:disabled="${!canPrescribe}" th:title="${!canPrescribe ? 'Không thể kê thêm thuốc trên hồ sơ này' : (paid ? 'Thu riêng tại nhà thuốc' : 'Kê đơn')}" data-toggle="modal" data-target="#modalPrescription"><i class="fas fa-plus"></i> Kê đơn</button>
+                                </th:block>
+                                <th:block th:unless="${r.RecordID != null}">
+                                    <button type="button" class="btn btn-sm btn-outline-secondary" disabled title="Lưu bệnh án trước khi kê đơn"><i class="fas fa-plus"></i> Kê đơn</button>
+                                </th:block>
+                            </div>
+                            <div class="card-body p-0">
+                                <th:block th:if="${!#lists.isEmpty(prescriptions)}">
+                                    <div class="list-group list-group-flush">
+                                    <th:block th:each="p, iter : ${prescriptions}">
+                                        
+                                        <div class="list-group-item">
+                                            <div class="d-flex w-100 justify-content-between align-items-start mb-2">
+                                                <div>
+                                                    <h6 class="mb-0 font-weight-bold text-dark"><i class="fas fa-file-prescription text-success mr-1"></i>Đơn thuốc #[[${p.PrescriptionID}]]</h6>
+                                                    <small class="text-muted"><i class="far fa-clock mr-1"></i>[[${p.date}]]</small>
+                                                </div>
+                                                <div class="btn-group shadow-sm">
+                                                    <a th:href="@{/Admin/PharmacyWorkspace/PrintPrescription/{id}(id=${p.PrescriptionID})}" target="_blank" class="btn btn-sm btn-outline-primary" style="padding: 0.25rem 0.5rem; font-size: 0.75rem;" title="In đơn thuốc">
+                                                        <i class="fas fa-print mr-1"></i>In
+                                                    </a>
+                                                    <button type="button" th:if="${p.editable}" class="btn btn-sm btn-outline-warning btn-edit-prescription" 
+                                                            th:data-id="${p.PrescriptionID}" 
+                                                            th:data-details="${rxJson[p.PrescriptionID]}" 
+                                                            style="padding: 0.25rem 0.5rem; font-size: 0.75rem;"
+                                                            title="Sửa đơn thuốc">
+                                                        <i class="fas fa-edit mr-1"></i>Sửa
+                                                    </button>
+                                                    <button type="button" th:if="${p.editable}" class="btn btn-sm btn-outline-danger btn-delete-prescription" 
+                                                            th:data-id="${p.PrescriptionID}" 
+                                                            style="padding: 0.25rem 0.5rem; font-size: 0.75rem;"
+                                                            title="Xóa đơn thuốc">
+                                                        <i class="fas fa-trash mr-1"></i>Xóa
+                                                    </button>
+                                                </div>
+                                            </div>
+                                            <ul class="pl-3 mb-0 text-sm text-secondary">
+                                            <th:block th:if="${lines[p.PrescriptionID] != null}">
+                                                <th:block th:each="d, iter : ${lines[p.PrescriptionID]}">
+                                                    <li><strong>[[${d.MedicineName}]]</strong> - SL: [[${d.Quantity}]] - Liều: [[${d.Dosage}]]</li>
+                                                </th:block>
+                                            </th:block>
+                                            </ul>
+                                        </div>
+                                    </th:block>
+                                    </div>
+                                </th:block>
+                                <th:block th:unless="${!#lists.isEmpty(prescriptions)}">
+                                    <div class="text-center p-4">
+                                        <p class="text-muted mb-0">Chưa có đơn thuốc nào.</p>
+                                    </div>
+                                </th:block>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card shadow mb-4 border-left-warning">
+                            <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between bg-white border-bottom">
+                                <h6 class="m-0 font-weight-bold text-warning"><i class="fas fa-vials mr-2"></i>Chỉ định Cận lâm sàng</h6>
+                                <div>
+                                    <th:block th:if="${r.RecordID != null}">
+
+
+
+
+                                        <th:block th:if="${draft}">
+                                            <button type="button" class="btn btn-sm btn-warning font-weight-bold shadow-sm" data-toggle="modal" data-target="#modalRecordService">
+                                                <i class="fas fa-plus-circle mr-1"></i> Chỉ định
+                                            </button>
+                                            
+                                            <th:block th:if="${!#lists.isEmpty(orders)}">
+                                                <button type="button" class="btn btn-sm btn-outline-success font-weight-bold shadow-sm ml-1" onclick="if(confirm('Bạn có chắc chắn muốn chốt chỉ định cận lâm sàng? Sau khi chốt, bác sĩ không thể tự chỉnh sửa/xóa và hóa đơn sẽ hiển thị ở quầy thu ngân.')) { document.getElementById('formConfirmRecordServices').submit(); }"><i class="fas fa-lock mr-1"></i> Chốt chỉ định</button>
+                                            </th:block>
+                                        </th:block>
+                                        <th:block th:if="${confirmed}">
+                                            <span class="badge badge-info px-2.5 py-1.5 mr-1 text-uppercase font-weight-bold" style="font-size: 0.75rem;"><i class="fas fa-lock mr-1"></i> Đã chốt chỉ định</span>
+                                            
+                                            <button type="button" class="btn btn-sm btn-outline-secondary font-weight-bold shadow-sm mr-1" title="Mở khóa chốt chỉ định" onclick="if(confirm('Bạn có chắc chắn muốn mở chốt chỉ định cận lâm sàng? Hóa đơn sẽ tạm thời bị ẩn khỏi quầy thu ngân để bạn chỉnh sửa.')) { document.getElementById('formUnlockRecordServices').submit(); }"><i class="fas fa-unlock-alt mr-1"></i> Mở chốt</button>
+                                            
+                                            <button type="button" class="btn btn-sm btn-success font-weight-bold shadow-sm mr-1 btn-qr-payment" 
+                                                    th:data-invoice-id="${r.InvoiceID}" 
+                                                    th:data-patient-amount="${r.Amount}" 
+                                                    th:data-patient-name="${r.PatientName}"
+                                                    title="Thanh toán QR Code (VietQR / VNPay)">
+                                                <i class="fas fa-qrcode mr-1"></i> Thanh toán QR
+                                            </button>
+                                            
+                                            <a th:href="@{/Admin/DoctorWorkspace/PrintRequisition(recordId=${r.RecordID})}" target="_blank" class="btn btn-sm btn-outline-primary shadow-sm mr-1" title="In phiếu chỉ định"><i class="fas fa-print mr-1"></i> In phiếu chỉ định</a>
+                                            
+                                            <a th:href="@{/Admin/CashierWorkspace/PrintInvoice/{id}(id=${r.InvoiceID})}" target="_blank" class="btn btn-sm btn-outline-success shadow-sm" title="In hóa đơn báo thu tiền"><i class="fas fa-file-invoice-dollar mr-1"></i> In hóa đơn</a>
+                                        </th:block>
+                                        <th:block th:if="${paid}">
+                                            <span class="badge badge-success px-2.5 py-1.5 mr-1 text-uppercase font-weight-bold" style="font-size: 0.75rem;"><i class="fas fa-check-double mr-1"></i> Đã thanh toán</span>
+                                            
+                                            <a th:href="@{/Admin/DoctorWorkspace/PrintRequisition(recordId=${r.RecordID})}" target="_blank" class="btn btn-sm btn-outline-primary shadow-sm" title="In phiếu chỉ định"><i class="fas fa-print mr-1"></i> In phiếu chỉ định</a>
+                                            
+                                            <a th:href="@{/Admin/CashierWorkspace/PrintInvoice/{id}(id=${r.InvoiceID})}" target="_blank" class="btn btn-sm btn-outline-success shadow-sm ml-1" title="In biên lai thanh toán"><i class="fas fa-receipt mr-1"></i> In biên lai</a>
+                                        </th:block>
+                                    </th:block>
+                                    <th:block th:unless="${r.RecordID != null}">
+                                        <button type="button" class="btn btn-sm btn-outline-secondary" disabled title="Lưu bệnh án trước khi chỉ định"><i class="fas fa-plus-circle mr-1"></i> Chỉ định</button>
+                                    </th:block>
+                                </div>
+                            </div>
+                            <div class="card-body p-0">
+                                <th:block th:if="${!#lists.isEmpty(orders)}">
+                                    <div class="list-group list-group-flush">
+                                    <th:block th:each="rs, iter : ${orders}">
+
+
+                                        <div class="list-group-item p-3">
+                                            <div class="d-flex justify-content-between align-items-center">
+                                                <div>
+                                                    <h6 class="mb-0 font-weight-bold text-dark" style="font-size: 0.95rem;"><i class="fas fa-microscope text-warning mr-2"></i>[[${rs.ServiceName}]]</h6>
+                                                    <small class="text-muted"><i class="far fa-clock mr-1"></i>Chỉ định: [[${rs.date ?: 'Hôm nay'}]]</small>
+                                                </div>
+                                                <div class="d-flex align-items-center">
+                                                    <th:block th:if="${rs.displayStatus == 'Đã có kết quả'}">
+                                                        <span class="badge badge-success px-2.5 py-1.5 rounded"><i class="fas fa-check-circle mr-1"></i>Đã có kết quả</span>
+                                                    </th:block>
+                                                    <th:block th:if="${rs.displayStatus == 'Đang thực hiện'}">
+                                                        <span class="badge badge-info px-2.5 py-1.5 rounded"><i class="fas fa-spinner fa-spin mr-1"></i>Đang làm...</span>
+                                                    </th:block>
+                                                    <th:block th:unless="${(rs.displayStatus == 'Đã có kết quả' or rs.displayStatus == 'Đang thực hiện')}">
+                                                        <span class="badge badge-warning px-2.5 py-1.5 rounded mr-2"><i class="fas fa-hourglass-half mr-1"></i>Chờ thực hiện</span>
+                                                        <th:block th:if="${draft}">
+                                                            <!-- Nút Sửa -->
+                                                            <button type="button" class="btn btn-sm btn-outline-primary mr-1 btn-edit-rs" 
+                                                                    style="padding: 2px 6px;" 
+                                                                    title="Sửa chỉ định cận lâm sàng"
+                                                                    data-toggle="modal" 
+                                                                    data-target="#modalEditRecordService"
+                                                                    th:data-rsid="${rs.RsId}" 
+                                                                    th:data-serviceid="${rs.ServiceId}" 
+                                                                    th:data-note="${rs.ResultValue}">
+                                                                <i class="fas fa-pencil-alt"></i>
+                                                            </button>
+
+                                                            <!-- Nút Xóa -->
+                                                            <button type="button" class="btn btn-sm btn-outline-danger" style="padding: 2px 6px;" title="Xóa chỉ định cận lâm sàng" th:data-id="${rs.RsId}" onclick="if(confirm('Bạn có chắc chắn muốn xóa chỉ định này?')) { document.getElementById('delete-rsId').value = this.dataset.id; document.getElementById('formDeleteRecordService').submit(); }">
+                                                                <i class="fas fa-trash-alt"></i>
+                                                            </button>
+                                                        </th:block>
+                                                    </th:block>
+                                                </div>
+                                            </div>
+                                            
+                                            <th:block th:if="${rs.displayStatus == 'Đã có kết quả'}">
+                                                <div class="mt-3 p-3 bg-light rounded border-left-success" style="border-left: 4px solid #1cc88a; font-size: 0.9rem;">
+                                                    <div class="text-xs font-weight-bold text-success text-uppercase mb-1"><i class="fas fa-poll-h mr-1"></i>Kết quả cận lâm sàng:</div>
+                                                    <div class="text-dark font-weight-bold" style="white-space: pre-line;">[[${rs.ResultValue}]]</div>
+                                                    
+                                                    <th:block th:if="${!#strings.isEmpty(rs.ResultImages)}">
+                                                        <div class="mt-2">
+                                                            <div class="text-xs font-weight-bold text-muted mb-1"><i class="far fa-image mr-1"></i>Hình ảnh/File đính kèm:</div>
+                                                            <th:block th:if="${!#lists.isEmpty(rs.imageLinks)}">
+                                                                <a th:each="link : ${rs.imageLinks}" th:href="${link}" rel="noopener noreferrer" target="_blank" class="btn btn-xs btn-outline-primary"><i class="fas fa-external-link-alt mr-1"></i>Xem ảnh kết quả</a>
+                                                            </th:block>
+                                                            <th:block th:unless="${!#lists.isEmpty(rs.imageLinks)}">
+                                                                <span class="text-dark font-weight-bold">[[${rs.ResultImages}]]</span>
+                                                            </th:block>
+                                                        </div>
+                                                    </th:block>
+                                                </div>
+                                            </th:block>
+                                            <th:block th:unless="${rs.displayStatus == 'Đã có kết quả'}">
+                                                <div class="mt-2 text-xs text-muted bg-light p-2 rounded">
+                                                    <i class="far fa-sticky-note mr-1"></i><strong>Yêu cầu khám/Ghi chú:</strong> <em>[[${rs.ResultValue ?: 'Không có ghi chú thêm'}]]</em>
+                                                </div>
+                                            </th:block>
+                                        </div>
+                                    </th:block>
+                                    </div>
+                                </th:block>
+                                <th:block th:unless="${!#lists.isEmpty(orders)}">
+                                    <div class="text-center p-5 text-muted">
+                                        <i class="fas fa-vial fa-2x mb-2 text-gray-300"></i>
+                                        <p class="mb-0">Chưa có chỉ định cận lâm sàng nào.</p>
+                                    </div>
+                                </th:block>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+    </form>
+</div>
+
+<!-- Form ẩn để Lưu Tiền sử bệnh (Đặt ngoài form chính để tránh lỗi lồng form) -->
+<form id="formPatientHistory" th:action="@{/Admin/DoctorWorkspace/UpdatePatientHistory}" method="post" style="display:none;">
+    
+    <input type="hidden" name="PatientId" th:value="${r.PatientId}" />
+    <input type="hidden" name="RecordId" th:value="${r.RecordId}" />
+    <input type="hidden" name="AppointmentId" th:value="${r.AppointmentId}" />
+    <input type="hidden" name="PersonalMedicalHistory" id="hiddenPersonalHistory" />
+    <input type="hidden" name="FamilyMedicalHistory" id="hiddenFamilyHistory" />
+</form>
+
+<!-- Form ẩn để Chốt Chỉ Định (Đặt ngoài form chính để tránh lỗi lồng form) -->
+<form id="formConfirmRecordServices" th:action="@{/Admin/DoctorWorkspace/ConfirmRecordServices}" method="post" style="display:none;">
+    
+    <input type="hidden" name="RecordId" th:value="${r.RecordId}" />
+    <input type="hidden" name="AppointmentId" th:value="${r.AppointmentId}" />
+</form>
+
+<!-- Form ẩn để Mở Chốt Chỉ Định (Đặt ngoài form chính để tránh lỗi lồng form) -->
+<form id="formUnlockRecordServices" th:action="@{/Admin/DoctorWorkspace/UnlockRecordServices}" method="post" style="display:none;">
+    
+    <input type="hidden" name="RecordId" th:value="${r.RecordId}" />
+    <input type="hidden" name="AppointmentId" th:value="${r.AppointmentId}" />
+</form>
+
+<!-- Form ẩn để Xóa Chỉ Định (Đặt ngoài form chính để tránh lỗi lồng form) -->
+<form id="formDeleteRecordService" th:action="@{/Admin/DoctorWorkspace/DeleteRecordService}" method="post" style="display:none;">
+    
+    <input type="hidden" name="rsId" id="delete-rsId" />
+    <input type="hidden" name="appId" th:value="${r.AppointmentId}" />
+    <input type="hidden" name="recordId" th:value="${r.RecordId}" />
+</form>
+
+<!-- Form ẩn để Xóa Đơn Thuốc -->
+<form id="formDeletePrescription" th:action="@{/Admin/DoctorWorkspace/DeletePrescription}" method="post" style="display:none;">
+    
+    <input type="hidden" name="id" id="delete-prescription-id" />
+    <input type="hidden" name="appId" th:value="${r.AppointmentId}" />
+    <input type="hidden" name="recordId" th:value="${r.RecordId}" />
+</form>
+
+<!-- Template dòng thuốc cho Modal Sửa -->
+<div id="medicine-row-template" style="display:none;">
+    <div class="row mb-2 medicine-row align-items-end">
+        <div class="col-md-5">
+            <label class="font-weight-bold text-xs mb-1">Tên thuốc</label>
+            <select name="MedicineIds[]" class="form-control select-medicine-edit" required>
+                <option value="">-- Chọn thuốc --</option>
+                <th:block th:if="${medicines != null}">
+                    <th:block th:each="m, iter : ${medicines}">
+                        <option th:value="${m.MedicineId}" th:data-stock="${m.StockQuantity}">[[${m.MedicineName}]] (Tồn: [[${m.StockQuantity}]])</option>
+                    </th:block>
+                </th:block>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="font-weight-bold text-xs mb-1">Số lượng</label>
+            <input type="number" name="Quantities[]" class="form-control input-quantity" min="1" value="1" required />
+        </div>
+        <div class="col-md-4">
+            <label class="font-weight-bold text-xs mb-1">Liều dùng</label>
+            <input type="text" name="Dosages[]" class="form-control input-dosage" placeholder="Sáng 1 viên, tối 1 viên" required />
+        </div>
+        <div class="col-md-1 pl-0 pb-1 text-center">
+            <button type="button" class="btn btn-sm btn-outline-danger btn-remove-row" onclick="removeMedicineRow(this)" title="Xóa dòng này">
+                <i class="fas fa-trash-alt"></i>
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Thêm Đơn Thuốc -->
+<div class="modal fade" id="modalPrescription" role="dialog" aria-labelledby="modalPrescriptionLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg" role="document">
+        <form th:action="@{/Admin/DoctorWorkspace/AddPrescription}" method="post">
+            
+            <input type="hidden" name="RecordId" th:value="${r.RecordId}" />
+            <input type="hidden" name="AppointmentId" th:value="${r.AppointmentId}" />
+            <div class="modal-content">
+                <div class="modal-header bg-success text-white">
+                    <h5 class="modal-title" id="modalPrescriptionLabel"><i class="fas fa-prescription-bottle-alt mr-2"></i>Kê đơn thuốc mới</h5>
+                    <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <div id="medicine-list">
+                        <div class="row mb-2 medicine-row">
+                            <div class="col-md-5">
+                                <label class="font-weight-bold">Tên thuốc</label>
+                                <select name="MedicineIds[]" class="form-control select2-modal" required>
+                                    <option value="">-- Chọn thuốc --</option>
+                                    <th:block th:if="${medicines != null}">
+                                        <th:block th:each="m, iter : ${medicines}">
+                                            <option th:value="${m.MedicineId}">[[${m.MedicineName}]] (Tồn: [[${m.StockQuantity}]])</option>
+                                        </th:block>
+                                    </th:block>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="font-weight-bold">Số lượng</label>
+                                <input type="number" name="Quantities[]" class="form-control" min="1" value="1" required />
+                            </div>
+                            <div class="col-md-4">
+                                <label class="font-weight-bold">Liều dùng</label>
+                                <input type="text" name="Dosages[]" class="form-control" placeholder="Sáng 1 viên, tối 1 viên" required />
+                            </div>
+                        </div>
+                    </div>
+                    <button type="button" class="btn btn-sm btn-outline-primary mt-2" onclick="addMedicineRow()"><i class="fas fa-plus"></i> Thêm dòng thuốc</button>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-success"><i class="fas fa-save"></i> Lưu Đơn thuốc</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal Sửa Đơn Thuốc -->
+<div class="modal fade" id="modalEditPrescription" role="dialog" aria-labelledby="modalEditPrescriptionLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg" role="document">
+        <form th:action="@{/Admin/DoctorWorkspace/EditPrescription}" method="post">
+            
+            <input type="hidden" name="PrescriptionId" id="edit-PrescriptionId" />
+            <input type="hidden" name="RecordId" th:value="${r.RecordId}" />
+            <input type="hidden" name="AppointmentId" th:value="${r.AppointmentId}" />
+            <div class="modal-content border-warning shadow-lg" style="border-radius: 12px; backdrop-filter: blur(10px); background: rgba(255,255,255,0.95);">
+                <div class="modal-header bg-warning text-dark" style="border-top-left-radius: 12px; border-top-right-radius: 12px;">
+                    <h5 class="modal-title font-weight-bold" id="modalEditPrescriptionLabel"><i class="fas fa-edit mr-2"></i>Sửa đơn thuốc</h5>
+                    <button type="button" class="close text-dark" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <div id="medicine-list-edit">
+                        <!-- Sẽ được điền tự động bằng JS -->
+                    </div>
+                    <button type="button" class="btn btn-sm btn-outline-primary mt-2" onclick="addEditMedicineRow()"><i class="fas fa-plus mr-1"></i>Thêm dòng thuốc</button>
+                </div>
+                <div class="modal-footer" style="border-bottom-left-radius: 12px; border-bottom-right-radius: 12px;">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-warning font-weight-bold text-dark"><i class="fas fa-save mr-1"></i>Lưu Thay Đổi</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal Thêm Chỉ Định -->
+<div class="modal fade" id="modalRecordService" role="dialog" aria-labelledby="modalRecordServiceLabel" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <form th:action="@{/Admin/DoctorWorkspace/AddRecordService}" method="post">
+            
+            <input type="hidden" name="RecordId" th:value="${r.RecordId}" />
+            <input type="hidden" name="AppointmentId" th:value="${r.AppointmentId}" />
+            <div class="modal-content">
+                <div class="modal-header bg-warning text-dark">
+                    <h5 class="modal-title" id="modalRecordServiceLabel"><i class="fas fa-vials mr-2"></i>Chỉ định Cận lâm sàng</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label class="font-weight-bold">Dịch vụ Y tế</label>
+                        <select name="ServiceId" class="form-control select2-modal" style="width: 100%;" required>
+                            <option value="">-- Chọn dịch vụ --</option>
+                            <th:block th:if="${services != null}">
+                                <th:block th:each="s, iter : ${services}">
+                                    <option th:value="${s.ServiceId}">[[${s.ServiceName}]] ([[${#numbers.formatInteger(s.BasePrice,1,'POINT')}]] VNĐ)</option>
+                                </th:block>
+                            </th:block>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="font-weight-bold">Yêu cầu / Ghi chú</label>
+                        <textarea name="Note" class="form-control" rows="3" placeholder="Ví dụ: Siêu âm ổ bụng tổng quát..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-warning text-dark"><i class="fas fa-save"></i> Lưu Chỉ định</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal Sửa Chỉ Định -->
+<div class="modal fade" id="modalEditRecordService" role="dialog" aria-labelledby="modalEditRecordServiceLabel" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <form th:action="@{/Admin/DoctorWorkspace/EditRecordService}" method="post">
+            
+            <input type="hidden" name="rsId" id="edit-rsId" />
+            <input type="hidden" name="appId" th:value="${r.AppointmentId}" />
+            <input type="hidden" name="recordId" th:value="${r.RecordId}" />
+            <div class="modal-content shadow-lg border-0">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title font-weight-bold" id="modalEditRecordServiceLabel"><i class="fas fa-edit mr-2"></i>Chỉnh sửa Chỉ định Cận lâm sàng</h5>
+                    <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label class="font-weight-bold text-dark">Dịch vụ Y tế</label>
+                        <select name="ServiceId" id="edit-ServiceId" class="form-control select2-modal" style="width: 100%;" required>
+                            <option value="">-- Chọn dịch vụ --</option>
+                            <th:block th:if="${services != null}">
+                                <th:block th:each="s, iter : ${services}">
+                                    <option th:value="${s.ServiceId}">[[${s.ServiceName}]] ([[${#numbers.formatInteger(s.BasePrice,1,'POINT')}]] VNĐ)</option>
+                                </th:block>
+                            </th:block>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="font-weight-bold text-dark">Yêu cầu / Ghi chú</label>
+                        <textarea name="Note" id="edit-Note" class="form-control" rows="3" placeholder="Ví dụ: Siêu âm ổ bụng tổng quát..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light">
+                    <button type="button" class="btn btn-secondary font-weight-bold" data-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-primary font-weight-bold"><i class="fas fa-save mr-1"></i> Cập nhật</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal Thanh toán QR -->
+<div class="modal fade" id="modalQrPayment" tabindex="-1" role="dialog" aria-labelledby="modalQrPaymentLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" role="document" style="max-width: 500px;">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 20px; overflow: hidden; background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px);">
+            <!-- Custom Styles for Glassmorphism & Tabs -->
+            <style>
+                .qr-modal-header {
+                    background: linear-gradient(135deg, #1cc88a 0%, #13855c 100%);
+                    color: white;
+                    border: none;
+                    position: relative;
+                }
+                .qr-modal-header .close {
+                    color: white;
+                    text-shadow: none;
+                    opacity: 0.8;
+                }
+                .qr-modal-header .close:hover {
+                    opacity: 1;
+                }
+                .qr-tab-nav {
+                    border-bottom: 2px solid #eaecf4;
+                }
+                .qr-tab-link {
+                    border: none !important;
+                    font-weight: 700;
+                    color: #858796;
+                    padding: 12px 20px;
+                    position: relative;
+                    transition: all 0.2s ease;
+                }
+                .qr-tab-link.active {
+                    color: #1cc88a !important;
+                    background: transparent !important;
+                }
+                .qr-tab-link.active::after {
+                    content: '';
+                    position: absolute;
+                    bottom: -2px;
+                    left: 0;
+                    right: 0;
+                    height: 2px;
+                    background-color: #1cc88a;
+                    border-radius: 2px;
+                }
+                .qr-box {
+                    border: 1px solid #e3e6f0;
+                    border-radius: 15px;
+                    padding: 15px;
+                    background: #f8f9fc;
+                    box-shadow: inset 0 2px 4px rgba(0,0,0,0.02);
+                }
+                .qr-info-item {
+                    display: flex;
+                    justify-content: space-between;
+                    margin-bottom: 8px;
+                    font-size: 0.9rem;
+                    border-bottom: 1px dashed #e3e6f0;
+                    padding-bottom: 6px;
+                }
+                .qr-info-item:last-child {
+                    border-bottom: none;
+                    margin-bottom: 0;
+                    padding-bottom: 0;
+                }
+                .qr-info-label {
+                    color: #858796;
+                    font-weight: 500;
+                }
+                .qr-info-value {
+                    color: #2e59d9;
+                    font-weight: 700;
+                }
+                .pulse-green {
+                    box-shadow: 0 0 0 0 rgba(28, 200, 138, 0.7);
+                    animation: pulse 1.5s infinite;
+                }
+                @keyframes pulse {
+                    0% {
+                        transform: scale(0.98);
+                        box-shadow: 0 0 0 0 rgba(28, 200, 138, 0.4);
+                    }
+                    70% {
+                        transform: scale(1);
+                        box-shadow: 0 0 0 10px rgba(28, 200, 138, 0);
+                    }
+                    100% {
+                        transform: scale(0.98);
+                        box-shadow: 0 0 0 0 rgba(28, 200, 138, 0);
+                    }
+                }
+                /* Success Screen overlay */
+                .payment-success-overlay {
+                    position: absolute;
+                    top: 0;
+                    left: 0;
+                    width: 100%;
+                    height: 100%;
+                    background: white;
+                    display: none;
+                    flex-direction: column;
+                    align-items: center;
+                    justify-content: center;
+                    z-index: 1051;
+                    animation: fadeIn 0.4s ease forwards;
+                }
+                .success-checkmark {
+                    width: 80px;
+                    height: 80px;
+                    margin: 0 auto;
+                }
+                .check-icon {
+                    width: 80px;
+                    height: 80px;
+                    position: relative;
+                    border-radius: 50%;
+                    box-sizing: content-box;
+                    border: 4px solid #4CAF50;
+                }
+                .check-icon::before {
+                    top: 3px;
+                    left: -2px;
+                    width: 30px;
+                    transform-origin: 100% 50%;
+                    border-radius: 100px 0 0 100px;
+                }
+                .check-icon::after {
+                    top: 0;
+                    left: 30px;
+                    width: 60px;
+                    transform-origin: 0 50%;
+                    border-radius: 0 100px 100px 0;
+                    animation: rotate-circle 4.25s ease-in;
+                }
+                .check-icon::before, .check-icon::after {
+                    content: '';
+                    height: 100px;
+                    position: absolute;
+                    background: #FFFFFF;
+                    transform: rotate(-45deg);
+                }
+                .icon-line {
+                    height: 5px;
+                    background-color: #4CAF50;
+                    display: block;
+                    border-radius: 2px;
+                    position: absolute;
+                    z-index: 10;
+                }
+                .icon-line.line-tip {
+                    top: 46px;
+                    left: 14px;
+                    width: 25px;
+                    transform: rotate(45deg);
+                    animation: icon-line-tip 0.75s;
+                }
+                .icon-line.line-long {
+                    top: 38px;
+                    right: 8px;
+                    width: 47px;
+                    transform: rotate(-45deg);
+                    animation: icon-line-long 0.75s;
+                }
+                .icon-circle {
+                    top: -4px;
+                    left: -4px;
+                    z-index: 10;
+                    width: 80px;
+                    height: 80px;
+                    border-radius: 50%;
+                    border: 4px solid rgba(76, 175, 80, 0.5);
+                    box-sizing: content-box;
+                    position: absolute;
+                }
+                .icon-fix {
+                    top: 8px;
+                    left: 28px;
+                    z-index: 1;
+                    width: 5px;
+                    height: 85px;
+                    position: absolute;
+                    transform: rotate(-45deg);
+                    background-color: #FFFFFF;
+                }
+                @keyframes rotate-circle {
+                    0% { transform: rotate(-45deg); }
+                    5% { transform: rotate(-45deg); }
+                    12% { transform: rotate(-405deg); }
+                    100% { transform: rotate(-405deg); }
+                }
+                @keyframes icon-line-tip {
+                    0% { width: 0; left: 1px; top: 19px; }
+                    54% { width: 0; left: 1px; top: 19px; }
+                    70% { width: 50px; left: -8px; top: 37px; }
+                    84% { width: 17px; left: 21px; top: 48px; }
+                    100% { width: 25px; left: 14px; top: 46px; }
+                }
+                @keyframes icon-line-long {
+                    0% { width: 0; right: 46px; top: 54px; }
+                    65% { width: 0; right: 46px; top: 54px; }
+                    84% { width: 55px; right: 0px; top: 35px; }
+                    100% { width: 47px; right: 8px; top: 38px; }
+                }
+                @keyframes fadeIn {
+                    from { opacity: 0; }
+                    to { opacity: 1; }
+                }
+            </style>
+
+            <div class="qr-modal-header modal-header py-3 px-4 d-flex align-items-center">
+                <h5 class="modal-title font-weight-bold text-white" id="modalQrPaymentLabel">
+                    <i class="fas fa-qrcode mr-2"></i>Thanh toán QR Phòng khám
+                </h5>
+                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close" id="btn-close-qr-modal">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+
+            <div class="modal-body p-0 position-relative">
+                <!-- Success screen overlay -->
+                <div class="payment-success-overlay" id="paymentSuccessScreen">
+                    <div class="success-checkmark">
+                        <div class="check-icon">
+                            <span class="icon-line line-tip"></span>
+                            <span class="icon-line line-long"></span>
+                            <div class="icon-circle"></div>
+                            <div class="icon-fix"></div>
+                        </div>
+                    </div>
+                    <h4 class="font-weight-bold text-success mt-4 mb-2">Thanh toán thành công!</h4>
+                    <p class="text-muted text-center px-4" id="successScreenMessage">Hóa đơn đã được xác nhận. Đang đồng bộ hóa dịch vụ cận lâm sàng...</p>
+                </div>
+
+                <!-- Tabs header -->
+                <ul class="nav nav-tabs qr-tab-nav d-flex justify-content-center bg-light" id="qrTabs" role="tablist">
+                    <li class="nav-item flex-fill text-center m-0" role="presentation">
+                        <a class="nav-link qr-tab-link active" id="bank-tab" data-toggle="tab" href="#bankPay" role="tab" aria-controls="bankPay" aria-selected="true">
+                            <i class="fas fa-university mr-2"></i>VietQR Chuyển khoản
+                        </a>
+                    </li>
+                    <li class="nav-item flex-fill text-center m-0" role="presentation">
+                        <a class="nav-link qr-tab-link" id="vnpay-tab" data-toggle="tab" href="#vnpayPay" role="tab" aria-controls="vnpayPay" aria-selected="false">
+                            <i class="fas fa-wallet mr-2"></i>VNPay QR
+                        </a>
+                    </li>
+                </ul>
+
+                <!-- Tabs content -->
+                <div class="tab-content p-4" id="qrTabsContent">
+                    <!-- Tab 1: VietQR -->
+                    <div class="tab-pane fade show active" id="bankPay" role="tabpanel" aria-labelledby="bank-tab">
+                        <div class="text-center mb-4">
+                            <div class="d-inline-block p-2 bg-white rounded shadow-sm border mb-2">
+                                <img id="vietqr-image" src="" alt="Mã QR Chuyển khoản" style="max-width: 220px; height: auto;" class="img-fluid">
+                            </div>
+                            <p class="text-muted small mb-0"><i class="fas fa-mobile-alt mr-1"></i> Quét bằng ứng dụng ngân hàng của bệnh nhân</p>
+                        </div>
+
+                        <div class="qr-box mb-4">
+                            <div class="qr-info-item">
+                                <span class="qr-info-label">Ngân hàng:</span>
+                                <span class="qr-info-value" style="color: #4e73df;">MB Bank (Ngân hàng Quân Đội)</span>
+                            </div>
+                            <div class="qr-info-item">
+                                <span class="qr-info-label">Số tài khoản:</span>
+                                <span class="qr-info-value" style="color: #2c9faf;">0305040266666</span>
+                            </div>
+                            <div class="qr-info-item">
+                                <span class="qr-info-label">Tên thụ hưởng:</span>
+                                <span class="qr-info-value text-uppercase" style="color: #36b9cc;">Bệnh viện Đại học VinhUni</span>
+                            </div>
+                            <div class="qr-info-item">
+                                <span class="qr-info-label">Số tiền:</span>
+                                <span class="qr-info-value text-danger" id="vietqr-amount-text">0 VNĐ</span>
+                            </div>
+                            <div class="qr-info-item">
+                                <span class="qr-info-label">Nội dung chuyển khoản:</span>
+                                <span class="qr-info-value text-dark" id="vietqr-memo-text">THANH TOAN HOA DON #</span>
+                            </div>
+                        </div>
+
+                        <div class="text-center">
+                            <button type="button" class="btn btn-success font-weight-bold btn-block py-2.5 shadow-sm pulse-green" id="btnConfirmBankTransfer">
+                                <i class="fas fa-check-circle mr-1"></i> Bác sĩ xác nhận đã nhận tiền
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Tab 2: VNPay -->
+                    <div class="tab-pane fade" id="vnpayPay" role="tabpanel" aria-labelledby="vnpay-tab">
+                        <div class="text-center mb-4">
+                            <div id="vnpay-loading" class="my-5 text-center">
+                                <div class="spinner-border text-primary" role="status">
+                                    <span class="sr-only">Đang tạo liên kết thanh toán...</span>
+                                </div>
+                                <p class="text-muted mt-2 small">Đang tạo mã thanh toán VNPay...</p>
+                            </div>
+                            <button id="vnpay-retry" type="button" class="btn btn-outline-primary" style="display:none">Tạo lại mã VNPay</button>
+                            <div id="vnpay-qr-container" style="display: none;">
+                                <div class="d-inline-block p-2 bg-white rounded shadow-sm border mb-2">
+                                    <img id="vnpay-qr-image" src="" alt="Mã QR VNPay" style="max-width: 220px; height: auto;" class="img-fluid">
+                                </div>
+                                <p class="text-muted small mb-0"><i class="fas fa-qrcode mr-1"></i> Quét bằng camera điện thoại để mở trang thanh toán VNPay</p>
+                            </div>
+                        </div>
+
+                        <div class="qr-box mb-3 text-center py-3 bg-light border-0">
+                            <span class="d-block text-muted small font-weight-bold uppercase mb-1">Tổng tiền thanh toán</span>
+                            <h3 class="text-danger font-weight-bold mb-0" id="vnpay-amount-text">0 VNĐ</h3>
+                        </div>
+                        
+                        <div class="alert alert-info py-2.5 px-3 mb-0" style="border-radius: 10px; border-left: 4px solid #36b9cc;">
+                            <small class="d-block font-weight-bold text-info"><i class="fas fa-info-circle mr-1"></i> Hệ thống tự động đồng bộ</small>
+                            <small class="text-muted d-block mt-0.5" style="line-height: 1.4;">Hệ thống đang kiểm tra trạng thái thanh toán tự động mỗi 3 giây. Sau khi bệnh nhân quét và thanh toán thành công, màn hình này sẽ tự động đóng và kích hoạt cận lâm sàng.</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="modal-footer bg-light py-2 px-4 border-top" id="qr-modal-footer">
+                <button type="button" class="btn btn-secondary font-weight-bold btn-sm shadow-sm" data-dismiss="modal">Đóng</button>
+            </div>
+        </div>
+    </div>
+</div>
+</th:block>
+<th:block th:fragment="scripts">
+<!-- Select2 JS -->
+    <script src="/admin/vendor/select2/select2.min.js"></script>
+    <script th:inline="none">
+        $(document).ready(function() {
+            $('.select2').select2({
+                placeholder: "-- Tìm mã ICD-10 --",
+                allowClear: true,
+                width: '100%'
+            });
+            
+            $('.select2-modal').each(function() {
+                $(this).select2({
+                    width: '100%',
+                    dropdownParent: $(this).closest('.modal')
+                });
+            });
+
+            // Logic for Inpatient Admission Fields toggle
+            function toggleInpatientFields() {
+                var selectedVal = $('#RecordType').val();
+                if (selectedVal === 'Nhập viện') {
+                    $('#inpatientAdmissionContainer').slideDown(300);
+                    $('#TargetDeptId').prop('required', true);
+                    $('#btn-submit-record').html('<i class="fas fa-paper-plane mr-2"></i> Gửi Yêu Cầu Nhập Viện');
+                    $('#btn-submit-record').removeClass('btn-primary').addClass('btn-info');
+                    $('#btn-print-admission').show();
+                } else {
+                    $('#inpatientAdmissionContainer').slideUp(300);
+                    $('#TargetDeptId').prop('required', false);
+                    $('#btn-submit-record').html('<i class="fas fa-save mr-2"></i> Lưu Bệnh Án');
+                    $('#btn-submit-record').removeClass('btn-info').addClass('btn-primary');
+                    $('#btn-print-admission').hide();
+                }
+            }
+
+            // Run on load to set initial state
+            toggleInpatientFields();
+
+            // Run on change
+            $('#RecordType').on('change', function() {
+                toggleInpatientFields();
+            });
+
+            // JavaScript for Edit Record Service Modal
+            $('.btn-edit-rs').on('click', function() {
+                var rsId = $(this).data('rsid');
+                var serviceId = $(this).data('serviceid');
+                var note = $(this).data('note');
+
+                $('#edit-rsId').val(rsId);
+                $('#edit-ServiceId').val(serviceId).trigger('change');
+                $('#edit-Note').val(note);
+            });
+
+            // JavaScript for QR Payment Modal
+            var paymentPollInterval = null;
+            var currentInvoiceId = null;
+            var epoch = 0, qrRequest = null;
+            function resetQr() {
+                ++epoch;
+                if (qrRequest) qrRequest.abort();
+                qrRequest = null;
+                stopPaymentPolling();
+                currentInvoiceId = null;
+                $('#vnpay-qr-image').removeAttr('src');
+                $('#vnpay-qr-container').hide();
+            }
+
+            $('.btn-qr-payment').on('click', function() {
+                var invoiceId = $(this).data('invoice-id');
+                var amount = $(this).data('patient-amount');
+                var patientName = $(this).data('patient-name');
+                resetQr();
+                $('#bank-tab').tab('show');
+                currentInvoiceId = invoiceId;
+
+                // Format amount to currency
+                var formattedAmount = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount);
+
+                // Set text fields
+                $('#vietqr-amount-text').text(formattedAmount);
+                $('#vnpay-amount-text').text(formattedAmount);
+                $('#vietqr-memo-text').text('THANH TOAN HOA DON #' + invoiceId);
+
+                // Set VietQR image
+                var vietQrUrl = 'https://img.vietqr.io/image/MBBank-0305040266666-compact.png?amount=' + amount + '&addInfo=THANH%20TOAN%20HOA%20DON%20' + invoiceId + '&accountName=BENH%20VIEN%20DAI%20HOC%20VINHUNI';
+                $('#vietqr-image').attr('src', vietQrUrl);
+
+                // Reset VNPay tab
+                $('#vnpay-qr-container').hide();
+                $('#vnpay-loading').show();
+                $('#vnpay-retry').hide();
+
+                // Reset success screen
+                $('#paymentSuccessScreen').hide();
+                $('#btn-close-qr-modal').show();
+                $('#qr-modal-footer').show();
+
+                // Open Modal
+                $('#modalQrPayment').modal('show');
+            });
+
+            // Handle VNPay tab active to load VNPay QR Code
+            $('a[data-toggle="tab"]').on('shown.bs.tab', function (e) {
+                var targetTabId = $(e.target).attr('id');
+                if (targetTabId === 'vnpay-tab' && currentInvoiceId) {
+                    if (!qrRequest && !$('#vnpay-qr-image').attr('src')) {
+                        const generation = epoch;
+                        $('#vnpay-retry').hide();
+                        $('#vnpay-loading').show();
+                        qrRequest = $.ajax({
+                            url: '/Admin/DoctorWorkspace/GenerateVnpayQrCode',
+                            type: 'GET',
+                            data: { invoiceId: currentInvoiceId },
+                            success: function(data) {
+                                if (generation !== epoch) return;
+                                $('#vnpay-loading').hide();
+                                if (data.success && data.image) {
+                                    var vnpayQrUrl = data.image;
+                                    $('#vnpay-qr-image').attr('src', vnpayQrUrl);
+                                    $('#vnpay-loading').hide();
+                                    $('#vnpay-qr-container').show();
+                                } else {
+                                    $('#vnpay-retry').show();
+                                    alert('Lỗi tạo mã VNPay: ' + data.message);
+                                }
+                            },
+                            error: function() {
+                                if (generation !== epoch) return;
+                                $('#vnpay-loading').hide();
+                                $('#vnpay-retry').show();
+                                alert('Không thể kết nối đến máy chủ để tạo mã VNPay.');
+                            },
+                            complete: function() {
+                                if (generation === epoch) qrRequest = null;
+                            }
+                        });
+                    }
+                }
+            });
+
+            // Start Polling when modal is opened
+            $('#modalQrPayment').on('shown.bs.modal', function () {
+                if (currentInvoiceId) {
+                    startPaymentPolling(currentInvoiceId);
+                }
+            });
+
+            // Stop Polling when modal is closed
+            $('#modalQrPayment').on('hide.bs.modal', resetQr);
+            $('#vnpay-retry').on('click', function () {
+                $('#vnpay-tab').trigger('shown.bs.tab');
+            });
+
+            // Confirm Bank Transfer manually
+            $('#btnConfirmBankTransfer').on('click', function() {
+                if (!currentInvoiceId) return;
+                
+                if (confirm('Bác sĩ xác nhận đã nhận được tiền chuyển khoản ngân hàng của bệnh nhân qua màn hình điện thoại?')) {
+                    $('#btnConfirmBankTransfer').prop('disabled', true).html('<i class="fas fa-spinner fa-spin mr-1"></i> Đang xác nhận...');
+                    
+                    $.ajax({
+                        url: '/Admin/DoctorWorkspace/ConfirmBankTransferPayment',
+                        type: 'POST',
+                        headers: { 'X-CSRF-TOKEN': document.querySelector('input[name="_csrf"]').value },
+                        data: { invoiceId: currentInvoiceId },
+                        success: function(data) {
+                            if (data.success) {
+                                showPaymentSuccessScreen("Xác nhận chuyển khoản thành công! Trang sẽ tự động tải lại...");
+                            } else {
+                                alert('Lỗi xác nhận: ' + data.message);
+                                $('#btnConfirmBankTransfer').prop('disabled', false).html('<i class="fas fa-check-circle mr-1"></i> Bác sĩ xác nhận đã nhận tiền');
+                            }
+                        },
+                        error: function() {
+                            alert('Không thể kết nối đến máy chủ.');
+                            $('#btnConfirmBankTransfer').prop('disabled', false).html('<i class="fas fa-check-circle mr-1"></i> Bác sĩ xác nhận đã nhận tiền');
+                        }
+                    });
+                }
+            });
+
+            function startPaymentPolling(invoiceId) {
+                const generation = epoch;
+                stopPaymentPolling(); // Clear existing
+                
+                paymentPollInterval = setInterval(function() {
+                    $.ajax({
+                        url: '/Admin/DoctorWorkspace/CheckPaymentStatus',
+                        type: 'GET',
+                        data: { invoiceId: invoiceId },
+                        success: function(data) {
+                            if (generation === epoch && data.isPaid) {
+                                stopPaymentPolling();
+                                var methodText = data.method ? " qua " + data.method : "";
+                                showPaymentSuccessScreen("🎉 Đã nhận thanh toán thành công" + methodText + "! Đang tải lại bàn khám...");
+                            }
+                        }
+                    });
+                }, 3000); // Poll every 3 seconds
+            }
+
+            function stopPaymentPolling() {
+                if (paymentPollInterval) {
+                    clearInterval(paymentPollInterval);
+                    paymentPollInterval = null;
+                }
+            }
+
+            function showPaymentSuccessScreen(message) {
+                resetQr();
+                $('#successScreenMessage').text(message);
+                $('#paymentSuccessScreen').css('display', 'flex');
+                $('#btn-close-qr-modal').hide();
+                $('#qr-modal-footer').hide();
+                
+                setTimeout(function() {
+                    location.reload();
+                }, 2000);
+            }
+
+            // Xóa Đơn Thuốc
+            $('.btn-delete-prescription').on('click', function(e) {
+                e.preventDefault();
+                var id = $(this).data('id');
+                if (confirm('Xóa đơn thuốc đang chờ cấp phát này? Các khoản đã thanh toán sẽ được giữ nguyên.')) {
+                    $('#delete-prescription-id').val(id);
+                    $('#formDeletePrescription').submit();
+                }
+            });
+
+            // Mở Modal Sửa Đơn Thuốc
+            $('.btn-edit-prescription').on('click', function() {
+                var prescriptionId = $(this).data('id');
+                var details = $(this).data('details');
+                
+                $('#edit-PrescriptionId').val(prescriptionId);
+                $('#medicine-list-edit').empty();
+                
+                if (details && details.length > 0) {
+                    details.forEach(function(d) {
+                        addEditMedicineRow(d.MedicineId, d.Quantity, d.Dosage);
+                    });
+                } else {
+                    addEditMedicineRow();
+                }
+                
+                $('#modalEditPrescription').modal('show');
+            });
+        });
+
+        function addMedicineRow() {
+            var firstRow = $('#medicine-list .medicine-row:first').clone();
+            firstRow.find('input[type="number"]').val('1');
+            firstRow.find('input[type="text"]').val('');
+            
+            // Remove select2 artifacts from clone
+            var sel = firstRow.find('select');
+            sel.removeClass('select2-hidden-accessible');
+            sel.find('option:selected').removeAttr("selected");
+            firstRow.find('.select2-container').remove();
+            
+            $('#medicine-list').append(firstRow);
+            
+            // Re-init select2 on the new row
+            firstRow.find('select').select2({
+                width: '100%',
+                dropdownParent: $('#modalPrescription')
+            });
+        }
+
+        function addEditMedicineRow(medicineId, quantity, dosage) {
+            var template = $('#medicine-row-template').html();
+            var newRow = $(template);
+            
+            if (medicineId) {
+                newRow.find('.select-medicine-edit').val(medicineId);
+            }
+            if (quantity) {
+                newRow.find('.input-quantity').val(quantity);
+            }
+            if (dosage) {
+                newRow.find('.input-dosage').val(dosage);
+            }
+            
+            $('#medicine-list-edit').append(newRow);
+            
+            // Khởi tạo Select2 cho dòng thuốc mới trong Modal Sửa
+            newRow.find('.select-medicine-edit').select2({
+                width: '100%',
+                dropdownParent: $('#modalEditPrescription')
+            });
+        }
+
+        function removeMedicineRow(btn) {
+            var container = $(btn).closest('#medicine-list-edit');
+            var rowCount = container.find('.medicine-row').length;
+            if (rowCount > 1) {
+                $(btn).closest('.medicine-row').remove();
+            } else {
+                alert('Phải có ít nhất một loại thuốc trong đơn!');
+            }
+        }
+
+        function submitPatientHistory() {
+            document.getElementById('hiddenPersonalHistory').value = document.getElementById('tempPersonalHistory').value;
+            document.getElementById('hiddenFamilyHistory').value = document.getElementById('tempFamilyHistory').value;
+            document.getElementById('formPatientHistory').submit();
+        }
+    </script>
+
+</th:block>
+</html>

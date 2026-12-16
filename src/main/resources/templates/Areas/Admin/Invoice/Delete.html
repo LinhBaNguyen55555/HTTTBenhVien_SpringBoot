@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{Areas/Admin/Shared/_Layout :: page(~{::content}, 'Xóa Hóa đơn', ~{::scripts})}">
+<th:block th:fragment="content">
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-lg-6">
+            <div class="card shadow mb-4" style="border-radius: 1rem; border: none; overflow: hidden;">
+                <div class="card-header py-3" style="background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%); color: white;">
+                    <h6 class="m-0 font-weight-bold text-center"><i class="fas fa-exclamation-triangle mr-2"></i>Xác nhận xóa hóa đơn</h6>
+                </div>
+                <div class="card-body p-5 text-center">
+                    <div class="mb-4" style="font-size: 4rem; color: #eb3349;">
+                        <i class="fas fa-file-invoice-dollar"></i>
+                    </div>
+
+                    <h4 class="font-weight-bold text-gray-800 mb-2">Hóa đơn #[[${invoice.InvoiceID}]]</h4>
+                    <p class="text-muted mb-1"><strong>Bệnh nhân:</strong> [[${invoice.FullName ?: 'N/A'}]]</p>
+                    <p class="text-muted mb-1"><strong>Tổng tiền:</strong> <span style="color: #e67e22; font-weight: 700;">[[${#numbers.formatDecimal((invoice.TotalAmount ?: 0),1,'POINT',0,'COMMA')}]] VNĐ</span></p>
+                    <p class="text-muted mb-1"><strong>BN trả:</strong> <span style="color: #eb3349; font-weight: 700;">[[${#numbers.formatDecimal((invoice.PatientAmount ?: 0),1,'POINT',0,'COMMA')}]] VNĐ</span></p>
+                    <p class="text-muted mb-4"><strong>Số khoản mục:</strong> [[${lines.size()}]] mục</p>
+
+                    <th:block th:if="${!lines.isEmpty()}">
+                        <div class="text-left mb-3 p-3" style="background: #fff3e6; border-radius: 0.5rem; border-left: 4px solid #e67e22;">
+                            <strong class="text-warning"><i class="fas fa-receipt mr-1"></i> Khoản mục:</strong>
+                            <ul class="mt-2 mb-0" style="list-style: none; padding-left: 0;">
+                                <th:block th:each="d, iter : ${lines}">
+                                    <li class="mb-1"><i class="fas fa-caret-right text-muted mr-1"></i> [[${d.ItemName}]] x[[${d.Quantity}]] = [[${#numbers.formatDecimal((d.amount ?: 0),1,'POINT',0,'COMMA')}]]đ</li>
+                                </th:block>
+                            </ul>
+                        </div>
+                    </th:block>
+
+                    <div class="alert alert-danger" role="alert">
+                        <strong>Cảnh báo:</strong> Xóa hóa đơn sẽ xóa toàn bộ chi tiết khoản mục. Hành động này không thể hoàn tác.
+                    </div>
+
+                    <form method="post" th:action="@{/Admin/Invoice/Delete}" class="mt-4">
+                        <input type="hidden" name="id" th:value="${invoice.InvoiceID}" />
+                        <button type="submit" class="btn btn-danger px-4 py-2 mr-2" style="border-radius: 0.5rem; background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%); border: none;">
+                            <i class="fas fa-trash-alt mr-2"></i> Xác nhận Xóa
+                        </button>
+                        <a th:href="@{/Admin/Invoice/Index}" class="btn btn-secondary px-4 py-2" style="border-radius: 0.5rem;">
+                            Hủy bỏ
+                        </a>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</th:block>
+<th:block th:fragment="scripts">
+
+</th:block>
+</html>

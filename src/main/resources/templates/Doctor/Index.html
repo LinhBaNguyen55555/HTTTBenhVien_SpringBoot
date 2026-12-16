@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{Shared/_Layout :: page(~{::content}, 'Đội ngũ bác sĩ')}">
+<th:block th:fragment="content">
+<main class="main">
+
+    <section class="doctors section">
+        <div class="container" data-aos="fade-up">
+            <div class="section-title">
+                <h2>Đội ngũ chuyên gia</h2>
+                <p>Đội ngũ bác sĩ chuyên khoa giỏi, tận tâm với nghề</p>
+            </div>
+
+            <div class="row g-4 justify-content-center">
+                <div th:each="doctor : ${doctors}" class="col-lg-4 col-md-6">
+                            <div class="doctor-card">
+                                <div class="doctor-avatar">
+                                        <th:block th:replace="~{Shared/Components/DoctorAvatar/Default :: avatar(${doctor})}"/>
+                                    <div class="status-dot"></div>
+                                </div>
+                                <div class="doctor-info">
+                                    <h4>[[${doctor.FullName}]]</h4>
+                                    <p class="specialty">[[${doctor.Specialty}]]</p>
+                                    <p class="department"><i class="fas fa-hospital me-1"></i> [[${doctor.DeptName}]]</p>
+                                    <div class="doctor-actions">
+                                        <a href="/Doctor/Details" th:href="@{/Doctor/Details(id=${doctor.EmpID})}" class="btn btn-sm btn-primary">Xem chi tiết</a>
+                                        <a href="/Booking/Index" class="btn btn-sm btn-outline-primary">Đặt lịch</a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+</div>
+        </div>
+    </section>
+
+</main>
+
+<style>
+    .section-title h2 {
+        margin-top: 70px;
+    }
+</style>
+</th:block></html>

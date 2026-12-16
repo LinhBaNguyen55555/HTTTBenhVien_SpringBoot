@@ -1,0 +1,229 @@
+package com.benhvien.htttbenhvien;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+import com.benhvien.htttbenhvien.security.HospitalPrincipal;
+import com.benhvien.htttbenhvien.security.Workspace;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.AuthorityUtils;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
+
+@SpringBootTest(properties="GEMINI_API_KEY=")
+@AutoConfigureMockMvc
+@TestPropertySource("classpath:hospital-test.properties")
+@Transactional
+class PublicWebsiteTests {
+    @Autowired MockMvc mvc;
+    @Autowired JdbcTemplate db;
+    @Autowired jakarta.persistence.EntityManager em;
+    String sample=UUID.randomUUID().toString().substring(0,8);
+
+    @BeforeEach void requireTestDb() {
+        assertThat(db.queryForObject("SELECT DB_NAME()",String.class)).isEqualTo("HTTTBENHVIEN_SPRING_TEST");
+    }
+
+    @Test void departmentRejectsStaleDeleteAndAcceptsCurrentConfirmation() throws Exception {
+        var admin=authentication(UsernamePasswordAuthenticationToken.authenticated(new HospitalPrincipal(1,1,null,sample,Workspace.ADMIN),
+            null,AuthorityUtils.createAuthorityList("ROLE_ADMIN")));
+        String base="/Admin/Department/";
+        int type=db.queryForObject("INSERT dbo.DeptTypes(DeptTypeName) OUTPUT inserted.DeptTypeID VALUES(?)",Integer.class,sample);
+        int dept=db.queryForObject("INSERT dbo.Departments(DeptName,DeptTypeID) OUTPUT inserted.DeptID VALUES(?,?)",Integer.class,sample,type);
+        String old=(String)mvc.perform(get(base+"Edit/"+dept).with(admin)).andReturn().getModelAndView().getModel().get("version");
+        mvc.perform(post(base+"Edit/"+dept).with(admin).with(csrf()).param("DeptID",""+dept)
+                .param("DeptTypeID",""+type).param("DeptName",sample+" B").param("version",old))
+            .andExpect(model().attribute("error","Vui lòng nhập Vị trí."));
+        mvc.perform(post(base+"Edit/"+dept).with(admin).with(csrf()).param("DeptID",""+dept)
+                .param("DeptTypeID",""+type).param("DeptName",sample+" B").param("Location","Tầng 3").param("version",old))
+            .andExpect(flash().attributeExists("success"));
+        mvc.perform(post(base+"Delete/"+dept).with(admin).with(csrf()).param("DeptID",""+dept).param("version",old))
+            .andExpect(status().isConflict());
+        assertThat(db.queryForObject("SELECT DeptName FROM dbo.Departments WHERE DeptID=?",String.class,dept)).isEqualTo(sample+" B");
+        String current=(String)mvc.perform(get(base+"Delete/"+dept).with(admin)).andReturn().getModelAndView().getModel().get("version");
+        mvc.perform(post(base+"Delete/"+dept).with(admin).with(csrf()).param("DeptID",""+dept).param("version",current))
+            .andExpect(flash().attributeExists("success"));
+        assertThat(db.queryForObject("SELECT COUNT(*) FROM dbo.Departments WHERE DeptID=?",Integer.class,dept)).isZero();
+    }
+
+    @Test void publicRoutesAndOriginalHero() throws Exception {
+        db.update("INSERT dbo.WebMenus(MenuName,MenuURL,DisplayOrder) VALUES(?, '/', 0)",sample);
+        for(String route:List.of("/","/Home/Index")) {
+            mvc.perform(get(route)).andExpect(status().isOk()).andExpect(view().name("Home/Index"))
+                    .andExpect(content().string(org.hamcrest.Matchers.startsWith("<!DOCTYPE html>")))
+                    .andExpect(content().string(containsString("staff-10.webp")))
+                    .andExpect(content().string(containsString("Chăm sóc sức khỏe")))
+                    .andExpect(content().string(containsString(sample)));
+        }
+        mvc.perform(get("/Home/Privacy")).andExpect(status().isOk()).andExpect(view().name("Home/Privacy"))
+                .andExpect(content().string(containsString("Privacy Policy")));
+        mvc.perform(get("/Home/Error")).andExpect(status().isOk()).andExpect(view().name("Shared/Error"))
+                .andExpect(header().string("Cache-Control","no-store"))
+                .andExpect(content().string(containsString("An error occurred while processing your request.")));
+        for(String route:List.of("/About","/About/LichSu","/About/TamNhinSuMenh","/About/CoSoVatChat","/Doctor","/Specialty",
+                "/Guide/QuyTrinh","/Guide/BaoHiem","/Guide/ThamNuoi","/Service/BangGia","/Service/TongQuat","/Service/TamSoatUngThu",
+                "/News","/Contact","/Account/Register","/Account/Login","/Admin/Account/Login")) {
+            mvc.perform(get(route)).andExpect(status().isOk());
+        }
+        mvc.perform(post("/AiChat/SendMessage").with(csrf()).contentType("application/json").content("{\"message\":\"đặt lịch\"}"))
+                .andExpect(jsonPath("$.success").value(true)).andExpect(jsonPath("$.reply").isNotEmpty());
+    }
+
+    @Test void chatQuickRepliesUseTodaysRosterAndClinicalFee() throws Exception {
+        int dept = db.queryForObject("INSERT dbo.Departments(DeptName) OUTPUT inserted.DeptID VALUES(?)",Integer.class,sample);
+        for (int days : List.of(0,1)) {
+            int doctor = db.queryForObject("INSERT dbo.Employees(DeptID, FullName, JobTitle) OUTPUT inserted.EmpID VALUES(?,?,N'Bác sĩ')",
+                    Integer.class,dept,sample+"-day"+days);
+            db.update("INSERT dbo.DoctorSchedules(DoctorID,WorkDate,ShiftType,IsAvailable) VALUES(?,DATEADD(day,?,CAST(GETDATE() AS date)),N'Sáng',0)",doctor,days);
+        }
+        String path = "/AiChat/SendMessage";
+        mvc.perform(post(path).with(csrf()).contentType("application/json").content("{\"message\":\"Hôm nay có những bác sĩ nào trực khám?\"}"))
+                .andExpect(jsonPath("$.reply",containsString(sample+"-day0")))
+                .andExpect(jsonPath("$.reply",containsString("Đã kín lịch")))
+                .andExpect(jsonPath("$.reply",org.hamcrest.Matchers.not(containsString(sample+"-day1"))));
+        mvc.perform(post(path).with(csrf()).contentType("application/json").content("{\"message\":\"Chi phí khám lâm sàng tại phòng khám là bao nhiêu?\"}"))
+                .andExpect(jsonPath("$.reply",containsString("150.000 đồng")));
+    }
+
+    @Test void submittedContactAndPublishedArticle() throws Exception {
+        mvc.perform(post("/Contact/Index").with(csrf()).param("FullName","Mẫu").param("Email","test@example.org")
+                        .param("Subject",sample).param("MessageContent","Kiểm thử")).andExpect(status().is3xxRedirection());
+        assertThat(db.queryForObject("SELECT Status FROM dbo.Contacts WHERE Subject=?",String.class,sample)).isEqualTo("New");
+        int contact=db.queryForObject("SELECT ContactID FROM dbo.Contacts WHERE Subject=?",Integer.class,sample);
+        var admin=authentication(UsernamePasswordAuthenticationToken.authenticated(new HospitalPrincipal(1,1,null,sample,Workspace.ADMIN),
+                null,AuthorityUtils.createAuthorityList("ROLE_ADMIN")));
+        mvc.perform(get("/Admin/Home/Index").with(admin)).andExpect(status().isOk())
+                    .andExpect(content().string(org.hamcrest.Matchers.startsWith("<!DOCTYPE html>"))).andExpect(content().string(containsString("appointmentChart")));
+        for(String range:List.of("this_month","this_year","custom_month","all_time")) {
+            mvc.perform(get("/Admin/FinancialReport").with(admin).param("timeRange",range).param("month","2").param("year","2024"))
+                    .andExpect(status().isOk()).andExpect(content().string(containsString("Biểu đồ dòng tiền")));
+        }
+        int type=db.queryForObject("INSERT dbo.DeptTypes(DeptTypeName) OUTPUT inserted.DeptTypeID VALUES(?)",Integer.class,sample);
+        mvc.perform(get("/Admin/Department/Create").with(admin)).andExpect(status().isOk());
+        mvc.perform(post("/Admin/Department/Create").with(admin).with(csrf()).param("DeptName",sample).param("DeptTypeID",""+type).param("Location","Tầng 2"))
+                .andExpect(redirectedUrl("/Admin/Department/Index"));
+        int department=db.queryForObject("SELECT DeptID FROM dbo.Departments WHERE DeptName=?",Integer.class,sample);
+        mvc.perform(get("/Admin/Department/Index").with(admin).param("searchString",sample)).andExpect(status().isOk()).andExpect(content().string(containsString(sample)));
+        for(String action:List.of("Edit","Details","Delete")) mvc.perform(get("/Admin/Department/"+action+"/"+department).with(admin)).andExpect(status().isOk()).andExpect(content().string(containsString(sample)));
+        mvc.perform(get("/Admin/Contact").with(admin).param("searchString",sample)).andExpect(status().isOk()).andExpect(content().string(containsString(sample)));
+        mvc.perform(get("/Admin/Contact/Details/"+contact).with(admin)).andExpect(status().isOk()).andExpect(content().string(containsString("Kiểm thử")));
+        mvc.perform(post("/Admin/Contact/Resolve").with(admin).with(csrf()).param("ContactId",""+contact).param("Status","DaXuLy").param("ResolveNote","Hoàn tất")).andExpect(redirectedUrl("/Admin/Contact/Details/"+contact));
+        assertThat(db.queryForObject("SELECT COUNT(*) FROM dbo.Contacts WHERE ContactID=? AND Status='DaXuLy' AND ResolvedDate IS NOT NULL",Integer.class,contact)).isOne();
+        mvc.perform(get("/Admin/Contact/Delete/"+contact).with(admin)).andExpect(status().isOk());
+        mvc.perform(post("/Admin/Contact/Delete").with(admin).with(csrf()).param("id",""+contact)).andExpect(redirectedUrl("/Admin/Contact/Index"));
+        int dept=db.queryForObject("INSERT dbo.Departments(DeptName) OUTPUT inserted.DeptID VALUES(?)",Integer.class,sample);
+        int author=db.queryForObject("INSERT dbo.Employees(DeptID, FullName, JobTitle) OUTPUT inserted.EmpID VALUES(?,?, N'Biên tập viên')",Integer.class,dept,sample);
+        db.update("INSERT dbo.Articles(Title,Slug,Content,Category,AuthorID,Status) VALUES(?,?,?,N'Tin tức',?,'Published')",sample,sample,"<p>Bài viết thử</p>",author);
+        db.update("UPDATE dbo.Articles SET ThumbnailUrl='/news/missing-test-image.jpg' WHERE Slug=?",sample);
+        mvc.perform(get("/news/missing-test-image.jpg")).andExpect(status().isNotFound());
+        mvc.perform(get("/News").param("search",sample)).andExpect(status().isOk()).andExpect(content().string(containsString(sample)));
+        mvc.perform(get("/tin-tuc/"+sample)).andExpect(status().isOk()).andExpect(content().string(containsString("<p>Bài viết thử</p>")))
+                .andExpect(content().string(containsString("article-hero-placeholder")))
+                .andExpect(content().string(containsString("this.nextElementSibling.hidden=false")));
+        assertThat(db.queryForObject("SELECT ViewCount FROM dbo.Articles WHERE Slug=?",Integer.class,sample)).isOne();
+    }
+
+    @Test void invalidRegistrationPreservesContactFieldsAndShowsEachError() throws Exception {
+        String path = "/Account/Register";
+        mvc.perform(post(path).with(csrf()).param("FullName",sample).param("PhoneNumber","bad-phone")
+                .param("Password","xy12").param("ConfirmPassword","private-confirmation"))
+                .andExpect(status().isOk()).andExpect(view().name("Account/Register"))
+                .andExpect(content().string(containsString(sample)))
+                .andExpect(content().string(containsString("bad-phone")))
+                .andExpect(content().string(containsString("Số điện thoại không hợp lệ")))
+                .andExpect(content().string(containsString("Mật khẩu xác nhận không khớp")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("private-confirmation"))));
+        mvc.perform(post(path).with(csrf())).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Vui lòng nhập họ tên")));
+        assertThat(db.queryForObject("SELECT COUNT(*) FROM dbo.PatientAccounts WHERE PhoneNumber='bad-phone'",Integer.class)).isZero();
+    }
+
+    @Test void registerBookAndReceiveScopedNotification() throws Exception {
+        String phone="08"+String.format("%08d",Integer.toUnsignedLong(sample.hashCode())%100000000);
+        mvc.perform(post("/Account/Register").with(csrf()).param("FullName",sample).param("PhoneNumber",phone)
+                .param("Password",sample).param("ConfirmPassword",sample)).andExpect(redirectedUrl("/Account/Login"));
+        int patient=db.queryForObject("SELECT PatientId FROM dbo.PatientAccounts WHERE PhoneNumber=?",Integer.class,phone);
+        int clinical=db.queryForObject("INSERT dbo.DeptTypes(DeptTypeName) OUTPUT inserted.DeptTypeID VALUES(N'Lâm sàng')",Integer.class);
+        int dept=db.queryForObject("INSERT dbo.Departments(DeptName,DeptTypeID) OUTPUT inserted.DeptID VALUES(?,?)",Integer.class,sample,clinical);
+        int doctor=db.queryForObject("INSERT dbo.Employees(DeptID,FullName,JobTitle) OUTPUT inserted.EmpID VALUES(?,?,N'Bác sĩ')",Integer.class,dept,sample);
+        var principal=new HospitalPrincipal(1,null,patient,sample,Workspace.PATIENT);
+        var session=authentication(UsernamePasswordAuthenticationToken.authenticated(principal,null,AuthorityUtils.createAuthorityList("ROLE_PATIENT")));
+        mvc.perform(get("/Booking")).andExpect(status().is3xxRedirection());
+        mvc.perform(get("/Booking").with(session)).andExpect(status().isOk()).andExpect(content().string(containsString(phone)));
+        mvc.perform(post("/Booking/Index").with(session).with(csrf()).param("BookingType","relative")
+                .param("DoctorId",""+doctor).param("AppDate",LocalDate.now().minusDays(1).toString())
+                .param("TimeSlot","08:00").param("Reason","Lịch tái khám").param("Patient.FullName","Người thân mẫu"))
+                .andExpect(status().isOk()).andExpect(model().attributeExists("formError"))
+                .andExpect(content().string(containsString("data-restore=\"relative\"")))
+                .andExpect(content().string(containsString("data-submitted=\"Người thân mẫu\"")))
+                .andExpect(content().string(containsString(">Lịch tái khám</textarea>")));
+        mvc.perform(post("/Booking/Index").with(session).with(csrf()).param("BookingType","self")
+                .param("AppDate",LocalDate.now().plusDays(2).toString()).param("TimeSlot","08:00").param("DoctorId",""+doctor))
+                .andExpect(redirectedUrl("/Booking/Index"));
+        assertThat(db.queryForObject("SELECT Status FROM dbo.Appointments WHERE PatientID=?",String.class,patient)).isEqualTo("ChoXacNhan");
+        db.update("UPDATE dbo.Appointments SET Status='Confirmed' WHERE PatientID=?",patient);
+        mvc.perform(get("/Profile/GetNotifications").with(session)).andExpect(jsonPath("$.data[0].patientId").value(patient));
+        mvc.perform(get("/Profile/Index").with(session)).andExpect(status().isOk()).andExpect(content().string(containsString("Đã xác nhận (Đến thẳng phòng khám)")));
+        int relative=db.queryForObject("INSERT dbo.Patients(FullName,DOB,Gender,CreatedByPatientId) OUTPUT inserted.PatientID VALUES(?, '20010101', 1, ?)",Integer.class,"Người thân thử",patient);
+        mvc.perform(get("/Booking").with(session)).andExpect(status().isOk())
+                .andExpect(content().string(containsString("data-dob=\"2001-01-01\"")))
+                .andExpect(content().string(containsString("data-gender=\"true\"")));
+        int outsider=db.queryForObject("INSERT dbo.Patients(FullName,DOB,Gender) OUTPUT inserted.PatientID VALUES(?, '20010101', 1)",Integer.class,"Người khác");
+        int record=db.queryForObject("INSERT dbo.MedicalRecords(PatientID,DoctorID,Conclusion) OUTPUT inserted.RecordID VALUES(?,?,?)",Integer.class,relative,doctor,"Kết luận thử");
+        int outsideRecord=db.queryForObject("INSERT dbo.MedicalRecords(PatientID,DoctorID) OUTPUT inserted.RecordID VALUES(?,?)",Integer.class,outsider,doctor);
+        db.update("INSERT dbo.Prescriptions(RecordID,DoctorID,Note,Status) VALUES(?,?,?,'Dispensed')",record,doctor,"Ghi chú thử");
+        int service=db.queryForObject("INSERT dbo.MedicalServices(ServiceName,BasePrice) OUTPUT inserted.ServiceID VALUES(?,123)",Integer.class,sample);
+        db.update("INSERT dbo.RecordServices(RecordID,ServiceID,DoctorID,ResultValue,ResultImages) VALUES(?,?,?,?,?)",record,service,doctor,"Kết quả thử","/test-image.png");
+        mvc.perform(get("/Profile/MedicalHistory").param("patientId",""+relative).with(session)).andExpect(status().isOk()).andExpect(content().string(containsString("Chi tiết")));
+        mvc.perform(get("/Profile/RecordDetails/"+record).with(session)).andExpect(content().string(containsString("Đã cấp phát thuốc"))).andExpect(status().isOk()).andExpect(content().string(containsString("Ghi chú thử"))).andExpect(content().string(containsString("Kết quả thử")));
+        mvc.perform(get("/Profile/RecordDetails/"+outsideRecord).with(session)).andExpect(status().isForbidden());
+        mvc.perform(get("/Profile/Index").param("patientId",""+outsider).with(session)).andExpect(status().isForbidden());
+        mvc.perform(get("/Profile/Edit").with(session)).andExpect(status().isOk());
+        mvc.perform(post("/Profile/Edit").with(session).with(csrf()).param("FullName","Tên cập nhật").param("Dob","1995-01-01").param("Gender","true").param("PatientID",""+outsider)).andExpect(redirectedUrl("/Profile/Index"));
+        em.flush();
+        assertThat(db.queryForObject("SELECT FullName FROM dbo.Patients WHERE PatientID=?",String.class,patient)).isEqualTo("Tên cập nhật");
+        mvc.perform(get("/Doctor/Details").param("id",""+doctor)).andExpect(status().isOk());
+        mvc.perform(get("/Specialty/Details").param("id",""+dept)).andExpect(status().isOk());
+        var reception=authentication(UsernamePasswordAuthenticationToken.authenticated(
+                new HospitalPrincipal(2,doctor,null,"Lễ tân",Workspace.RECEPTION),null,AuthorityUtils.createAuthorityList("ROLE_RECEPTION")));
+        db.update("INSERT dbo.DoctorSchedules(DoctorID,WorkDate,ShiftType,IsAvailable) VALUES(?,CAST(GETDATE() AS date),N'Sáng',1)",doctor);
+        int app=db.queryForObject("SELECT AppID FROM dbo.Appointments WHERE PatientID=?",Integer.class,patient);
+        db.update("UPDATE dbo.Appointments SET Status='Pending' WHERE AppID=?",app);
+        mvc.perform(get("/Admin/ReceptionWorkspace/Index").with(reception)).andExpect(status().isOk()).andExpect(content().string(containsString(phone)));
+        mvc.perform(post("/Admin/ReceptionWorkspace/UpdateStatus").with(reception).with(csrf()).param("id",""+app).param("status","Confirmed")).andExpect(status().is3xxRedirection());
+        for(int i=0;i<2;i++) mvc.perform(post("/Admin/ReceptionWorkspace/CheckIn").with(reception).with(csrf()).param("appointmentId",""+app).param("doctorId",""+doctor)).andExpect(status().is3xxRedirection());
+        assertThat(db.queryForObject("SELECT COUNT(*) FROM dbo.MedicalRecords WHERE AppointmentID=?",Integer.class,app)).isOne();
+        mvc.perform(post("/Admin/ReceptionWorkspace/WalkIn").with(reception).with(csrf()).param("DateOfBirth","1995-01-01").param("FullName",sample)
+                .param("Gender","Nam").param("DoctorId",""+doctor).param("PhoneNumber",phone).param("Reason","Lý do thử")).andExpect(status().is3xxRedirection());
+        assertThat(db.queryForObject("SELECT COUNT(*) FROM dbo.MedicalRecords WHERE AppointmentID IS NULL AND PatientID=? AND Notes=N'Lý do thử'",Integer.class,patient)).isOne();
+        mvc.perform(get("/Admin/ReceptionWorkspace/Index").with(reception)).andExpect(content().string(containsString("Lý do thử")));
+        var lab=authentication(UsernamePasswordAuthenticationToken.authenticated(
+                new HospitalPrincipal(3,doctor,null,"Kỹ thuật viên",Workspace.LAB),null,AuthorityUtils.createAuthorityList("ROLE_LAB")));
+        int rs=db.queryForObject("SELECT RS_ID FROM dbo.RecordServices WHERE RecordID=?",Integer.class,record);
+        db.update("UPDATE dbo.RecordServices SET Status='ChoThucHien' WHERE RS_ID=?",rs);
+        mvc.perform(get("/Admin/LabWorkspace/Index").with(lab)).andExpect(status().isOk()).andExpect(content().string(containsString(sample)));
+        mvc.perform(post("/Admin/LabWorkspace/AcceptRequest").with(lab).with(csrf()).param("rsId",""+rs)).andExpect(flash().attributeExists("error"));
+        db.update("UPDATE dbo.MedicalRecords SET IsEmergency=1 WHERE RecordID=?",record);
+        mvc.perform(post("/Admin/LabWorkspace/AcceptRequest").with(lab).with(csrf()).param("rsId",""+rs)).andExpect(flash().attributeExists("success"));
+        mvc.perform(get("/Admin/LabWorkspace/Index").with(lab)).andExpect(status().isOk());
+        mvc.perform(post("/Admin/LabWorkspace/SubmitResult").with(lab).with(csrf()).param("rsId",""+rs).param("resultValue","Xét nghiệm thử").param("resultImages","/assets/result.png?frames=1,2, /assets/scan.jpg")).andExpect(flash().attributeExists("success"));
+        mvc.perform(get("/Admin/LabWorkspace/PrintResult/"+rs).with(lab)).andExpect(content().string(containsString("Xét nghiệm thử")))
+                .andExpect(content().string(containsString("href=\"/assets/result.png?frames=1,2\"")))
+                .andExpect(content().string(containsString("href=\"/assets/scan.jpg\"")));
+        mvc.perform(get("/Admin/LabWorkspace/Index").with(lab)).andExpect(content().string(containsString("/Admin/LabWorkspace/PrintResult/"+rs)));
+    }
+}

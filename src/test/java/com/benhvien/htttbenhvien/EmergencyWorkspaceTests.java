@@ -1,0 +1,231 @@
+package com.benhvien.htttbenhvien;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.*;
+import java.util.UUID;
+import com.benhvien.htttbenhvien.security.*;
+import org.junit.jupiter.api.*;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.AuthorityUtils;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.*;
+import org.springframework.transaction.annotation.Transactional;
+
+@SpringBootTest(properties={"VNPAY_TMN_CODE=TESTONLY","VNPAY_HASH_SECRET=integration-test-only"})
+@AutoConfigureMockMvc
+@Transactional
+@TestPropertySource("classpath:hospital-test.properties")
+class EmergencyWorkspaceTests {
+    private static final String BASE="/Admin/EmergencyWorkspace/";
+    @Autowired MockMvc mvc;
+    @Autowired JdbcTemplate db;
+    int doctor,dept,id,patient;
+    RequestPostProcessor staff;
+    String marker="Kiểm thử "+UUID.randomUUID().toString().substring(0,8);
+
+    int number(String sql,Object... args){return db.queryForObject(sql,Integer.class,args);}
+    int amount(){
+        return number("SELECT CONVERT(int,PatientAmount) FROM dbo.Invoices WHERE RecordID=?",id);
+    }
+    MockHttpServletRequestBuilder submit(String action){
+        return post(BASE+action).with(staff).with(csrf()).param("RecordId",""+id).param("recordId",""+id);
+    }
+    @BeforeEach void start() throws Exception {
+        assertThat(db.queryForObject("SELECT DB_NAME()",String.class)).isEqualTo("HTTTBENHVIEN_SPRING_TEST");
+        dept=number("INSERT dbo.Departments(DeptName) OUTPUT inserted.DeptID VALUES(?)",marker);
+        doctor=number("INSERT dbo.Employees(FullName,DeptID,JobTitle) OUTPUT inserted.EmpID VALUES(?,?,N'Bác sĩ')",marker,dept);
+        var principal=new HospitalPrincipal(1,doctor,null,marker,Workspace.EMERGENCY);
+        staff=authentication(UsernamePasswordAuthenticationToken.authenticated(principal,null,AuthorityUtils.createAuthorityList("ROLE_EMERGENCY")));
+        mvc.perform(submit("Triage").param("IsAnonymous","true").param("TriageLevel","2")
+             .param("TriageNotes",marker).param("PulseRate","91")).andExpect(flash().attributeExists("success"));
+        id=number("SELECT RecordID FROM dbo.MedicalRecords WHERE DoctorID=? AND IsEmergency=1",doctor);
+        patient=number("SELECT PatientID FROM dbo.MedicalRecords WHERE RecordID=?",id);
+        assertThat(amount()).isEqualTo(150000);
+    }
+
+    @Test void phoneSearchDistinguishesSharedNumberWithoutDisclosingEitherName() throws Exception {
+        String url="/Admin/Patient/SearchByPhone";
+        String phone="09"+java.util.concurrent.ThreadLocalRandom.current().nextInt(10000000,99999999);
+        mvc.perform(get(url).with(staff).param("phone","   ")).andExpect(jsonPath("$.success").value(false));
+        mvc.perform(get(url).with(staff).param("phone",phone)).andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.ambiguous").doesNotExist());
+        int original=number("INSERT dbo.Patients(FullName,DOB,Phone,Gender) OUTPUT inserted.PatientID VALUES(?,'19800101',?,1)",marker,phone);
+        mvc.perform(get(url).with(user("lab").roles("LAB")).param("phone",phone)).andExpect(status().isForbidden());
+        mvc.perform(get(url).with(staff).param("phone"," "+phone+" ")).andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.fullName").value(marker));
+        mvc.perform(submit("Triage").param("TriageLevel","2").param("Phone",phone).param("FullName",marker))
+                .andExpect(flash().attributeExists("success"));
+        assertThat(number("SELECT COUNT(*) FROM dbo.MedicalRecords WHERE PatientID=? AND IsEmergency=1",original)).isOne();
+        db.update("INSERT dbo.Patients(FullName,DOB,Phone,Gender) VALUES(?,'19900101',?,1)",marker+" B",phone);
+        mvc.perform(get(url).with(staff).param("phone",phone)).andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.ambiguous").value(true)).andExpect(jsonPath("$.fullName").doesNotExist());
+        mvc.perform(submit("Triage").param("TriageLevel","2").param("Phone",phone).param("FullName",marker))
+                .andExpect(flash().attributeExists("error"));
+        assertThat(number("SELECT COUNT(*) FROM dbo.MedicalRecords r JOIN dbo.Patients p ON r.PatientID=p.PatientID WHERE p.Phone=?",phone)).isOne();
+    }
+
+    @Test void anonymousTriageIgnoresPreviouslyVisibleContactData() throws Exception {
+        mvc.perform(submit("Triage").param("IsAnonymous","true").param("TriageLevel","3")
+                .param("FullName",marker).param("Phone","0900000000").param("Address","old address"))
+                .andExpect(flash().attributeExists("success"));
+        assertThat(number("SELECT COUNT(*) FROM dbo.Patients WHERE FullName=? AND Phone IS NULL AND Address=N'Không rõ'",marker)).isOne();
+    }
+
+    @Test void triageVerifyIdentityAndSeparateVitalObservationsFromNotes() throws Exception {
+        mvc.perform(get(BASE+"Index").with(staff)).andExpect(status().isOk()).andExpect(content().string(containsString("record-card-"+id)));
+        mvc.perform(submit("UpdateTriage").param("triageLevel","1").param("notes","Đổi mức")).andExpect(flash().attributeExists("success"));
+        assertThat(number("SELECT TriageLevel FROM dbo.MedicalRecords WHERE RecordID=?",id)).isOne();
+        mvc.perform(submit("UpdatePatientInfo").param("patientId",""+patient).param("fullName",marker)
+          .param("dob","1980-05-12").param("gender","true")).andExpect(flash().attributeExists("success"));
+        mvc.perform(submit("SaveRecord").param("section","vitals").param("PulseRate","87").param("SpO2","97")).andExpect(flash().attributeExists("success"));
+        mvc.perform(submit("SaveRecord").param("section","clinical").param("PulseRate","91").param("Symptoms",marker)).andExpect(flash().attributeExists("success"));
+        mvc.perform(get(BASE+"GetVitalSignsHistory").with(staff).param("recordId",""+id))
+           .andExpect(jsonPath("$.length()").value(2)).andExpect(jsonPath("$[1].pulseRate").value("87"));
+        assertThat(number("SELECT PulseRate FROM dbo.MedicalRecords WHERE RecordID=?",id)).isEqualTo(87);
+        mvc.perform(get(BASE+"Examine").with(staff).param("recordId",""+id)).andExpect(status().isOk()).andExpect(content().string(containsString(marker)));
+    }
+
+    @Test void fullVitalHistoryDoesNotOverwriteEarlierMeasurements() throws Exception {
+        int capacity=number("SELECT COL_LENGTH('dbo.MedicalRecords','VitalSigns')/2");
+        if(capacity<=0) return; // An unlimited column has no short-history boundary.
+        String entry="120/80|91|36,7|98|2026-03-12T08:30:00";
+        int count=(capacity+1)/(entry.length()+1);
+        String history=String.join(";",java.util.Collections.nCopies(count,entry));
+        db.update("UPDATE dbo.MedicalRecords SET VitalSigns=? WHERE RecordID=?",history,id);
+        mvc.perform(submit("SaveRecord").param("section","vitals").param("PulseRate","99")
+                .param("Temperature","37,1").param("BloodPressure","121/80").param("SpO2","98"))
+                .andExpect(flash().attribute("error",containsString("Chưa lưu lần đo mới")));
+        assertThat(db.queryForObject("SELECT VitalSigns FROM dbo.MedicalRecords WHERE RecordID=?",String.class,id))
+                .isEqualTo(history);
+        assertThat(number("SELECT PulseRate FROM dbo.MedicalRecords WHERE RecordID=?",id)).isEqualTo(91);
+        mvc.perform(get(BASE+"GetVitalSignsHistory").with(staff).param("recordId",""+id))
+                .andExpect(jsonPath("$.length()").value(count));
+    }
+
+    @Test void preservesLegacyVitalHistoryWhenAddingANewObservation() throws Exception {
+        String prior = "120/80|72|36,7|98|2026-03-12T08:30:00";
+        db.update("UPDATE dbo.MedicalRecords SET VitalSigns=? WHERE RecordID=?",prior,id);
+        mvc.perform(submit("SaveRecord").param("section","vitals").param("Temperature","37,2"))
+                .andExpect(flash().attributeExists("success"));
+        mvc.perform(get(BASE+"GetVitalSignsHistory").with(staff).param("recordId",""+id))
+                .andExpect(jsonPath("$[0].time").value("2026-03-12T08:30:00"))
+                .andExpect(jsonPath("$[0].temperature").value("36,7"))
+                .andExpect(jsonPath("$[1].temperature").value("37.2"));
+        assertThat(db.queryForObject("SELECT VitalSigns FROM dbo.MedicalRecords WHERE RecordID=?",String.class,id))
+                .startsWith(prior+";");
+    }
+
+    @Test void servicesPrescriptionsAndDischargeHandOffCorrectBalance() throws Exception {
+        int service=number("INSERT dbo.MedicalServices(ServiceName,BasePrice) OUTPUT inserted.ServiceID VALUES(?,100000)",marker);
+        int medicine=number("INSERT dbo.Medicines(MedicineName,StockQuantity,Price,IsActive) OUTPUT inserted.MedicineID VALUES(?,100,1000,1)",marker);
+        mvc.perform(submit("AddEmergencyService").param("ServiceId",""+service)).andExpect(flash().attributeExists("success"));
+        mvc.perform(submit("AddPrescription").param("MedicineIds",""+medicine).param("Quantities","2").param("Dosages","Ghi chú, mẫu"))
+           .andExpect(flash().attributeExists("success"));
+        assertThat(amount()).isEqualTo(252000);
+        int rx=number("SELECT PrescriptionID FROM dbo.Prescriptions WHERE RecordID=?",id);
+        mvc.perform(get(BASE+"Examine").with(staff).param("recordId",""+id)).andExpect(status().isOk())
+           .andExpect(content().string(containsString("Ghi chú, mẫu"))).andExpect(content().string(containsString("data-details=")));
+        mvc.perform(get("/Admin/PharmacyWorkspace/PrintPrescription/"+rx).with(staff)).andExpect(status().isOk());
+        mvc.perform(submit("EditPrescription").param("PrescriptionId",""+rx).param("MedicineIds",""+medicine)
+           .param("Quantities","3").param("Dosages","Mẫu")).andExpect(flash().attributeExists("success"));
+        assertThat(amount()).isEqualTo(253000);
+        mvc.perform(submit("DeletePrescription").param("id",""+rx)).andExpect(flash().attributeExists("success"));
+        assertThat(amount()).isEqualTo(250000);
+        mvc.perform(submit("Discharge").param("conclusion",marker)).andExpect(flash().attributeExists("success"));
+        assertThat(db.queryForObject("SELECT Status FROM dbo.Invoices WHERE RecordID=?",String.class,id)).isEqualTo("ChuaThanhToan");
+        mvc.perform(submit("AddEmergencyService").param("ServiceId",""+service)).andExpect(flash().attributeExists("error"));
+        assertThat(amount()).isEqualTo(250000);
+    }
+
+    private RequestPostProcessor employee(Workspace workspace) {
+        int employee=number("INSERT dbo.Employees(FullName,DeptID,JobTitle) OUTPUT inserted.EmpID VALUES(?,?,?)",marker,dept,workspace.getLabel());
+        return authentication(UsernamePasswordAuthenticationToken.authenticated(
+                new HospitalPrincipal(employee,employee,null,marker,workspace),null,
+                AuthorityUtils.createAuthorityList("ROLE_"+workspace.name())));
+    }
+
+    @Test void emergencyLabBeforePaymentThenDepartmentHandoffAndSettlement() throws Exception {
+        int service=number("INSERT dbo.MedicalServices(ServiceName,BasePrice) OUTPUT inserted.ServiceID VALUES(?,100000)",marker);
+        int invoice=number("SELECT InvoiceID FROM dbo.Invoices WHERE RecordID=?",id);
+        var lab=employee(Workspace.LAB);
+        var cashier=employee(Workspace.CASHIER);
+        String result="Kết quả thử "+marker;
+        mvc.perform(submit("AddEmergencyService").param("ServiceId",""+service))
+                .andExpect(flash().attributeExists("success"));
+        int order=number("SELECT RS_ID FROM dbo.RecordServices WHERE RecordID=? AND ServiceID=?",id,service);
+        mvc.perform(post("/Admin/LabWorkspace/AcceptRequest").with(lab).with(csrf()).param("rsId",""+order))
+                .andExpect(flash().attributeExists("success"));
+        mvc.perform(post("/Admin/LabWorkspace/SubmitResult").with(lab).with(csrf()).param("rsId",""+order)
+                .param("resultValue",result)).andExpect(flash().attributeExists("success"));
+        mvc.perform(get(BASE+"Examine").with(staff).param("recordId",""+id))
+                .andExpect(status().isOk()).andExpect(content().string(containsString(result)));
+        assertThat(number("SELECT COUNT(*) FROM dbo.Invoices WHERE InvoiceID=? AND Status='CapCuu_ChuaThanhToan' AND PatientAmount=250000",invoice)).isOne();
+        mvc.perform(submit("Transfer").param("transferType","ChuyenKhoa").param("targetDeptId",""+dept)
+                .param("transferReason",marker)).andExpect(flash().attributeExists("success"));
+        mvc.perform(submit("Discharge").param("conclusion","Gửi trùng")).andExpect(flash().attributeExists("error"));
+        assertThat(number("SELECT COUNT(*) FROM dbo.MedicalRecords WHERE RecordID=? AND TargetDeptId=? AND RecordType=N'Nhập viện'",id,dept)).isOne();
+        assertThat(number("SELECT COUNT(*) FROM dbo.Invoices WHERE InvoiceID=? AND Status='ChuaThanhToan'",invoice)).isOne();
+        for(String outcome:new String[]{"success","error"})
+            mvc.perform(post("/Admin/CashierWorkspace/ProcessPayment").with(cashier).with(csrf())
+                    .param("invoiceId",""+invoice).param("paymentMethod","Tiền mặt")).andExpect(flash().attributeExists(outcome));
+        assertThat(number("SELECT COUNT(*) FROM dbo.Invoices WHERE RecordID=? AND Status='DaThanhToan' AND PatientAmount=250000",id)).isOne();
+        assertThat(number("SELECT COUNT(*) FROM dbo.InvoiceDetails WHERE InvoiceID=?",invoice)).isEqualTo(2);
+        mvc.perform(get(BASE+"Index").with(staff)).andExpect(content().string(org.hamcrest.Matchers.not(containsString("record-card-"+id+"\""))));
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings={"ChuyenKhoa","ChuyenVien","Discharge"})
+    void paidEmergencyCanFinishExactlyOnceWithoutBillingAgain(String route) throws Exception {
+        int invoice=number("SELECT InvoiceID FROM dbo.Invoices WHERE RecordID=?",id);
+        mvc.perform(post("/Admin/CashierWorkspace/ProcessPayment").with(employee(Workspace.CASHIER)).with(csrf())
+                .param("invoiceId",""+invoice).param("paymentMethod","Tiền mặt")).andExpect(flash().attributeExists("success"));
+        var original=db.queryForMap("SELECT * FROM dbo.Invoices WHERE InvoiceID=?",invoice);
+        var lines=db.queryForList("SELECT * FROM dbo.InvoiceDetails WHERE InvoiceID=?",invoice);
+        String board=mvc.perform(get(BASE+"Index").with(staff)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        var link=org.jsoup.Jsoup.parse(board).select("#record-card-"+id+" a[href*='/EmergencyWorkspace/Examine']");
+        assertThat(link).hasSize(1);
+        assertThat(link.attr("href")).isEqualTo(BASE+"Examine?recordId="+id);
+        mvc.perform(get(link.attr("href")).with(staff)).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Hóa đơn đã thanh toán")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("action=\"/Admin/EmergencyWorkspace/AddPrescription\""))));
+        mvc.perform(submit("UpdateTriage").param("triageLevel","1")).andExpect(flash().attributeExists("success"));
+        mvc.perform(submit("SaveRecord").param("section","vitals").param("PulseRate","87"))
+                .andExpect(flash().attributeExists("success"));
+        assertThat(number("SELECT PulseRate FROM dbo.MedicalRecords WHERE RecordID=? AND TriageLevel=1",id)).isEqualTo(87);
+        int service=number("INSERT dbo.MedicalServices(ServiceName,BasePrice) OUTPUT inserted.ServiceID VALUES(?,100000)",marker);
+        mvc.perform(submit("AddEmergencyService").param("ServiceId",""+service)).andExpect(flash().attributeExists("error"));
+        assertThat(number("SELECT COUNT(*) FROM dbo.RecordServices WHERE RecordID=?",id)).isZero();
+        var finish="Discharge".equals(route)?submit("Discharge").param("conclusion",marker)
+                :submit("Transfer").param("transferType",route).param("targetDeptId",""+dept).param("targetHospital",marker);
+        mvc.perform(finish).andExpect(flash().attributeExists("success"));
+        mvc.perform(submit("Discharge").param("conclusion","Gửi trùng")).andExpect(flash().attributeExists("error"));
+        mvc.perform(get(BASE+"Index").with(staff))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("record-card-"+id+"\""))));
+        mvc.perform(submit("UpdateTriage").param("triageLevel","2")).andExpect(flash().attributeExists("error"));
+        String expected=switch(route) {case "ChuyenKhoa"->"Nhập viện"; case "ChuyenVien"->"Chuyển viện"; default->"Xuất viện";};
+        assertThat(db.queryForObject("SELECT RecordType FROM dbo.MedicalRecords WHERE RecordID=?",String.class,id)).isEqualTo(expected);
+        assertThat(db.queryForMap("SELECT * FROM dbo.Invoices WHERE InvoiceID=?",invoice)).isEqualTo(original);
+        assertThat(db.queryForList("SELECT * FROM dbo.InvoiceDetails WHERE InvoiceID=?",invoice)).isEqualTo(lines);
+    }
+
+    @Test void departmentalHandoffPersistsDestination() throws Exception {
+        mvc.perform(submit("Transfer").param("transferType","ChuyenKhoa").param("targetDeptId",""+dept).param("transferReason",marker))
+            .andExpect(flash().attributeExists("success"));
+        assertThat(number("SELECT TargetDeptId FROM dbo.MedicalRecords WHERE RecordID=?",id)).isEqualTo(dept);
+    }
+
+    @Test void externalHandoffPersistsHospital() throws Exception {
+        mvc.perform(submit("Transfer").param("transferType","ChuyenVien").param("targetHospital",marker))
+             .andExpect(flash().attributeExists("success"));
+        assertThat(db.queryForObject("SELECT Conclusion FROM dbo.MedicalRecords WHERE RecordID=?",String.class,id)).contains(marker);
+    }
+}

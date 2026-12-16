@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <title>[[${isPaid ? 'Biên lai thu tiền' : 'Phiếu báo thu'}]] - Hóa đơn #[[${invoice.InvoiceId}]]</title>
+    <link href="/admin/vendor/fontawesome-free/css/all.min.css" rel="stylesheet" type="text/css">
+    <style>
+        body {
+            font-family: 'Times New Roman', Times, serif;
+            color: #000;
+            margin: 0;
+            padding: 20px;
+            font-size: 14px;
+        }
+        .invoice-box {
+            max-width: 800px;
+            margin: auto;
+            padding: 30px;
+            border: 1px solid #eee;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.15);
+            background: #fff;
+            position: relative;
+        }
+        .header-tbl {
+            width: 100%;
+            border-bottom: 2px solid #000;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+        }
+        .header-tbl td {
+            vertical-align: top;
+        }
+        .title {
+            font-size: 24px;
+            font-weight: bold;
+            text-align: center;
+            margin: 20px 0;
+            text-transform: uppercase;
+        }
+        .info-section {
+            margin-bottom: 20px;
+            line-height: 1.6;
+        }
+        .table-items {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+        }
+        .table-items th, .table-items td {
+            border: 1px solid #000;
+            padding: 8px;
+        }
+        .table-items th {
+            background-color: #f5f5f5;
+            font-weight: bold;
+            text-align: center;
+        }
+        .text-right { text-align: right; }
+        .text-center { text-align: center; }
+        .font-weight-bold { font-weight: bold; }
+        .summary-box {
+            width: 50%;
+            float: right;
+            margin-bottom: 30px;
+        }
+        .summary-box table {
+            width: 100%;
+            line-height: 1.8;
+        }
+        .footer-signatures {
+            width: 100%;
+            margin-top: 50px;
+            clear: both;
+        }
+        .footer-signatures td {
+            width: 33.33%;
+            text-align: center;
+        }
+        .print-btn-container {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .btn-print {
+            padding: 10px 20px;
+            background-color: #0d9488;
+            color: #fff;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+        }
+        .stamp-box {
+            position: absolute;
+            top: 25px;
+            left: 50%;
+            transform: translateX(-50%) rotate(-5deg);
+            width: 200px;
+            height: 60px;
+            border: 4px double;
+            font-size: 20px;
+            font-weight: bold;
+            text-align: center;
+            line-height: 52px;
+            text-transform: uppercase;
+            opacity: 0.18;
+            border-radius: 8px;
+            pointer-events: none;
+        }
+        .stamp-unpaid {
+            color: #dc2626;
+            border-color: #dc2626;
+        }
+        .stamp-paid {
+            color: #16a34a;
+            border-color: #16a34a;
+        }
+        .warning-notice {
+            border: 1px dashed #dc2626;
+            background-color: #fef2f2;
+            padding: 12px 15px;
+            border-radius: 6px;
+            margin: 20px 0;
+            font-style: italic;
+            color: #991b1b;
+            font-weight: bold;
+            text-align: center;
+        }
+        @media print {
+            .print-btn-container { display: none; }
+            .invoice-box { box-shadow: none; border: none; padding: 0; }
+            body { padding: 0; }
+            .warning-notice {
+                border: 1px dashed #000;
+                background-color: transparent;
+                color: #000;
+            }
+        }
+        @media print {
+            .print-settlement { display:inline-block; width:100%; }
+            .print-settlement .total-box, .print-settlement .summary-box { float:none; margin-left:auto; }
+            thead { display: table-header-group; }
+            tfoot { display: table-row-group; }
+            tr, .print-settlement, .signature-section, .footer-signatures, .warning-notice {
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+            tbody > tr:last-child, tfoot, .note-section { break-after: avoid; }
+            td { overflow-wrap: anywhere; }
+            td.text-right { white-space: nowrap; }
+        }
+    </style>
+</head>
+<body>
+    <div class="print-btn-container">
+        <button class="btn-print" onclick="window.print()"><i class="fas fa-print"></i> IN PHIẾU</button>
+    </div>
+
+    <div class="invoice-box">
+        <th:block th:if="${isPaid}">
+            <div class="stamp-box stamp-paid">Đã đóng tiền</div>
+        </th:block>
+        <th:block th:unless="${isPaid}">
+            <div class="stamp-box stamp-unpaid">Chưa đóng tiền</div>
+        </th:block>
+
+        <table class="header-tbl">
+            <tr>
+                <td style="width: 60%;">
+                    <h2 style="margin:0; color: #0f766e;">BỆNH VIỆN VINHUNI HIS</h2>
+                    <p style="margin: 5px 0 0 0;">Địa chỉ: 182 Lê Duẩn, TP Vinh, Nghệ An</p>
+                    <p style="margin: 5px 0 0 0;">Điện thoại: 1900 1234 - Website: www.vinhunihis.vn</p>
+                </td>
+                <td style="width: 40%; text-align: right;">
+                    <p style="margin:0;">Mã HĐ: <strong>#[[${invoice.InvoiceId}]]</strong></p>
+                    <p style="margin: 5px 0 0 0;">Ngày in: [[${#temporals.format(#temporals.createNow(),'dd/MM/yyyy HH:mm')}]]</p>
+                    <th:block th:if="${isPaid}">
+                        <p style="margin: 5px 0 0 0;">Ngày thu: [[${invoice.date ?: 'N/A'}]]</p>
+                    </th:block>
+                    <p style="margin: 5px 0 0 0;">Ca thu ngân: TN_01</p>
+                </td>
+            </tr>
+        </table>
+
+        <th:block th:if="${isPaid}">
+            <div class="title" style="color: #0f766e;">BIÊN LAI THU TIỀN VIỆN PHÍ</div>
+        </th:block>
+        <th:block th:unless="${isPaid}">
+            <div class="title" style="color: #b91c1c;">PHIẾU BÁO THU VIỆN PHÍ</div>
+            <div style="text-align: center; font-size: 13px; font-style: italic; margin-bottom: 20px; color: #b91c1c; font-weight: bold;">(Yêu cầu thanh toán trước khi thực hiện dịch vụ)</div>
+        </th:block>
+
+        <div class="info-section">
+            <table style="width:100%; line-height:1.6;">
+                <tr>
+                    <td style="width: 18%;">Họ tên người bệnh:</td>
+                    <td style="width: 32%;"><strong>[[${invoice.FullName}]]</strong></td>
+                    <td style="width: 15%;">SĐT:</td>
+                    <td style="width: 35%;">[[${invoice.Phone}]]</td>
+                </tr>
+                <tr>
+                    <td>Mã Bệnh Án:</td>
+                    <td><strong>BA-[[${invoice.RecordId}]]</strong></td>
+                    <td>Mã BHYT:</td>
+                    <td>[[${invoice.BhytCode ?: 'Không có'}]]</td>
+                </tr>
+                <tr>
+                    <td>Trạng thái:</td>
+                    <td colspan="3">
+                        <th:block th:if="${isPaid}">
+                            <strong style="color: #16a34a;"><i class="fas fa-check-circle mr-1"></i>Đã thanh toán viện phí (qua [[${invoice.PaymentMethod}]])</strong>
+                        </th:block>
+                        <th:block th:unless="${isPaid}">
+                            <strong style="color: #dc2626;"><i class="fas fa-exclamation-triangle mr-1"></i>Chưa thanh toán - Chờ thu tiền</strong>
+                        </th:block>
+                    </td>
+                </tr>
+            </table>
+        </div>
+
+        <table class="table-items">
+            <thead>
+                <tr>
+                    <th style="width: 5%;">STT</th>
+                    <th style="width: 55%;">Nội dung (Thuốc / Dịch vụ)</th>
+                    <th style="width: 10%;">SL</th>
+                    <th style="width: 15%;">Đơn giá (VNĐ)</th>
+                    <th style="width: 15%;">Thành tiền (VNĐ)</th>
+                </tr>
+            </thead>
+            <tbody>
+                <th:block th:if="${!#lists.isEmpty(lines)}">
+                        <th:block th:each="item, iter : ${lines}">
+                            <tr>
+                                <td class="text-center">[[${iter.count}]]</td>
+                                <td>[[${item.ItemName}]] <span class="text-muted" style="font-size:11px;">([[${item.ItemType}]])</span></td>
+                                <td class="text-center">[[${item.Quantity}]]</td>
+                                <td class="text-right">[[${#numbers.formatInteger(item.UnitPrice ?: 0,1,'POINT')}]]</td>
+                                <td class="text-right font-weight-bold">[[${#numbers.formatInteger(item.amount ?: 0,1,'POINT')}]]</td>
+                            </tr>
+                        </th:block>
+                    </th:block>
+                    <th:block th:unless="${!#lists.isEmpty(lines)}">
+                        <tr>
+                            <td colspan="5" class="text-center">Không có chi tiết dịch vụ</td>
+                        </tr>
+                    </th:block>
+            </tbody>
+        </table>
+
+        <th:block th:if="${!isPaid}">
+            <div class="warning-notice">
+                <i class="fas fa-exclamation-triangle" style="margin-right: 8px;"></i>
+                Bệnh nhân vui lòng mang phiếu này tới quầy thu ngân để thanh toán viện phí trước khi làm cận lâm sàng.
+            </div>
+        </th:block>
+
+        <div class="print-settlement">
+        <div class="summary-box">
+            <table>
+                <tr>
+                    <td>Tổng chi phí:</td>
+                    <td class="text-right"><strong>[[${#numbers.formatInteger(invoice.TotalAmount ?: 0,1,'POINT')}]] đ</strong></td>
+                </tr>
+                <tr>
+                    <td>BHYT chi trả:</td>
+                    <td class="text-right">- [[${#numbers.formatInteger(invoice.BhytAmount ?: 0,1,'POINT')}]] đ</td>
+                </tr>
+                <tr>
+                    <td>Miễn giảm:</td>
+                    <td class="text-right">- [[${#numbers.formatInteger(invoice.DiscountAmount ?: 0,1,'POINT')}]] đ</td>
+                </tr>
+                <tr>
+                    <td colspan="2" style="border-top: 1px solid #000;"></td>
+                </tr>
+                <tr>
+                    <td style="font-size: 16px; font-weight: bold;">Bệnh nhân cần thanh toán:</td>
+                    <td class="text-right" style="font-size: 16px; font-weight: bold; color: #b91c1c;">[[${#numbers.formatInteger(invoice.PatientAmount ?: 0,1,'POINT')}]] đ</td>
+                </tr>
+            </table>
+        </div>
+
+        <table class="footer-signatures">
+            <tr>
+                <td>
+                    <p class="font-weight-bold">[[${isPaid ? 'NGƯỜI NỘP TIỀN' : 'BỆNH NHÂN / NGƯỜI NHÀ'}]]</p>
+                    <p style="font-style: italic; font-size: 12px;">(Ký, ghi rõ họ tên)</p>
+                    <br><br><br>
+                    <p>[[${invoice.FullName}]]</p>
+                </td>
+                <td>
+                    <!-- Trống ở giữa -->
+                </td>
+                <td>
+                    <p class="font-weight-bold">NGƯỜI LẬP PHIẾU</p>
+                    <p style="font-style: italic; font-size: 12px;">(Ký, đóng dấu)</p>
+                    <br><br><br>
+                    <p>Thu Ngân</p>
+                </td>
+            </tr>
+        </table>
+        </div>
+        
+        <p style="text-align: center; font-size: 12px; margin-top: 50px; font-style: italic; color: #555;">(Cảm ơn quý khách đã sử dụng dịch vụ của Bệnh viện VinhUni HIS)</p>
+    </div>
+</body>
+</html>

@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{Areas/Admin/Shared/_Layout :: page(~{::content}, 'Không gian nhà thuốc', ~{::scripts})}">
+<th:block th:fragment="content">
+<style>
+    /* ═══ Indigo/Purple theme cho Dược ═══ */
+    .pharmacy-bg { background-color: #faf5ff; }
+    .text-indigo { color: #6366f1 !important; }
+    .bg-indigo { background-color: #6366f1 !important; }
+    .stat-card-indigo {
+        background: linear-gradient(135deg, #818cf8 0%, #6366f1 100%);
+        color: white; border: none; border-radius: 1rem;
+        transition: transform 0.2s;
+    }
+    .stat-card-indigo:hover { transform: translateY(-5px); }
+    .stat-card-purple {
+        background: linear-gradient(135deg, #c084fc 0%, #a855f7 100%);
+        color: white; border: none; border-radius: 1rem;
+        transition: transform 0.2s;
+    }
+    .stat-card-purple:hover { transform: translateY(-5px); }
+    .stat-card-rose {
+        background: linear-gradient(135deg, #fb7185 0%, #e11d48 100%);
+        color: white; border: none; border-radius: 1rem;
+        transition: transform 0.2s;
+    }
+    .stat-card-rose:hover { transform: translateY(-5px); }
+    .stat-card-amber {
+        background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+        color: white; border: none; border-radius: 1rem;
+        transition: transform 0.2s;
+    }
+    .stat-card-amber:hover { transform: translateY(-5px); }
+    .btn-indigo {
+        background: linear-gradient(135deg, #818cf8 0%, #6366f1 100%);
+        color: white; border: none; transition: all 0.3s;
+    }
+    .btn-indigo:hover {
+        background: linear-gradient(135deg, #6366f1 0%, #818cf8 100%);
+        color: white; box-shadow: 0 5px 15px rgba(99, 102, 241, 0.4);
+    }
+    .nav-tabs .nav-link { color: #6366f1; font-weight: 600; border: none; border-bottom: 3px solid transparent; }
+    .nav-tabs .nav-link.active { color: #4338ca; background-color: transparent; border-color: #6366f1; }
+    .table-hover tbody tr:hover { background-color: #f5f3ff; }
+    .alert-card {
+        border-radius: 0.75rem; border: none;
+        box-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.1);
+    }
+    .badge-expired { background-color: #ef4444; color: white; }
+    .badge-expiring { background-color: #f59e0b; color: white; }
+    .badge-low { background-color: #f97316; color: white; }
+</style>
+
+<div class="container-fluid pharmacy-bg py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h3 class="font-weight-bold" style="color: #4338ca !important;">
+            <i class="fas fa-pills mr-2"></i>Bàn Dược & Quản Lý Vật Tư Y Tế
+        </h3>
+        <span class="text-muted"><i class="fas fa-clock mr-1"></i> [[${#temporals.format(#temporals.createNow(),'EEEE, dd/MM/yyyy HH:mm')}]]</span>
+    </div>
+
+    <th:block th:if="${success != null}">
+        <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert" style="border-radius: 0.5rem; background-color: #ede9fe; border-color: #a78bfa; color: #4338ca;">
+            <i class="fas fa-check-circle mr-2"></i>[[${success}]]
+            <button type="button" class="close" data-dismiss="alert"><span>&times;</span></button>
+        </div>
+    </th:block>
+    <th:block th:if="${error != null}">
+        <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert" style="border-radius: 0.5rem;">
+            <i class="fas fa-exclamation-triangle mr-2"></i>[[${error}]]
+            <button type="button" class="close" data-dismiss="alert"><span>&times;</span></button>
+        </div>
+    </th:block>
+
+    <!-- ═══════ THỐNG KÊ TỔNG QUAN ═══════ -->
+    <div class="row mb-4">
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card stat-card-indigo shadow py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-uppercase mb-1">Đơn chờ cấp phát</div>
+                            <div class="h5 mb-0 font-weight-bold">[[${pendingCount}]] đơn thuốc</div>
+                        </div>
+                        <div class="col-auto"><i class="fas fa-prescription-bottle-alt fa-2x text-white-50"></i></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card stat-card-purple shadow py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-uppercase mb-1">Tổng mặt hàng thuốc</div>
+                            <div class="h5 mb-0 font-weight-bold">[[${totalMedicines}]] loại</div>
+                        </div>
+                        <div class="col-auto"><i class="fas fa-pills fa-2x text-white-50"></i></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card stat-card-amber shadow py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-uppercase mb-1">Sắp hết tồn kho</div>
+                            <div class="h5 mb-0 font-weight-bold">[[${lowStockCount}]] thuốc ⚠️</div>
+                        </div>
+                        <div class="col-auto"><i class="fas fa-exclamation-triangle fa-2x text-white-50"></i></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card stat-card-rose shadow py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-uppercase mb-1">Sắp hết hạn / Đã hết hạn</div>
+                            <div class="h5 mb-0 font-weight-bold">[[${expiringCount}]] / [[${expiredCount}]] 🔴</div>
+                        </div>
+                        <div class="col-auto"><i class="fas fa-calendar-times fa-2x text-white-50"></i></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════ TABS CHÍNH ═══════ -->
+    <div class="card shadow mb-4" style="border-radius: 1rem; border: none;">
+        <div class="card-header py-3 bg-white" style="border-bottom: 2px solid #6366f1; border-top-left-radius: 1rem; border-top-right-radius: 1rem;">
+            <ul class="nav nav-tabs card-header-tabs" id="pharmacyTabs" role="tablist">
+                <li class="nav-item">
+                    <a class="nav-link active" data-toggle="tab" href="#tabPending" role="tab">
+                        <i class="fas fa-clipboard-list mr-1"></i> Đơn chờ cấp phát
+                        <th:block th:if="${pendingCount > 0}">
+                            <span class="badge badge-danger ml-1">[[${pendingCount}]]</span>
+                        </th:block>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" data-toggle="tab" href="#tabDispensed" role="tab">
+                        <i class="fas fa-check-double mr-1"></i> Đã cấp phát
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" data-toggle="tab" href="#tabAlerts" role="tab">
+                        <i class="fas fa-bell mr-1"></i> Cảnh báo tồn kho
+                        
+                        <th:block th:if="${totalAlerts > 0}">
+                            <span class="badge badge-warning ml-1">[[${totalAlerts}]]</span>
+                        </th:block>
+                    </a>
+                </li>
+            </ul>
+        </div>
+        <div class="card-body">
+            <div class="tab-content">
+
+                <!-- ═══ TAB 1: ĐƠN CHỜ CẤP PHÁT ═══ -->
+                <div class="tab-pane fade show active" id="tabPending" role="tabpanel">
+                    <div class="table-responsive">
+                        <table class="table table-hover table-bordered dataTable" width="100%">
+                            <thead style="background-color: #f5f3ff; color: #4338ca;">
+                                <tr>
+                                    <th>Mã ĐT</th>
+                                    <th>Bệnh nhân</th>
+                                    <th>Thanh toán</th>
+                                    <th>Bác sĩ kê</th>
+                                    <th>Ngày kê</th>
+                                    <th>Chi tiết thuốc</th>
+                                    <th class="text-center">Thao tác</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <th:block th:if="${!#lists.isEmpty(pendingPrescriptions)}">
+
+
+                                    <th:block th:each="item : ${pendingPrescriptions}">
+
+
+                                        <tr>
+                                            <td class="font-weight-bold text-indigo">#[[${item.id}]]</td>
+                                            <td class="font-weight-bold text-dark">
+                                                [[${item.patient}]]
+                                                <br><small class="text-muted"><i class="fas fa-phone-alt mr-1"></i>[[${item.Phone}]]</small>
+                                            </td>
+                                            <td class="align-middle">
+                                                <span th:if="${item.paid == -1}" class="badge badge-warning">Cần đối chiếu hóa đơn</span>
+                                                <th:block th:if="${item.paid == 1}">
+                                                    <span class="badge badge-success px-2.5 py-1.5 rounded-pill shadow-sm"><i class="fas fa-check-circle mr-1"></i>Đã thanh toán</span>
+                                                </th:block>
+                                                <th:block th:if="${item.paid == 0}">
+                                                    <span class="badge badge-danger px-2.5 py-1.5 rounded-pill shadow-sm mb-1 d-inline-block"><i class="fas fa-exclamation-triangle mr-1"></i>Chưa thanh toán</span>
+                                                    <span th:if="${item['supplement'] == true}" class="text-xs">Thuốc phát sinh</span>
+                                                    <br><span class="text-xs font-weight-bold text-danger"><i class="fas fa-wallet mr-1"></i>Cần thu: [[${#numbers.formatInteger(item.amount,1,'POINT')}]] đ</span>
+                                                </th:block>
+                                            </td>
+                                            <td>[[${item.doctor}]]</td>
+                                            <td>[[${item.date}]]</td>
+                                            <td>
+                                                <ul class="mb-0 pl-3">
+                                                    <th:block th:each="detail : ${linesById[item.id]}">
+
+
+                                                        <li>
+                                                            <strong>[[${detail.MedicineName}]]</strong>
+                                                            <span class="text-muted">(x[[${detail.Quantity}]] - [[${detail.Dosage}]])</span>
+                                                            <th:block th:if="${detail.StockQuantity < detail.Quantity}">
+                                                                <span class="badge badge-danger ml-1">Thiếu kho!</span>
+                                                            </th:block>
+                                                        </li>
+                                                    </th:block>
+                                                </ul>
+                                            </td>
+                                            <td class="text-center align-middle">
+                                                <th:block th:if="${item.paid == 1}">
+                                                    <form th:action="@{/Admin/PharmacyWorkspace/DispensePrescription}" method="post" style="display:inline;">
+                                                        
+                                                        <input type="hidden" name="prescriptionId" th:value="${item.id}" />
+                                                        <button type="submit" class="btn btn-sm btn-indigo shadow-sm px-3 py-2 font-weight-bold"
+                                                                th:data-id="${item.id}" onclick="return confirm('Xác nhận cấp phát nhanh cho đơn thuốc #' + this.dataset.id + '?');">
+                                                            <i class="fas fa-shipping-fast mr-1"></i> Cấp phát nhanh
+                                                        </button>
+                                                    </form>
+                                                </th:block>
+                                                <th:block th:if="${item.paid == 0}">
+                                                    <form th:action="@{/Admin/PharmacyWorkspace/PayAndDispensePrescription}" method="post" style="display:inline;">
+                                                        <input type="hidden" name="expectedAmount" th:value="${item.amount}" />
+                                                        
+                                                        <input type="hidden" name="prescriptionId" th:value="${item.id}" />
+                                                        <button type="submit" class="btn btn-sm btn-success shadow-sm px-3 py-2 font-weight-bold"
+                                                                th:data-id="${item.id}" th:data-amount="${#numbers.formatInteger(item.amount,1,'POINT')}" onclick="return confirm('Xác nhận THU TIỀN ' + this.dataset.amount + ' đ và Cấp phát thuốc trực tiếp cho đơn #' + this.dataset.id + '?');">
+                                                            <i class="fas fa-hand-holding-usd mr-1"></i> Thu tiền & Cấp phát
+                                                        </button>
+                                                    </form>
+                                                </th:block>
+                                            </td>
+                                        </tr>
+                                    </th:block>
+                                </th:block>
+                                <th:block th:unless="${!#lists.isEmpty(pendingPrescriptions)}">
+                                    <tr>
+                                        <td colspan="7" class="text-center text-muted py-4">
+                                            <i class="fas fa-check-circle fa-2x text-success mb-2 d-block"></i>
+                                            Không có đơn thuốc nào chờ cấp phát. Tuyệt vời!
+                                        </td>
+                                    </tr>
+                                </th:block>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- ═══ TAB 2: ĐÃ CẤP PHÁT ═══ -->
+                <div class="tab-pane fade" id="tabDispensed" role="tabpanel">
+                    <div class="table-responsive">
+                        <table class="table table-hover table-bordered dataTable" width="100%">
+                            <thead style="background-color: #f0fdf4; color: #047857;">
+                                <tr>
+                                    <th>Mã ĐT</th>
+                                    <th>Bệnh nhân</th>
+                                    <th>Bác sĩ kê</th>
+                                    <th>Ngày kê</th>
+                                    <th>Thuốc đã cấp</th>
+                                    <th class="text-center">Thao tác</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <th:block th:if="${!#lists.isEmpty(dispensedToday)}">
+                                    <th:block th:each="item : ${dispensedToday}">
+                                        <tr>
+                                            <td class="font-weight-bold">#[[${item.id}]]</td>
+                                            <td class="font-weight-bold text-dark">[[${item.patient}]]</td>
+                                            <td>[[${item.doctor}]]</td>
+                                            <td>[[${item.date}]]</td>
+                                            <td>
+                                                <ul class="mb-0 pl-3">
+                                                    <th:block th:each="detail : ${linesById[item.id]}">
+                                                        <li>[[${detail.MedicineName}]] <span class="text-muted">(x[[${detail.Quantity}]])</span></li>
+                                                    </th:block>
+                                                </ul>
+                                            </td>
+                                            <td class="text-center align-middle">
+                                                <a th:href="@{/Admin/PharmacyWorkspace/PrintPrescription/{id}(id=${item.id})}" target="_blank"
+                                                   class="btn btn-sm btn-outline-info shadow-sm" title="In phiếu xuất thuốc">
+                                                    <i class="fas fa-print"></i> In phiếu
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    </th:block>
+                                </th:block>
+                                <th:block th:unless="${!#lists.isEmpty(dispensedToday)}">
+                                    <tr>
+                                        <td colspan="6" class="text-center text-muted py-4">Chưa có đơn nào được cấp phát.</td>
+                                    </tr>
+                                </th:block>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- ═══ TAB 3: CẢNH BÁO TỒN KHO ═══ -->
+                <div class="tab-pane fade" id="tabAlerts" role="tabpanel">
+
+                    <!-- Thuốc hết hạn -->
+                    <th:block th:if="${!#lists.isEmpty(expiredMedicines)}">
+                        <div class="card alert-card mb-4 border-left-danger" style="border-left: 4px solid #ef4444;">
+                            <div class="card-header bg-white py-2">
+                                <h6 class="m-0 font-weight-bold text-danger"><i class="fas fa-skull-crossbones mr-1"></i> Thuốc ĐÃ HẾT HẠN ([[${expiredCount}]] mặt hàng)</h6>
+                            </div>
+                            <div class="card-body p-0">
+                                <table class="table table-sm table-hover mb-0">
+                                    <thead class="bg-light">
+                                        <tr><th>Tên thuốc</th><th>Đơn vị</th><th>Tồn kho</th><th>Hạn dùng</th><th>Trạng thái</th></tr>
+                                    </thead>
+                                    <tbody>
+                                        <th:block th:each="med : ${expiredMedicines}">
+                                            <tr class="table-danger">
+                                                <td class="font-weight-bold">[[${med.MedicineName}]]</td>
+                                                <td>[[${med.Unit}]]</td>
+                                                <td>[[${med.StockQuantity}]]</td>
+                                                <td>[[${med.expiry}]]</td>
+                                                <td><span class="badge badge-expired px-2 py-1">HẾT HẠN</span></td>
+                                            </tr>
+                                        </th:block>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </th:block>
+
+                    <!-- Thuốc sắp hết hạn (<90 ngày) -->
+                    <th:block th:if="${!#lists.isEmpty(expiringMedicines)}">
+                        <div class="card alert-card mb-4" style="border-left: 4px solid #f59e0b;">
+                            <div class="card-header bg-white py-2">
+                                <h6 class="m-0 font-weight-bold text-warning"><i class="fas fa-clock mr-1"></i> Thuốc SẮP HẾT HẠN trong 90 ngày ([[${expiringCount}]] mặt hàng)</h6>
+                            </div>
+                            <div class="card-body p-0">
+                                <table class="table table-sm table-hover mb-0">
+                                    <thead class="bg-light">
+                                        <tr><th>Tên thuốc</th><th>Đơn vị</th><th>Tồn kho</th><th>Hạn dùng</th><th>Còn lại</th></tr>
+                                    </thead>
+                                    <tbody>
+                                        <th:block th:each="med : ${expiringMedicines}">
+
+                                            <tr th:classappend="${med.daysLeft < 30 ? 'table-warning' : ''}">
+                                                <td class="font-weight-bold">[[${med.MedicineName}]]</td>
+                                                <td>[[${med.Unit}]]</td>
+                                                <td>[[${med.StockQuantity}]]</td>
+                                                <td>[[${med.expiry}]]</td>
+                                                <td>
+                                                    <th:block th:if="${med.daysLeft < 0}">
+                                                        <span class="badge badge-expired px-2">Đã hết hạn</span>
+                                                    </th:block>
+                                                    <th:block th:unless="${med.daysLeft < 0}">
+                                                        <span class="badge badge-expiring px-2">[[${med.daysLeft}]] ngày</span>
+                                                    </th:block>
+                                                </td>
+                                            </tr>
+                                        </th:block>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </th:block>
+
+                    <!-- Thuốc sắp hết tồn kho -->
+                    <th:block th:if="${!#lists.isEmpty(lowStockMedicines)}">
+                        <div class="card alert-card mb-4" style="border-left: 4px solid #f97316;">
+                            <div class="card-header bg-white py-2">
+                                <h6 class="m-0 font-weight-bold text-orange"><i class="fas fa-box-open mr-1"></i> Thuốc SẮP HẾT TỒN KHO (≤50 đơn vị) - [[${lowStockCount}]] mặt hàng</h6>
+                            </div>
+                            <div class="card-body p-0">
+                                <table class="table table-sm table-hover mb-0">
+                                    <thead class="bg-light">
+                                        <tr><th>Tên thuốc</th><th>Hoạt chất</th><th>Đơn vị</th><th>Tồn kho</th><th>Đơn giá</th></tr>
+                                    </thead>
+                                    <tbody>
+                                        <th:block th:each="med : ${lowStockMedicines}">
+                                            <tr th:classappend="${med.StockQuantity <= 10 ? 'table-danger' : 'table-warning'}">
+                                                <td class="font-weight-bold">[[${med.MedicineName}]]</td>
+                                                <td>[[${med.ActiveIngredient}]]</td>
+                                                <td>[[${med.Unit}]]</td>
+                                                <td>
+                                                    <span class="font-weight-bold" th:classappend="${med.StockQuantity <= 10 ? 'text-danger' : 'text-warning'}">
+                                                        [[${med.StockQuantity}]]
+                                                    </span>
+                                                </td>
+                                                <td>[[${#numbers.formatInteger(med.Price,1,'POINT')}]] đ</td>
+                                            </tr>
+                                        </th:block>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </th:block>
+
+                    <!-- Vật tư sắp hết -->
+                    <th:block th:if="${!#lists.isEmpty(lowStockSupplies)}">
+                        <div class="card alert-card mb-4" style="border-left: 4px solid #8b5cf6;">
+                            <div class="card-header bg-white py-2">
+                                <h6 class="m-0 font-weight-bold text-indigo"><i class="fas fa-syringe mr-1"></i> Vật tư y tế SẮP HẾT (≤20 đơn vị) - [[${lowStockSupplyCount}]] mặt hàng</h6>
+                            </div>
+                            <div class="card-body p-0">
+                                <table class="table table-sm table-hover mb-0">
+                                    <thead class="bg-light">
+                                        <tr><th>Tên vật tư</th><th>Đơn vị</th><th>Tồn kho</th><th>Nhà cung cấp</th></tr>
+                                    </thead>
+                                    <tbody>
+                                        <th:block th:each="sup : ${lowStockSupplies}">
+                                            <tr th:classappend="${sup.StockQuantity <= 5 ? 'table-danger' : 'table-warning'}">
+                                                <td class="font-weight-bold">[[${sup.SupplyName}]]</td>
+                                                <td>[[${sup.Unit}]]</td>
+                                                <td class="font-weight-bold text-danger">[[${sup.StockQuantity}]]</td>
+                                                <td>[[${sup.Supplier}]]</td>
+                                            </tr>
+                                        </th:block>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </th:block>
+
+                    <th:block th:if="${totalAlerts == 0}">
+                        <div class="text-center text-muted py-5">
+                            <i class="fas fa-check-circle fa-3x text-success mb-3 d-block"></i>
+                            <h5>Tồn kho ổn định, không có cảnh báo nào!</h5>
+                        </div>
+                    </th:block>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+</th:block>
+<th:block th:fragment="scripts">
+<script src="/admin/vendor/datatables/jquery.dataTables.min.js"></script>
+<script src="/admin/vendor/datatables/dataTables.bootstrap4.min.js"></script>
+<script src="/admin/js/workspace-tables.js"></script>
+<script th:inline="none">
+        $(document).ready(function () {
+            setupWorkspaceTables('.dataTable','desc');
+        });
+    </script>
+</th:block>
+</html>

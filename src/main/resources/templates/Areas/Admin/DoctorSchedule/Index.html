@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{Areas/Admin/Shared/_Layout :: page(~{::content}, 'Quản lý Lịch làm việc Bác sĩ', ~{::scripts})}">
+<th:block th:fragment="content">
+<link rel="stylesheet" href="/admin/vendor/datatables/dataTables.bootstrap4.min.css">
+<div class="alert alert-danger" th:if="${error != null}" th:text="${error}"></div>
+<div class="d-sm-flex align-items-center justify-content-between mb-4">
+    <h1 class="h3 mb-0 text-gray-800">Quản lý Lịch làm việc</h1>
+    <th:block th:if="${staffRole == 'ADMIN'}">
+        <a href="/Admin/DoctorSchedule/Create" class="d-none d-sm-inline-block btn btn-sm btn-primary shadow-sm">
+            <i class="fas fa-plus fa-sm text-white-50"></i> Thêm lịch trực mới
+        </a>
+    </th:block>
+</div>
+
+<th:block th:if="${success != null}">
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        [[${success}]]
+        <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+        </button>
+    </div>
+</th:block>
+
+<div class="card shadow mb-4">
+    <div class="card-header py-3">
+        <h6 class="m-0 font-weight-bold text-primary">Danh sách lịch làm việc</h6>
+    </div>
+    <div class="card-body">
+        <form method="get" class="form-inline mb-3">
+            <div class="form-group mr-2">
+                <label class="mr-2">Ngày làm việc:</label>
+                <input type="date" name="filterDate" class="form-control" th:value="${filterDate}" />
+            </div>
+            <div class="form-group mr-2">
+                <select name="doctorId" class="form-control" >
+                    <option value="">-- Tất cả Bác sĩ --</option>
+                <option th:each="doctor : ${doctors}" th:value="${doctor.EmpID}" th:text="${doctor.label}" th:selected="${doctor.EmpID.toString() == selectedDoctor}"></option>
+</select>
+            </div>
+            <button type="submit" class="btn btn-secondary">Lọc</button>
+            <a href="/Admin/DoctorSchedule/Index" class="btn btn-outline-secondary ml-2">Xóa bộ lọc</a>
+        </form>
+
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover" id="dataTable" width="100%" cellspacing="0">
+                <thead class="thead-light">
+                    <tr>
+                        <th>Bác sĩ</th>
+                        <th>Ngày làm việc</th>
+                        <th>Ca trực</th>
+                        <th>Giới hạn ca khám</th>
+                        <th>Trạng thái</th>
+                        <th:block th:if="${staffRole == 'ADMIN'}">
+                            <th class="text-center">Hành động</th>
+                        </th:block>
+                    </tr>
+                </thead>
+                <tbody>
+                    <th:block th:each="item, iter : ${rows}">
+                        <tr>
+                            <td>
+                                <strong>[[${item.FullName}]]</strong><br/>
+                                <small class="text-muted">[[${item.Specialty}]]</small>
+                            </td>
+                            <td th:attr="data-order=${item.WorkDate}">[[${item.date}]]</td>
+                            <td>
+
+<th:block th:if="${item.ShiftType == 'Sáng'}">
+<span class="badge badge-info">Sáng (07:30 - 11:30)</span>
+</th:block>
+
+
+<th:block th:if="${item.ShiftType == 'Chiều'}">
+<span class="badge badge-warning text-dark">Chiều (13:30 - 17:30)</span>
+</th:block>
+
+
+<th:block th:if="${item.ShiftType == 'Tối'}">
+<span class="badge badge-dark">Tối (18:00 - 21:00)</span>
+</th:block>
+
+
+<th:block th:unless="${((item.ShiftType == 'Sáng' or item.ShiftType == 'Chiều') or item.ShiftType == 'Tối')}">
+<span class="badge badge-secondary">[[${item.ShiftType}]]</span>
+</th:block>
+
+                            </td>
+                            <td>[[${item.MaxAppointments}]]</td>
+                            <td>
+
+<th:block th:if="${item.IsAvailable == true}">
+<span class="text-success"><i class="fas fa-check-circle"></i> Đang nhận khách</span>
+</th:block>
+
+
+<th:block th:unless="${item.IsAvailable == true}">
+<span class="text-danger"><i class="fas fa-times-circle"></i> Tạm ngưng</span>
+</th:block>
+
+                            </td>
+                            <th:block th:if="${staffRole == 'ADMIN'}">
+                                <td class="text-center">
+                                    <div class="btn-group btn-action-group shadow-sm" role="group">
+                                        <a th:href="@{/Admin/DoctorSchedule/Edit/{id}(id=${item.ScheduleID})}" class="btn btn-action-edit" title="Sửa"><i class="fas fa-edit"></i></a>
+                                        <a th:href="@{/Admin/DoctorSchedule/Delete/{id}(id=${item.ScheduleID})}" class="btn btn-action-delete" title="Xóa"><i class="fas fa-trash"></i></a>
+                                    </div>
+                                </td>
+                            </th:block>
+                        </tr>
+                    </th:block>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+</th:block>
+<th:block th:fragment="scripts">
+<script src="/admin/vendor/datatables/jquery.dataTables.min.js"></script>
+<script src="/admin/vendor/datatables/dataTables.bootstrap4.min.js"></script>
+
+    <script th:inline="none">
+        $(document).ready(function () {
+            // Khởi tạo DataTables nếu cần (nếu chưa load file ngôn ngữ tiếng việt)
+            $('#dataTable').DataTable({
+                "language": {
+                    "search": "Tìm kiếm:", "lengthMenu": "Xem _MENU_ mục",
+                    "info": "Đang xem _START_ đến _END_ trong tổng số _TOTAL_ mục",
+                    "infoEmpty": "Đang xem 0 đến 0 trong tổng số 0 mục",
+                    "infoFiltered": "(được lọc từ _MAX_ mục)",
+                    "zeroRecords": "Không tìm thấy dòng nào phù hợp",
+                    "emptyTable": "Không có dữ liệu trong bảng",
+                    "paginate": {"first":"Đầu","last":"Cuối","next":"Tiếp","previous":"Trước"}
+                },
+                "order": [[1, "desc"]] // Mặc định sắp xếp theo ngày
+            });
+        });
+    </script>
+
+</th:block>
+</html>

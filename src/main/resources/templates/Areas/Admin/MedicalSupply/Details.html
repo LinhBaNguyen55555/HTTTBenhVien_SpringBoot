@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{Areas/Admin/Shared/_Layout :: page(~{::content}, 'Chi tiết Vật tư', ~{::scripts})}">
+<th:block th:fragment="content">
+<style>
+    .detail-card { border-radius: 1rem; box-shadow: 0 0.5rem 2rem rgba(0,0,0,0.08); border: none; overflow: hidden; }
+    .detail-header { background: linear-gradient(135deg, #36d1dc 0%, #5b86e5 100%); color: white; padding: 2rem; position: relative; }
+    .detail-body { padding: 2rem; }
+    .detail-row { display: flex; padding: 0.85rem 0; border-bottom: 1px solid #f0f2f5; }
+    .detail-row:last-child { border-bottom: none; }
+    .detail-label { width: 35%; color: #6c757d; font-weight: 600; display: flex; align-items: center; gap: 0.5rem; }
+    .detail-value { width: 65%; color: #2d3748; font-weight: 500; }
+    .bg-icon { position: absolute; right: 2rem; top: 50%; transform: translateY(-50%); font-size: 8rem; opacity: 0.1; }
+</style>
+
+
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card detail-card">
+                <div class="detail-header">
+                    <i class="fas fa-boxes bg-icon"></i>
+                    <div style="position: relative; z-index: 1;">
+                        <h2 class="mb-1 font-weight-bold">[[${row.SupplyName}]]</h2>
+                        <p class="mb-0" style="opacity: 0.9;">
+                            <th:block th:if="${row.IsActive == true}">
+                                <span class="badge badge-success px-3 py-1"><i class="fas fa-check-circle mr-1"></i>Đang sử dụng</span>
+                            </th:block>
+                            <th:block th:unless="${row.IsActive == true}">
+                                <span class="badge badge-secondary px-3 py-1">Ngừng nhập</span>
+                            </th:block>
+                        </p>
+                    </div>
+                </div>
+
+                <div class="detail-body">
+                    <div class="row mb-4">
+                        <div class="col-md-4">
+                            <div class="text-center p-3" style="background: #f0f7ff; border-radius: 0.75rem;">
+                                <p class="mb-1 text-muted font-weight-bold" style="font-size: 0.8rem;">ĐƠN GIÁ</p>
+                                <div style="font-size: 1.8rem; font-weight: 800; color: #5b86e5;">[[${#numbers.formatDecimal(row.UnitPrice ?: 0,1,'POINT',0,'COMMA')}]] <small style="font-size: 0.9rem;">đ/[[${row.Unit}]]</small></div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="text-center p-3" th:style="|background: ${row.StockQuantity == 0 ? '#fdeaea' : (row.StockQuantity != null and row.StockQuantity <= 20) ? '#fff3e6' : '#e6f7f1'}; border-radius: 0.75rem;|">
+                                <p class="mb-1 text-muted font-weight-bold" style="font-size: 0.8rem;">TỒN KHO</p>
+                                <div th:style="|font-size: 1.8rem; font-weight: 800; color: ${row.StockQuantity == 0 ? '#eb3349' : (row.StockQuantity != null and row.StockQuantity <= 20) ? '#e67e22' : '#27ae60'};|">[[${row.StockQuantity}]] <small style="font-size: 0.9rem;">[[${row.Unit}]]</small></div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="text-center p-3" th:style="|background: ${expired ? '#fdeaea' : '#f8f9fe'}; border-radius: 0.75rem;|">
+                                <p class="mb-1 text-muted font-weight-bold" style="font-size: 0.8rem;">HẠN SỬ DỤNG</p>
+                                <th:block th:if="${row.ExpiryDate != null}">
+
+                                    <div th:style="|font-size: 1.3rem; font-weight: 700; color: ${expired ? '#eb3349' : '#2d3748'};|">
+                                        [[${expired ? '⚠️ HẾT HẠN' : ''}]]
+                                        [[${expiryText}]]
+                                    </div>
+                                </th:block>
+                                <th:block th:unless="${row.ExpiryDate != null}">
+                                    <div style="font-size: 1.3rem; font-weight: 700; color: #a0aec0;">Không xác định</div>
+                                </th:block>
+                            </div>
+                        </div>
+                    </div>
+
+                    <h5 class="border-bottom pb-2 mb-3" style="color: #5b86e5;"><i class="fas fa-clipboard-list mr-2"></i>Thông tin chi tiết</h5>
+                    <div class="detail-row">
+                        <div class="detail-label"><i class="fas fa-box text-primary"></i> Tên vật tư</div>
+                        <div class="detail-value font-weight-bold">[[${row.SupplyName}]]</div>
+                    </div>
+                    <div class="detail-row">
+                        <div class="detail-label"><i class="fas fa-ruler text-info"></i> Đơn vị tính</div>
+                        <div class="detail-value">[[${row.Unit ?: 'Chưa cập nhật'}]]</div>
+                    </div>
+                    <div class="detail-row">
+                        <div class="detail-label"><i class="fas fa-truck text-warning"></i> Nhà cung cấp</div>
+                        <div class="detail-value">[[${row.Supplier ?: 'Chưa cập nhật'}]]</div>
+                    </div>
+                    <div class="detail-row">
+                        <div class="detail-label"><i class="fas fa-toggle-on text-success"></i> Trạng thái</div>
+                        <div class="detail-value">
+                            <th:block th:if="${row.IsActive == true}">
+                                <span class="badge badge-success px-3 py-1">Đang sử dụng</span>
+                            </th:block>
+                            <th:block th:unless="${row.IsActive == true}">
+                                <span class="badge badge-secondary px-3 py-1">Ngừng nhập</span>
+                            </th:block>
+                        </div>
+                    </div>
+
+                    <div class="mt-5 text-center">
+                        <a th:href="@{/Admin/MedicalSupply/Edit/{id}(id=${row.SupplyID})}" class="btn px-4 py-2 mr-2" style="background: linear-gradient(135deg, #36d1dc 0%, #5b86e5 100%); border: none; color: white; font-weight: 600;">
+                            <i class="fas fa-edit mr-1"></i> Chỉnh sửa
+                        </a>
+                        <a th:href="@{/Admin/MedicalSupply/Index}" class="btn btn-secondary px-4 py-2">
+                            <i class="fas fa-arrow-left mr-1"></i> Quay lại
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</th:block>
+<th:block th:fragment="scripts"></th:block></html>

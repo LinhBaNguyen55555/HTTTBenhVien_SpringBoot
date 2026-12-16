@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{catalog/fragments :: head(${c.label})}"></head>
+<body><header th:replace="~{catalog/fragments :: mast}"></header>
+<main class="catalog">
+    <a th:href="@{/danh-muc}">← Danh mục</a>
+    <div class="catalog-heading"><h1 th:text="${c.label}"></h1><a class="primary" th:href="@{${c.path() + '/them'}}">Thêm mới</a></div>
+    <p th:replace="~{catalog/fragments :: messages}"></p>
+    <form class="filters" method="get" th:action="@{${c.path()}}">
+        <label>Tìm kiếm <input name="q" type="search" th:value="${q}"></label>
+        <label th:if="${c.hasStock()}">Tình trạng kho <select name="filter">
+            <option value="">Tất cả</option><option value="low" th:selected="${filter == 'low'}">Sắp hết (1–20)</option>
+            <option value="out" th:selected="${filter == 'out'}">Hết hàng</option>
+            <option value="expired" th:selected="${filter == 'expired'}">Hết hạn</option>
+        </select></label>
+        <label th:if="${c.name() == 'ICD'}">Chương <select name="filter">
+            <option value="">Tất cả</option><option th:each="ch : ${chapters}" th:value="${ch}" th:text="${ch}" th:selected="${ch == filter}"></option>
+        </select></label>
+        <button type="submit">Tìm</button><a th:href="@{${c.path()}}">Xóa bộ lọc</a>
+    </form>
+    <p th:text="|${result.total()} kết quả|"></p>
+    <dl class="catalog-summary" th:if="${!result.summary().isEmpty()}">
+        <div th:each="stat : ${result.summary()}"><dt th:text="${stat.key}"></dt><dd th:text="${stat.value}"></dd></div>
+    </dl>
+    <div class="table-wrap" th:if="${result.total() > 0}"><table>
+        <thead><tr><th th:each="f : ${c.listFields()}" th:text="${f.label()}"></th>
+            <th th:if="${c.name() == 'DEPARTMENT'}">Nhân viên</th><th th:if="${c.name() == 'DEPARTMENT'}">Phòng</th><th>Thao tác</th></tr></thead>
+        <tbody><tr th:each="row : ${result.rows()}">
+            <td th:each="f : ${c.listFields()}"><span th:replace="~{catalog/fragments :: value(${f},${row})}"></span></td>
+            <td th:if="${c.name() == 'DEPARTMENT'}" th:text="${row.employeeCount}"></td>
+            <td th:if="${c.name() == 'DEPARTMENT'}" th:text="${row.roomCount}"></td>
+            <td class="row-actions"><a th:href="@{${c.path() + '/xem'}(id=${row[c.key]})}">Chi tiết</a>
+                <a th:href="@{${c.path() + '/sua'}(id=${row[c.key]})}">Sửa</a></td>
+        </tr></tbody></table></div>
+    <nav th:if="${result.pages() > 1}" class="actions" aria-label="Trang kết quả">
+        <a th:if="${result.number() > 1}" th:href="@{${c.path()}(q=${q},filter=${filter},page=${result.number()-1})}">Trang trước</a>
+        <span th:text="|Trang ${result.number()} / ${result.pages()}|"></span>
+        <a th:if="${result.number() < result.pages()}" th:href="@{${c.path()}(q=${q},filter=${filter},page=${result.number()+1})}">Trang sau</a>
+    </nav>
+</main></body></html>

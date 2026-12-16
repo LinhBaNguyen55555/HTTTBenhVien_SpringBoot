@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{Areas/Admin/Shared/_Layout :: page(~{::content}, 'Cập nhật lịch trực', ~{::scripts})}">
+<th:block th:fragment="content">
+<div class="d-sm-flex align-items-center justify-content-between mb-4">
+    <h1 class="h3 mb-0 text-gray-800">Cập nhật lịch làm việc</h1>
+    <a href="/Admin/DoctorSchedule/Index" class="d-none d-sm-inline-block btn btn-sm btn-secondary shadow-sm">
+        <i class="fas fa-arrow-left fa-sm text-white-50"></i> Quay lại
+    </a>
+</div>
+
+<div class="card shadow mb-4">
+    <div class="card-header py-3">
+        <h6 class="m-0 font-weight-bold text-primary">Thông tin ca trực</h6>
+    </div>
+    <div class="card-body">
+        <form th:action="@{/Admin/DoctorSchedule/Edit}" method="post">
+            <div th:if="${!#strings.isEmpty(error)}" th:text="${error}" class="text-danger mb-3"></div>
+            <input type="hidden" id="ScheduleId" name="ScheduleId" th:value="${row['ScheduleId']}" />
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label for="DoctorId" class="control-label font-weight-bold">Bác sĩ</label>
+                    <select id="DoctorId" name="DoctorId" class="form-control"  required>
+                        <option value="">-- Chọn bác sĩ --</option>
+                    <option th:each="doctor : ${doctors}" th:value="${doctor.EmpID}" th:text="${doctor.label}" th:selected="${doctor.EmpID.toString() == row['DoctorId']?.toString()}"></option>
+</select>
+                </div>
+                
+                <div class="col-md-6 mb-3">
+                    <label for="WorkDate" class="control-label font-weight-bold">Ngày làm việc</label>
+                    <input id="WorkDate" name="WorkDate" th:value="${row['WorkDate']}" type="date" class="form-control" required />
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label for="ShiftType" class="control-label font-weight-bold">Ca trực</label>
+                    <select id="ShiftType" name="ShiftType" class="form-control" required>
+                        <option value="">-- Chọn ca --</option>
+                        <option value="Sáng" th:selected="${row['ShiftType'] == 'Sáng'}">Sáng (07:30 - 11:30)</option>
+                        <option value="Chiều" th:selected="${row['ShiftType'] == 'Chiều'}">Chiều (13:30 - 17:30)</option>
+                        <option value="Tối" th:selected="${row['ShiftType'] == 'Tối'}">Tối (18:00 - 21:00)</option>
+                    </select>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label for="MaxAppointments" class="control-label font-weight-bold">Giới hạn số ca khám</label>
+                    <input id="MaxAppointments" name="MaxAppointments" th:value="${row['MaxAppointments']}" type="number" class="form-control" min="1" required />
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <div class="form-group form-check mt-4">
+                        <input class="form-check-input" type="checkbox" name="IsAvailable" value="true" id="isAvailableCheck" th:checked="${row['IsAvailable'] == true}" />
+                        <input type="hidden" name="IsAvailable" value="false" />
+                        <label class="form-check-label font-weight-bold" for="isAvailableCheck">
+                            Đang mở nhận bệnh nhân
+                        </label>
+                    </div>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label for="Notes" class="control-label font-weight-bold">Ghi chú (Tùy chọn)</label>
+                    <textarea id="Notes" name="Notes" th:text="${row['Notes']}" class="form-control" rows="2" placeholder="Ghi chú thêm..."></textarea>
+                </div>
+            </div>
+
+            <hr />
+            <div class="form-group text-right">
+                <button type="submit" class="btn btn-primary"><i class="fas fa-save mr-2"></i>Lưu thay đổi</button>
+            </div>
+        </form>
+    </div>
+</div>
+</th:block>
+<th:block th:fragment="scripts">
+
+</th:block>
+</html>

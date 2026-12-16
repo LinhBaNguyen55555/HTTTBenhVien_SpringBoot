@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Đăng nhập · Hệ thống bệnh viện</title>
+    <link rel="stylesheet" th:href="@{/css/access.css}">
+</head>
+<body>
+<header class="masthead"><span class="cross" aria-hidden="true">✚</span> Hệ thống thông tin bệnh viện</header>
+<main class="card">
+    <h1>Đăng nhập</h1>
+    <nav class="portals" aria-label="Loại tài khoản">
+        <a th:href="@{/login(portal='staff')}" th:attr="aria-current=${!patient ? 'page' : null}">Nhân viên</a>
+        <a th:href="@{/login(portal='patient')}" th:attr="aria-current=${patient ? 'page' : null}">Bệnh nhân</a>
+    </nav>
+    <p role="alert" class="alert" th:if="${param.error}">Đăng nhập chưa thành công. Vui lòng kiểm tra loại tài khoản, thông tin đăng nhập hoặc liên hệ quản trị viên.</p>
+    <p role="status" th:if="${param.logout}">Bạn đã đăng xuất.</p>
+    <form method="post" th:action="@{/login}">
+        <input type="hidden" name="portal" th:value="${patient ? 'patient' : 'staff'}">
+        <label for="username" th:text="${patient ? 'Số điện thoại' : 'Tên đăng nhập'}"></label>
+        <input id="username" name="username" th:type="${patient ? 'tel' : 'text'}" th:maxlength="${patient ? 15 : 50}" autocomplete="username" required>
+        <label for="password">Mật khẩu</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required>
+        <label class="remember" th:if="${patient}"><input type="checkbox" name="remember"> Ghi nhớ đăng nhập trong 7 ngày</label>
+        <button type="submit">Đăng nhập</button>
+    </form>
+</main>
+</body>
+</html>

@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{Areas/Admin/Shared/_Layout :: page(~{::content}, 'Quản lý giường', ~{::scripts})}">
+<th:block th:fragment="content">
+<style>
+        .card-ajax { border: none; border-radius: 1rem; box-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.15); transition: transform 0.2s, box-shadow 0.2s; overflow: hidden; }
+    .card-ajax:hover { transform: translateY(-2px); box-shadow: 0 0.5rem 2rem 0 rgba(58, 59, 69, 0.25); }
+    .card-header-ajax { background: white; border-bottom: 2px solid #f8f9fe; padding: 1.25rem 1.5rem; font-weight: 600; color: #f5576c; }
+    .btn-gradient { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); border: none; color: white; font-weight: 600; padding: 0.625rem 1.25rem; border-radius: 0.5rem; transition: all 0.3s ease; }
+    .btn-gradient:hover { transform: translateY(-2px); box-shadow: 0 5px 20px rgba(245, 87, 108, 0.4); color: white; }
+    .btn-gradient-info { background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); border: none; color: white; }
+    .btn-gradient-danger { background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%); border: none; color: white; }
+    .btn-sm-gradient { padding: 0.375rem 0.75rem; font-size: 0.875rem; border-radius: 0.375rem; }
+    .table-ajax thead th { background: #f8f9fc; color: #f5576c; font-weight: 600; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.5px; border: none; padding: 1rem; }
+    .table-ajax tbody td { vertical-align: middle; padding: 1rem; border-color: #f0f2f8; }
+    .table-ajax tbody tr:hover { background: #f8f9fe; }
+    .badge-loai { padding: 0.35rem 0.65rem; border-radius: 0.35rem; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; }
+    .badge-primary { background: #e8edfc; color: #4e54c8; }
+    .badge-warning { background: #fff3e6; color: #e67e22; }
+    .badge-success { background: #e6f7f1; color: #27ae60; }
+    .badge-danger { background: #fdeaea; color: #eb3349; }
+    .icon-circle { width: 2.5rem; height: 2.5rem; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 1rem; background: linear-gradient(135deg, rgba(240, 147, 251, 0.15) 0%, rgba(245, 87, 108, 0.15) 100%); color: #f5576c; }
+    .empty-state { padding: 3rem; text-align: center; }
+    .empty-state-icon { font-size: 4rem; color: #d1d3e0; margin-bottom: 1rem; }
+    .stat-card { background: white; border-radius: 1rem; padding: 1.25rem; display: flex; align-items: center; gap: 1rem; box-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.1); }
+    .stat-icon { width: 3.5rem; height: 3.5rem; border-radius: 1rem; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; background: linear-gradient(135deg, rgba(240, 147, 251, 0.15) 0%, rgba(245, 87, 108, 0.15) 100%); color: #f5576c; }
+    .stat-info h4 { font-weight: 700; margin: 0; color: #2d3748; font-size: 1.5rem; }
+    .stat-info p { margin: 0; color: #a0aec0; font-size: 0.85rem; }
+    .toast-custom { position: fixed; top: 20px; right: 20px; z-index: 9999; animation: slideIn 0.3s ease-out; }
+    @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+    @media (max-width: 575px) {
+        .card-ajax .card-header, .card-ajax .card-header > .d-flex { flex-direction: column; gap: 10px; }
+        .card-ajax .card-header .form-inline { margin-right: 0 !important; }
+    }
+</style>
+<div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+
+
+<div class="container-fluid">
+
+    <h1 class="h3 mb-4 text-gray-800 font-weight-bold">Danh sách giường bệnh</h1>
+
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="stat-card">
+                <div class="stat-icon"><i class="fas fa-bed"></i></div>
+                <div class="stat-info">
+                    <h4>[[${rows.size()}]]</h4>
+                    <p>Tổng số giường</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stat-card">
+                <div class="stat-icon" style="background: linear-gradient(135deg, rgba(235, 51, 73, 0.15) 0%, rgba(244, 92, 67, 0.15) 100%); color: #eb3349;"><i class="fas fa-user-injured"></i></div>
+                <div class="stat-info">
+                    <h4>[[${occupied}]]</h4>
+                    <p>Đang có bệnh nhân</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stat-card">
+                <div class="stat-icon" style="background: linear-gradient(135deg, rgba(17, 153, 142, 0.15) 0%, rgba(56, 239, 125, 0.15) 100%); color: #11998e;"><i class="fas fa-check-circle"></i></div>
+                <div class="stat-info">
+                    <h4>[[${rows.size()-occupied}]]</h4>
+                    <p>Giường trống</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card card-ajax">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span><i class="fas fa-list mr-2"></i>Danh sách giường bệnh</span>
+            <div class="d-flex align-items-center">
+                <form th:action="@{/Admin/Bed/Index}" method="get" class="form-inline mr-3 mb-0">
+                    <div class="input-group input-group-sm">
+                        <input type="text" name="searchString" th:value="${searchString}" class="form-control" placeholder="Tìm số giường..." style="border-radius: 20px 0 0 20px; outline: none; box-shadow: none;" />
+                        <div class="input-group-append">
+                            <button type="submit" class="btn btn-primary" style="border-radius: 0 20px 20px 0; background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); border: none;"><i class="fas fa-search"></i></button>
+                        </div>
+                    </div>
+                </form>
+                <a th:href="@{/Admin/Bed/Create}" class="btn btn-sm btn-gradient">
+                    <i class="fas fa-plus mr-1"></i> Thêm giường mới
+                </a>
+            </div>
+        </div>
+        <div class="card-body p-0">
+<th:block th:if="${!rows.isEmpty()}">
+                <div class="table-responsive">
+                    <table class="table table-ajax">
+                        <thead>
+                            <tr>
+                                <th width="5%"><i class="fas fa-hashtag"></i></th>
+                                <th width="15%"><i class="fas fa-bed mr-1"></i> Số giường</th>
+                                <th width="20%"><i class="fas fa-door-open mr-1"></i> Thuộc phòng</th>
+                                <th width="20%"><i class="fas fa-hospital mr-1"></i> Thuộc khoa</th>
+                                <th width="15%"><i class="fas fa-money-bill-wave mr-1"></i> Giá/Ngày</th>
+                                <th width="15%"><i class="fas fa-info-circle mr-1"></i> Trạng thái</th>
+                                <th width="10%" class="text-center"><i class="fas fa-cog mr-1"></i> Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+<th:block th:each="item : ${rows}">
+                                <tr>
+                                    <td><span class="icon-circle"><i class="fas fa-bed"></i></span></td>
+                                    <td><strong>[[${item.BedNumber}]]</strong></td>
+                                    <td>
+                                        <span class="badge badge-primary badge-loai">Phòng [[${item.RoomNumber}]]</span>
+                                    </td>
+                                    <td>
+                                        <span class="badge badge-info badge-loai">[[${item.DeptName}]]</span>
+                                    </td>
+                                    <td>
+                                        <span class="text-success font-weight-bold">
+                                            [[${#numbers.formatDecimal(item.PricePerDay ?: 0,1,'POINT',0,'COMMA')}]] VNĐ
+                                        </span>
+                                    </td>
+                                    <td>
+<th:block th:if="${item.IsOccupied == true}">
+                                            <span class="badge badge-danger badge-loai">Có bệnh nhân</span>
+</th:block>
+<th:block th:unless="${item.IsOccupied == true}">
+                                            <span class="badge badge-success badge-loai">Trống</span>
+</th:block>
+                                    </td>
+                                    <td class="text-center">
+                                        <div class="btn-group btn-action-group shadow-sm" role="group">
+                                            <a th:href="@{/Admin/Bed/Edit/{id}(id=${item.BedID})}" class="btn btn-action-edit" title="Sửa"><i class="fas fa-edit"></i></a>
+                                            <a th:href="@{/Admin/Bed/Delete/{id}(id=${item.BedID})}" class="btn btn-action-delete" title="Xóa"><i class="fas fa-trash"></i></a>
+                                        </div>
+                                    </td>
+                                </tr>
+</th:block>
+                        </tbody>
+                    </table>
+                </div>
+</th:block>
+<th:block th:unless="${!rows.isEmpty()}">
+                <div class="empty-state">
+                    <div class="empty-state-icon"><i class="fas fa-bed"></i></div>
+                    <h5>Chưa có giường bệnh nào</h5>
+                    <p>Hãy thêm giường đầu tiên vào hệ thống</p>
+                    <a th:href="@{/Admin/Bed/Create}" class="btn btn-gradient">
+                        <i class="fas fa-plus mr-1"></i> Thêm giường mới
+                    </a>
+                </div>
+</th:block>
+        </div>
+    </div>
+</div>
+
+<th:block th:if="${success != null}">
+    <div class="toast-custom">
+        <div class="toast show" role="alert">
+            <div class="toast-header bg-success text-white">
+                <i class="fas fa-check-circle mr-2"></i>
+                <strong class="mr-auto">Thành công</strong>
+                <button type="button" class="ml-2 mb-1 close text-white" data-dismiss="toast"><span>&times;</span></button>
+            </div>
+            <div class="toast-body">
+                <i class="fas fa-check text-success mr-2"></i>[[${success}]]
+            </div>
+        </div>
+    </div>
+</th:block>
+</th:block>
+<th:block th:fragment="scripts"><script>
+        $(document).ready(function() {
+            setTimeout(function() { $('.toast').toast('hide'); }, 4000);
+        });
+    </script></th:block></html>

@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{Shared/_Layout :: page(~{::content}, 'Cập nhật thông tin')}">
+<th:block th:fragment="content">
+<main class="main">
+<div class="container my-5" style="padding-top: 110px;">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card shadow border-0 rounded-4">
+                <div class="card-body p-5">
+                    <div class="d-flex align-items-center mb-4">
+                        <a href="/Profile/Index" class="btn btn-outline-secondary rounded-circle me-3">
+                            <i class="fas fa-arrow-left"></i>
+                        </a>
+                        <h3 class="mb-0">Cập nhật thông tin cá nhân</h3>
+                    </div>
+
+                    <form th:action="@{/Profile/Edit}" method="post" enctype="multipart/form-data">
+                        
+                        <div th:if="${error}" th:text="${error}" class="alert alert-danger"></div>
+
+                        <div class="row">
+                            <div class="col-md-4 text-center mb-4">
+                                <img th:src="@{/Profile/Avatar/{id}(id=${patient.patientId})}" class="rounded-circle img-thumbnail mb-3" style="width: 150px; height: 150px; object-fit: cover;" id="avatarPreview" />
+                                <div class="mb-3">
+                                    <label for="avatarFile" class="btn btn-sm btn-outline-primary">
+                                        <i class="fas fa-camera me-1"></i> Thay ảnh
+                                    </label>
+                                    <input type="file" id="avatarFile" name="avatarFile" class="d-none" accept="image/*" onchange="previewImage(this)" />
+                                </div>
+                            </div>
+                            <div class="col-md-8">
+                                <div class="row">
+                                    <div class="col-md-12 mb-3">
+                                        <label class="form-label">Họ và tên</label>
+                                        <input name="FullName" th:value="${submitted != null ? submitted['FullName'] : patient.fullName}" class="form-control" required />
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">Ngày sinh</label>
+                                        <input name="Dob" th:value="${submitted != null ? submitted['Dob'] : patient.dateOfBirth}" type="date" class="form-control" />
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">Giới tính</label>
+                                        <select name="Gender" class="form-select">
+                                            <option value="true" th:selected="${submitted != null ? submitted['Gender'] == 'true' : patient.gender == true}">Nam</option>
+                                            <option value="false" th:selected="${submitted != null ? submitted['Gender'] == 'false' : patient.gender == false}">Nữ</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-12 mb-3">
+                                        <label class="form-label">Email</label>
+                                        <input name="Email" th:value="${submitted != null ? submitted['Email'] : patient.email}" type="email" class="form-control" />
+                                    </div>
+                                    <div class="col-md-12 mb-3">
+                                        <label class="form-label">Địa chỉ</label>
+                                        <input name="Address" th:value="${submitted != null ? submitted['Address'] : patient.address}" class="form-control" />
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">Nghề nghiệp</label>
+                                        <input name="Occupation" th:value="${submitted != null ? submitted['Occupation'] : patient.occupation}" class="form-control" />
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">Nơi làm việc/Trường học</label>
+                                        <input name="WorkplaceOrSchool" th:value="${submitted != null ? submitted['WorkplaceOrSchool'] : patient.workplaceOrSchool}" class="form-control" />
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <hr class="my-4">
+
+                        <div class="mb-3">
+                            <label class="form-label">Tiền sử bệnh lý bản thân</label>
+                            <textarea name="PersonalMedicalHistory" th:text="${submitted != null ? submitted['PersonalMedicalHistory'] : patient.personalMedicalHistory}" class="form-control" rows="3"></textarea>
+                        </div>
+
+                        <div class="text-end">
+                            <button type="submit" class="btn btn-primary px-5 py-2 fw-bold">LƯU THAY ĐỔI</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+</div>
+</main>
+
+<script>
+    function previewImage(input) {
+        if (input.files && input.files[0]) {
+            var reader = new FileReader();
+            reader.onload = function (e) {
+                document.getElementById('avatarPreview').src = e.target.result;
+            }
+            reader.readAsDataURL(input.files[0]);
+        }
+    }
+</script>
+</th:block></html>

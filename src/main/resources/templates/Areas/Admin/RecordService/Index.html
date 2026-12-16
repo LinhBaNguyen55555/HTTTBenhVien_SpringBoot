@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{Areas/Admin/Shared/_Layout :: page(~{::content}, 'Chỉ định Dịch vụ CLS', ~{::scripts})}">
+<th:block th:fragment="content">
+<style>
+        .card-ajax { border: none; border-radius: 1rem; box-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.15); overflow: hidden; }
+    .card-header-ajax { background: white; border-bottom: 2px solid #f8f9fe; padding: 1.25rem 1.5rem; font-weight: 600; color: #f5576c; }
+    .btn-gradient { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); border: none; color: white; font-weight: 600; padding: 0.625rem 1.25rem; border-radius: 0.5rem; transition: all 0.3s ease; }
+    .btn-gradient:hover { transform: translateY(-2px); box-shadow: 0 5px 20px rgba(245, 87, 108, 0.4); color: white; }
+    .btn-gradient-info { background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); border: none; color: white; }
+    .btn-gradient-danger { background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%); border: none; color: white; }
+    .btn-sm-gradient { padding: 0.375rem 0.75rem; font-size: 0.875rem; border-radius: 0.375rem; }
+    .table-ajax thead th { background: #f8f9fc; color: #f5576c; font-weight: 600; font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.5px; border: none; padding: 0.9rem; }
+    .table-ajax tbody td { vertical-align: middle; padding: 0.9rem; border-color: #f0f2f8; }
+    .table-ajax tbody tr:hover { background: #fff5f7; }
+    .badge-loai { padding: 0.4rem 0.7rem; border-radius: 0.35rem; font-size: 0.78rem; font-weight: 600; }
+    .empty-state { padding: 3rem; text-align: center; }
+    .empty-state-icon { font-size: 4rem; color: #d1d3e0; margin-bottom: 1rem; }
+    .stat-card { background: white; border-radius: 1rem; padding: 1.25rem; display: flex; align-items: center; gap: 1rem; box-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.1); }
+    .stat-icon { width: 3.5rem; height: 3.5rem; border-radius: 1rem; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; }
+    .stat-info h4 { font-weight: 700; margin: 0; color: #2d3748; font-size: 1.5rem; }
+    .stat-info p { margin: 0; color: #a0aec0; font-size: 0.85rem; }
+</style>
+<div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+
+
+<div class="container-fluid">
+<th:block th:if="${success != null}">
+        <div class="alert alert-success alert-dismissible fade show" role="alert" style="border-radius: 10px; border-left: 5px solid #28a745;">
+            <i class="fas fa-check-circle mr-2"></i> [[${success}]]
+            <button type="button" class="close" data-dismiss="alert"><span>&times;</span></button>
+        </div>
+</th:block>
+
+    <h1 class="h3 mb-4 text-gray-800 font-weight-bold">Danh sách chỉ định dịch vụ</h1>
+
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="stat-icon" style="background: linear-gradient(135deg, rgba(240, 147, 251, 0.15) 0%, rgba(245, 87, 108, 0.15) 100%); color: #f5576c;"><i class="fas fa-clipboard-list"></i></div>
+                <div class="stat-info">
+                    <h4>[[${rows.size()}]]</h4>
+                    <p>Tổng chỉ định</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="stat-icon" style="background: linear-gradient(135deg, rgba(246, 211, 101, 0.15) 0%, rgba(253, 160, 133, 0.15) 100%); color: #fda085;"><i class="fas fa-hourglass-half"></i></div>
+                <div class="stat-info">
+                    <h4>[[${pending}]]</h4>
+                    <p>Chờ thực hiện</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="stat-icon" style="background: linear-gradient(135deg, rgba(17, 153, 142, 0.15) 0%, rgba(56, 239, 125, 0.15) 100%); color: #11998e;"><i class="fas fa-check-circle"></i></div>
+                <div class="stat-info">
+                    <h4>[[${completed}]]</h4>
+                    <p>Đã có kết quả</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="stat-icon" style="background: linear-gradient(135deg, rgba(79, 172, 254, 0.15) 0%, rgba(0, 242, 254, 0.15) 100%); color: #4facfe;"><i class="fas fa-spinner"></i></div>
+                <div class="stat-info">
+                    <h4>[[${processing}]]</h4>
+                    <p>Đang thực hiện</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card card-ajax mb-4">
+        <div class="card-header card-header-ajax d-flex justify-content-between align-items-center">
+            <span><i class="fas fa-list mr-2"></i>Danh sách chỉ định</span>
+            <div class="d-flex align-items-center">
+                <form th:action="@{/Admin/RecordService/Index}" method="get" class="form-inline mr-3 mb-0">
+                    <select name="statusFilter" class="form-control form-control-sm mr-2" style="border-radius: 20px;">
+                        <option value="">Tất cả</option>
+                        <option value="Chờ thực hiện" th:selected="${statusFilter == 'Chờ thực hiện'}">Chờ thực hiện</option>
+                        <option value="Đang thực hiện" th:selected="${statusFilter == 'Đang thực hiện'}">Đang thực hiện</option>
+                        <option value="Đã có kết quả" th:selected="${statusFilter == 'Đã có kết quả'}">Đã có kết quả</option>
+                    </select>
+                    <div class="input-group input-group-sm">
+                        <input type="text" name="searchString" th:value="${searchString}" class="form-control" placeholder="Tìm tên BN, dịch vụ..." style="border-radius: 20px 0 0 20px;" />
+                        <div class="input-group-append">
+                            <button type="submit" class="btn" style="border-radius: 0 20px 20px 0; background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); border: none; color: white;"><i class="fas fa-search"></i></button>
+                        </div>
+                    </div>
+                </form>
+                <a th:href="@{/Admin/RecordService/Create}" class="btn btn-sm btn-gradient">
+                    <i class="fas fa-plus mr-1"></i> Tạo chỉ định
+                </a>
+            </div>
+        </div>
+        <div class="card-body p-0">
+<th:block th:if="${!rows.isEmpty()}">
+                <div class="table-responsive">
+                    <table class="table table-ajax mb-0">
+                        <thead>
+                            <tr>
+                                <th width="18%"><i class="fas fa-user-injured mr-1"></i> Bệnh nhân</th>
+                                <th width="18%"><i class="fas fa-medkit mr-1"></i> Dịch vụ</th>
+                                <th width="14%"><i class="fas fa-user-md mr-1"></i> BS thực hiện</th>
+                                <th width="12%"><i class="fas fa-calendar mr-1"></i> Ngày TH</th>
+                                <th width="15%"><i class="fas fa-flask mr-1"></i> Kết quả</th>
+                                <th width="10%" class="text-center"><i class="fas fa-flag mr-1"></i> Trạng thái</th>
+                                <th width="13%" class="text-center"><i class="fas fa-cog mr-1"></i> Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+<th:block th:each="item : ${rows}">
+                                <tr>
+                                    <td>
+                                        <div>
+                                            <strong class="text-dark d-block">[[${item.PatientName ?: 'N/A'}]]</strong>
+                                            <span class="text-muted" style="font-size: 0.75rem;">BA #[[${item.RecordId}]]</span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <span class="font-weight-bold" style="color: #f5576c;">[[${item.ServiceName ?: 'N/A'}]]</span>
+                                    </td>
+                                    <td>
+                                        <span class="text-info">[[${item.DoctorName ?: 'N/A'}]]</span>
+                                    </td>
+                                    <td>
+                                        <span class="font-weight-bold">[[${item.dateShort ?: 'Chưa TH'}]]</span>
+                                    </td>
+                                    <td>
+                                        <div class="text-truncate" style="max-width: 160px;" th:title="${item.ResultValue}">
+                                            [[${item.ResultValue ?: 'Chưa có'}]]
+                                        </div>
+                                    </td>
+                                    <td class="text-center">
+                                        <th:block th:switch="${item.displayStatus}">
+<span th:case="'Chờ thực hiện'" class="badge badge-warning badge-loai"><i class="fas fa-hourglass-half mr-1"></i>Chờ TH</span>
+<span th:case="'Đang thực hiện'" class="badge badge-info badge-loai text-white"><i class="fas fa-spinner mr-1"></i>Đang TH</span>
+<span th:case="'Đã có kết quả'" class="badge badge-success badge-loai text-white"><i class="fas fa-check mr-1"></i>Có KQ</span>
+<span th:case="*" class="badge badge-secondary badge-loai">[[${item.Status}]]</span>
+</th:block>
+                                    </td>
+                                    <td class="text-center">
+                                        <div class="btn-group btn-action-group shadow-sm" role="group">
+                                            <a th:href="@{/Admin/RecordService/Edit/{id}(id=${item.RsId})}" class="btn btn-action-edit" title="Sửa"><i class="fas fa-edit"></i></a>
+                                            <a th:href="@{/Admin/RecordService/Details/{id}(id=${item.RsId})}" class="btn btn-action-middle" title="Chi tiết"><i class="fas fa-eye"></i></a>
+                                            <a th:href="@{/Admin/RecordService/Delete/{id}(id=${item.RsId})}" class="btn btn-action-delete" title="Xóa"><i class="fas fa-trash"></i></a>
+                                        </div>
+                                    </td>
+                                </tr>
+</th:block>
+                        </tbody>
+                    </table>
+                </div>
+</th:block>
+<th:block th:unless="${!rows.isEmpty()}">
+                <div class="empty-state">
+                    <i class="fas fa-vials empty-state-icon"></i>
+                    <h5 class="text-muted font-weight-bold">Chưa có chỉ định nào</h5>
+                    <p class="text-muted mb-4">Tạo chỉ định dịch vụ CLS cho bệnh nhân</p>
+                    <a th:href="@{/Admin/RecordService/Create}" class="btn btn-gradient px-4"><i class="fas fa-plus mr-2"></i>Tạo chỉ định</a>
+                </div>
+</th:block>
+        </div>
+    </div>
+</div>
+</th:block>
+<th:block th:fragment="scripts"></th:block></html>

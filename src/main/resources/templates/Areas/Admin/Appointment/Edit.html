@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{Areas/Admin/Shared/_Layout :: page(~{::content}, 'Cập nhật Lịch hẹn khám', ~{::scripts})}">
+<th:block th:fragment="content">
+<style>
+    .card-header-gradient {
+        background: linear-gradient(135deg, #f6d365 0%, #fda085 100%);
+        color: white;
+    }
+</style>
+
+<div class="container-fluid">
+    <div class="card shadow mb-4">
+        <div class="card-header card-header-gradient py-3 d-flex flex-row align-items-center justify-content-between">
+            <h6 class="m-0 font-weight-bold"><i class="fas fa-edit mr-2"></i>Cập nhật lịch hẹn</h6>
+        </div>
+        <div class="card-body p-4">
+            <form method="post" th:action="@{/Admin/Appointment/Edit}">
+                <div th:if="${!#strings.isEmpty(error)}" th:text="${error}" class="text-danger mb-3"></div>
+                <input type="hidden" name="AppId" id="AppId" th:value="${row['AppId']}" />
+                <input type="hidden" name="CreatedDate" id="CreatedDate" th:value="${row['CreatedDate']}" />
+                
+                <h5 class="text-primary border-bottom pb-2 mb-4"><i class="fas fa-info-circle mr-2"></i>Thông tin lịch hẹn</h5>
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group mb-3">
+                            <label for="PatientId" class="control-label font-weight-bold">Bệnh nhân <span class="text-danger">*</span></label>
+                            <select name="PatientId" id="PatientId" class="form-control"  required data-val="true" data-val-required="Vui lòng nhập bệnh nhân.">
+                                <option value="">-- Chọn Bệnh nhân --</option>
+                            <option th:each="o : ${patients}" th:value="${o.id}" th:text="${o.label}" th:selected="${o.id.toString() == row['PatientId']?.toString()}"></option>
+</select>
+                            <span class="text-danger" data-valmsg-for="PatientId" data-valmsg-replace="true"></span>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group mb-3">
+                            <label for="ScheduleIdSelect" class="control-label font-weight-bold">Ca trực (Bác sĩ - Ngày - Ca) <span class="text-danger">*</span></label>
+                            <select name="ScheduleId" class="form-control"  required id="ScheduleIdSelect" data-val="true" data-val-required="Vui lòng nhập scheduleid.">
+                                <option value="">-- Chọn Ca trực --</option>
+                            <option th:each="o : ${schedules}" th:value="${o.id}" th:text="${o.label}" th:selected="${o.id.toString() == row['ScheduleId']?.toString()}"></option>
+</select>
+                            <span class="text-danger" data-valmsg-for="ScheduleId" data-valmsg-replace="true"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group mb-3">
+                            <label for="TimeSlotSelect" class="control-label font-weight-bold">Khung giờ khám <span class="text-danger">*</span></label>
+                            <select name="TimeSlot" th:attr="data-current=${row['TimeSlot']}" class="form-control" id="TimeSlotSelect" required data-val="true" data-val-required="Vui lòng nhập timeslot.">
+                                <th:block th:if="${!#strings.isEmpty(row['TimeSlot'])}">
+                                    <option th:value="${row['TimeSlot']}" selected>[[${row.TimeSlot}]]</option>
+                                </th:block>
+                                <th:block th:unless="${!#strings.isEmpty(row['TimeSlot'])}">
+                                    <option value="">-- Chọn Ca trực trước --</option>
+                                </th:block>
+                            </select>
+                            <span class="text-danger" data-valmsg-for="TimeSlot" data-valmsg-replace="true"></span>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group mb-3">
+                            <label for="Status" class="control-label font-weight-bold">Trạng thái</label>
+                            <select name="Status" id="Status" class="form-control">
+<option th:if="${row['Status'] != null and !{'New','Confirmed','Completed','Cancelled'}.contains(row['Status'])}" th:value="${row['Status']}" th:text="${row['Status']}" selected></option>
+                                <option value="New" th:selected="${row['Status'] == 'New'}">Mới đặt (New)</option>
+                                <option value="Confirmed" th:selected="${row['Status'] == 'Confirmed'}">Đã xác nhận (Confirmed)</option>
+                                <option value="Completed" th:selected="${row['Status'] == 'Completed'}">Đã hoàn thành (Completed)</option>
+                                <option value="Cancelled" th:selected="${row['Status'] == 'Cancelled'}">Đã hủy (Cancelled)</option>
+                            </select>
+                            <span  class="text-danger"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <h5 class="text-primary border-bottom pb-2 mt-4 mb-4"><i class="fas fa-stethoscope mr-2"></i>Nội dung khám</h5>
+                <div class="row">
+                    <div class="col-md-12">
+                        <div class="form-group mb-3">
+                            <label for="Reason" class="control-label font-weight-bold">Lý do khám bệnh <span class="text-danger">*</span></label>
+                            <textarea name="Reason" id="Reason" th:text="${row['Reason']}" class="form-control" rows="3" required data-val="true" data-val-required="Vui lòng nhập lý do khám bệnh."></textarea>
+                            <span class="text-danger" data-valmsg-for="Reason" data-valmsg-replace="true"></span>
+                        </div>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-12">
+                        <div class="form-group mb-3">
+                            <label for="Notes" class="control-label font-weight-bold">Ghi chú thêm</label>
+                            <textarea name="Notes" id="Notes" th:text="${row['Notes']}" class="form-control" rows="2"></textarea>
+                            <span  class="text-danger"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <hr class="mt-4 mb-4" />
+                <div class="form-group text-center">
+                    <button type="submit" class="btn btn-primary px-5 py-2 mr-3" style="background: linear-gradient(135deg, #f6d365 0%, #fda085 100%); border: none; color: white;">
+                        <i class="fas fa-save mr-2"></i> Lưu thay đổi
+                    </button>
+                    <a th:href="@{/Admin/Appointment/Index}" class="btn btn-secondary px-5 py-2">
+                        <i class="fas fa-arrow-left mr-2"></i> Quay lại
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+</th:block>
+<th:block th:fragment="scripts">
+    <th:block th:replace="~{Areas/Admin/Shared/_ValidationScriptsPartial :: scripts}"></th:block>
+
+<th:block th:replace="~{Areas/Admin/Appointment/Create :: slotSelection}"/>
+
+</th:block>
+</html>

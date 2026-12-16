@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{catalog/fragments :: head(${c.label})}"></head>
+<body><header th:replace="~{catalog/fragments :: mast}"></header>
+<main class="catalog">
+    <a th:href="@{${c.path()}}" th:text="|← ${c.label}|"></a>
+    <h1 th:text="${(id == null ? 'Thêm · ' : 'Sửa · ') + c.label}"></h1>
+    <p th:replace="~{catalog/fragments :: messages}"></p>
+    <form class="catalog-form" method="post" enctype="multipart/form-data" th:action="@{${c.path() + '/luu'}}">
+        <input th:if="${id != null}" type="hidden" name="id" th:value="${id}">
+        <input type="hidden" name="version" th:value="${version}">
+        <div th:each="f : ${c.fields}" th:with="k=${f.kind().name()},n=${f.name()},val=${v[n] == null ? '' : v[n].toString()}">
+            <label th:for="${n}" th:text="${f.label() + (f.required() ? ' *' : '')}"></label>
+            <th:block th:switch="${k}">
+                <select th:case="'REFERENCE'" th:id="${n}" th:name="${n}" th:required="${f.required()}">
+                    <option value="">Chọn…</option><option th:each="o : ${options[n]}" th:value="${o.value()}" th:text="${o.label()}" th:selected="${o.value() == val}"></option>
+                </select>
+                <select th:case="'FLAG'" th:id="${n}" th:name="${n}"><option th:if="${id != null and val == ''}" value="">Chưa đặt</option>
+                    <option value="true" th:selected="${val == 'true'}">Có</option><option value="false" th:selected="${val == 'false'}">Không</option></select>
+                <select th:case="'GENDER'" th:id="${n}" th:name="${n}"><option value="">Chưa chọn</option>
+                    <option value="true" th:selected="${val == 'true'}">Nam</option><option value="false" th:selected="${val == 'false'}">Nữ</option></select>
+                <textarea th:case="'NOTES'" th:id="${n}" th:name="${n}" th:maxlength="${f.length()}" th:text="${val}" rows="3"></textarea>
+                <div th:case="'IMAGE'"><input th:id="${n}" type="file" name="image" accept="image/png,image/jpeg,image/gif">
+                    <small>PNG, JPEG hoặc GIF, tối đa 5 MB.</small>
+                    <label th:if="${id != null and c.name() == 'EMPLOYEE'}"><input type="checkbox" name="removeImage" value="true"> Gỡ ảnh hiện tại</label></div>
+                <input th:case="*" th:id="${n}" th:name="${n}" th:value="${id != null and n == c.key ? id : val}"
+                    th:attr="list=${c.suggestions(n).isEmpty() ? null : n + '-options'}"
+                    th:type="${k == 'DATE' ? 'date' : (k == 'EMAIL' ? 'email' : ((k == 'NUMBER' or k == 'PRICE' or k == 'DONG') ? 'number' : 'text'))}"
+                    th:min="${k == 'NUMBER' or k == 'PRICE' or k == 'DONG' ? 0 : null}" th:step="${k == 'PRICE' ? '0.01' : null}"
+                    th:maxlength="${f.length() > 0 ? f.length() : null}" th:readonly="${id != null and n == c.key}" th:required="${f.required()}">
+            </th:block>
+            <datalist th:unless="${c.suggestions(n).isEmpty()}" th:id="${n + '-options'}">
+                <option th:each="item : ${c.suggestions(n)}" th:value="${item}"></option>
+            </datalist>
+        </div>
+        <div class="actions"><button type="submit">Lưu</button><a th:href="@{${c.path()}}">Hủy</a></div>
+    </form>
+</main></body></html>

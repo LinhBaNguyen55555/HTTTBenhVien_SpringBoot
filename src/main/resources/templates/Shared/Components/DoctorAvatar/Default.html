@@ -1,0 +1,8 @@
+<th:block th:fragment="avatar(doctor)">
+    <img th:if="${doctor.avatar != null}" th:src="${doctor.avatar}" th:alt="${doctor.FullName}"
+         style="width: 200px; height: 200px; object-fit: cover; border-radius: 50%;"
+         onerror="this.hidden=true; this.nextElementSibling.hidden=false">
+    <span role="img" th:attr="aria-label=${doctor.FullName}" th:hidden="${doctor.avatar != null}"
+          style="display: inline-grid; place-items: center; width: 200px; height: 200px; border-radius: 50%; background: #0d8abc; color: white; font: bold 80px Arial, sans-serif"
+          th:text="${doctor.initials}"></span>
+</th:block>

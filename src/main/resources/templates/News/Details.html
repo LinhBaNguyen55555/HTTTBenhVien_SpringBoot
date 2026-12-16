@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{Shared/_Layout :: page(~{::content}, 'Tin tức y khoa')}">
+<th:block th:fragment="content">
+<main class="main">
+<section class="article-section section">
+        <div class="container" data-aos="fade-up" data-aos-delay="100">
+            <div class="article-layout">
+
+                <div class="article-main">
+
+                    <article class="article-detail">
+
+                        <div class="article-hero">
+<img th:if="${article.ThumbnailUrl}" onerror="this.hidden=true; this.nextElementSibling.hidden=false" th:src="${article.ThumbnailUrl}" th:alt="${article.Title}" class="article-hero-image">
+                                <div th:hidden="${article.ThumbnailUrl != null and !#strings.isEmpty(article.ThumbnailUrl)}" class="article-hero-placeholder">
+                                    <i class="bi bi-newspaper"></i>
+                                </div>
+                        </div>
+
+                        <div class="article-detail-header">
+                            <div class="article-category-pill" th:style="|background: ${color}; color: #fff;|">
+                                <i class="bi bi-tag"></i> [[${article.Category}]]
+                            </div>
+
+                            <h1 class="article-detail-title">[[${article.Title}]]</h1>
+
+                            <div class="article-detail-meta">
+<th:block th:if="${article.FullName != null}">
+
+                                    <div class="meta-author-detail">
+                                        <div class="author-avatar">
+<th:block th:if="${article.AvatarUrl != null}">
+
+                                                <img th:src="${article.avatar}" th:alt="${article.FullName}">
+</th:block>
+<th:block th:if="${article.AvatarUrl == null}">
+
+                                                <span>[[${article.initial}]]</span>
+</th:block>
+                                        </div>
+                                        <div class="author-info">
+                                            <span class="author-name">[[${article.FullName ?: 'Biên tập viên'}]]</span>
+                                            <span class="author-title">[[${article.JobTitle ?: 'Bác sĩ chuyên khoa'}]]</span>
+                                        </div>
+                                    </div>
+</th:block>
+                                <div class="meta-stats-detail">
+                                    <span class="meta-item"><i class="bi bi-calendar3"></i> [[${article.dateLong}]]</span>
+                                    <span class="meta-item"><i class="bi bi-eye"></i> [[${article.ViewCount ?: 0}]] lượt xem</span>
+                                    <span class="meta-item"><i class="bi bi-clock"></i> [[${readMinutes}]] phút đọc</span>
+                                </div>
+                            </div>
+
+                            <div class="article-share-bar">
+                                <span class="share-label"><i class="bi bi-share"></i> Chia sẻ:</span>
+                                <a th:href="|https://www.facebook.com/sharer/sharer.php?u=${shareUrl}|" target="_blank" class="share-btn share-facebook">
+                                    <i class="bi bi-facebook"></i> Facebook
+                                </a>
+                                <a th:href="|https://twitter.com/intent/tweet?url=${shareUrl}|" target="_blank" class="share-btn share-twitter">
+                                    <i class="bi bi-twitter-x"></i> Twitter
+                                </a>
+                                <a th:href="|https://zalo.me/share?url=${shareUrl}|" target="_blank" class="share-btn share-zalo">
+                                    <i class="bi bi-chat-dots"></i> Zalo
+                                </a>
+                                <button class="share-btn share-copy" onclick="navigator.clipboard.writeText(window.location.href); alert('Đã sao chép liên kết!');">
+                                    <i class="bi bi-link-45deg"></i> Sao chép
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="article-detail-body">
+                            <div class="article-summary-highlight">
+                                <i class="bi bi-quote"></i>
+                                <p>[[${article.Summary}]]</p>
+                            </div>
+                            <th:block th:utext="${safeContent}"></th:block>
+                        </div>
+
+                        <div class="article-detail-footer">
+                            <div class="article-tags">
+                                <span class="tags-label"><i class="bi bi-tags"></i> Tags:</span>
+                                <a th:href="@{/News(category=${article.Category})}" class="article-tag">[[${article.Category}]]</a>
+                                <a href="/News?search=y khoa" class="article-tag">Y khoa</a>
+                                <a href="/News?search=sức khỏe" class="article-tag">Sức khỏe</a>
+                            </div>
+
+                            <div class="article-nav-btns">
+                                <a href="/News/Index" class="btn-back-articles">
+                                    <i class="bi bi-arrow-left"></i> Quay lại danh sách tin tức
+                                </a>
+                                <a href="/Booking/Index" class="btn-book-article">
+                                    <i class="bi bi-calendar-check"></i> Đặt lịch khám
+                                </a>
+                            </div>
+                        </div>
+
+                    </article>
+
+<th:block th:if="${article.FullName != null}">
+
+                        <div class="author-card" data-aos="fade-up" data-aos-delay="200">
+                            <div class="author-card-header">
+                                <div class="author-card-avatar">
+<th:block th:if="${article.AvatarUrl != null}">
+
+                                        <img th:src="${article.avatar}" th:alt="${article.FullName}">
+</th:block>
+<th:block th:if="${article.AvatarUrl == null}">
+
+                                        <span>[[${article.initial}]]</span>
+</th:block>
+                                </div>
+                                <div class="author-card-info">
+                                    <h4>Tác giả bài viết</h4>
+                                    <h3 th:text="${article.FullName ?: 'Bác sĩ chuyên khoa'}"></h3>
+                                    <span class="author-card-title">[[${article.JobTitle ?: ''}]] · [[${article.DeptName}]]</span>
+                                </div>
+                            </div>
+                            <div class="author-card-actions">
+                                <a th:href="@{/Doctor/Details(id=${article.AuthorID})}" class="author-profile-btn">
+                                    <i class="bi bi-person"></i> Xem hồ sơ
+                                </a>
+                                <a th:href="@{/Booking(doctorId=${article.AuthorID})}" class="author-book-btn">
+                                    <i class="bi bi-calendar-check"></i> Đặt lịch khám
+                                </a>
+                            </div>
+                        </div>
+</th:block>
+
+                </div>
+
+                <aside class="article-sidebar" data-aos="fade-left" data-aos-delay="300">
+
+                    <div class="sidebar-cta-card">
+                        <div class="cta-card-icon"><i class="bi bi-calendar-check-fill"></i></div>
+                        <h3>Đặt lịch khám trực tuyến</h3>
+                        <p>Đặt lịch khám với đội ngũ bác sĩ chuyên khoa giàu kinh nghiệm của bệnh viện</p>
+                        <a href="/Booking/Index" class="sidebar-cta-btn">
+                            <i class="bi bi-calendar-plus"></i> Đặt lịch ngay
+                        </a>
+                        <div class="cta-hotline">
+                            <i class="bi bi-telephone"></i>
+                            <span>Hotline: 1900 1234</span>
+                        </div>
+                    </div>
+
+<th:block th:if="${!related.empty}">
+
+                        <div class="sidebar-related">
+                            <div class="sidebar-section-title">
+                                <i class="bi bi-newspaper"></i>
+                                <h3>Tin liên quan</h3>
+                            </div>
+<th:block th:each="item : ${related}">
+
+                                <div class="related-card">
+                                    <div class="related-image">
+<img th:if="${item.ThumbnailUrl}" onerror="this.hidden=true; this.nextElementSibling.hidden=false" th:src="${item.ThumbnailUrl}" th:alt="${item.Title}">
+                                <div th:hidden="${item.ThumbnailUrl != null and !#strings.isEmpty(item.ThumbnailUrl)}" class="related-placeholder"><i class="bi bi-newspaper"></i></div>
+                                    </div>
+                                    <div class="related-info">
+                                        <span class="related-cat">[[${item.Category}]]</span>
+                                        <h4><a th:href="@{/tin-tuc/{slug}(slug=${item.Slug})}">[[${item.Title}]]</a></h4>
+                                        <span class="related-date">[[${item.dateShort}]]</span>
+                                    </div>
+                                </div>
+</th:block>
+                            <a th:href="@{/News(category=${article.Category})}" class="view-all-btn">
+                                Xem tất cả <i class="bi bi-arrow-right"></i>
+                            </a>
+                        </div>
+</th:block>
+
+                    <div class="sidebar-dept-card">
+                        <div class="sidebar-section-title">
+                            <i class="bi bi-hospital"></i>
+                            <h3>Chuyên khoa</h3>
+                        </div>
+                        <div class="dept-quick-links">
+                            <a href="/Specialty/Details?id=5" class="dept-quick-link">
+                                <span class="dept-icon" style="background:#ffe8ea;color:#dc3545;"><i class="bi bi-heart-pulse"></i></span>
+                                <span>Khoa Tim mạch</span>
+                            </a>
+                            <a href="/Specialty/Details?id=6" class="dept-quick-link">
+                                <span class="dept-icon" style="background:#f3e8ff;color:#6f42c1;"><i class="bi bi-cpu"></i></span>
+                                <span>Khoa Thần kinh</span>
+                            </a>
+                            <a href="/Specialty/Index" class="dept-quick-link">
+                                <span class="dept-icon" style="background:#e8f0ff;color:#0d6efd;"><i class="bi bi-activity"></i></span>
+                                <span>Ngoại tổng hợp</span>
+                            </a>
+                            <a href="/Specialty/Index" class="dept-quick-link">
+                                <span class="dept-icon" style="background:#fff4e6;color:#fd7e14;"><i class="bi bi-people"></i></span>
+                                <span>Khoa Nhi</span>
+                            </a>
+                            <a href="/Specialty/Index" class="dept-quick-link">
+                                <span class="dept-icon" style="background:#e8faf5;color:#20c997;"><i class="bi bi-microscope"></i></span>
+                                <span>Xét nghiệm</span>
+                            </a>
+                        </div>
+                    </div>
+
+                </aside>
+
+            </div>
+        </div>
+    </section>
+
+</main>
+</th:block></html>

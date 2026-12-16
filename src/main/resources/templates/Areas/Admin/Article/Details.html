@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{Areas/Admin/Shared/_Layout :: page(~{::content}, 'Chi tiết Bài viết', ~{::scripts})}">
+<th:block th:fragment="content">
+<style>
+    .article-detail-card { border-radius: 1rem; box-shadow: 0 0.5rem 2rem rgba(0,0,0,0.08); border: none; overflow: hidden; }
+    .article-hero { position: relative; min-height: 280px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); display: flex; align-items: flex-end; padding: 2rem; color: white; }
+    .article-hero-img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.35; }
+    .article-hero-content { position: relative; z-index: 1; width: 100%; }
+    .article-body-content { padding: 2.5rem; }
+    .meta-item { display: inline-flex; align-items: center; gap: 0.4rem; margin-right: 1.5rem; font-size: 0.85rem; opacity: 0.9; }
+    .cat-badge-lg { padding: 0.35rem 0.8rem; border-radius: 1rem; font-size: 0.8rem; font-weight: 600; background: rgba(255,255,255,0.25); }
+    .info-sidebar { background: #f8f9fe; border-radius: 0.75rem; padding: 1.5rem; }
+    .info-sidebar .info-item { padding: 0.6rem 0; border-bottom: 1px solid #e8eaf0; display: flex; justify-content: space-between; font-size: 0.88rem; }
+    .info-sidebar .info-item:last-child { border-bottom: none; }
+    .article-content-text { line-height: 1.9; color: #2d3748; font-size: 1rem; }
+    .article-content-text p { margin-bottom: 1rem; }
+</style>
+
+
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <div class="card article-detail-card">
+                <div class="article-hero">
+<th:block th:if="${!#strings.isEmpty(row['ThumbnailUrl'])}">
+                        <img th:src="${row['ThumbnailUrl']}" class="article-hero-img" th:alt="${row['Title']}">
+</th:block>
+                    <div class="article-hero-content">
+                        <div class="mb-2">
+                            <span class="cat-badge-lg">[[${row.Category}]]</span>
+<th:block th:if="${row.Status == 'Published'}">
+                                <span class="badge badge-success ml-2 px-3 py-1"><i class="fas fa-globe mr-1"></i>Đã xuất bản</span>
+</th:block>
+<th:block th:unless="${row.Status == 'Published'}">
+                                <span class="badge badge-warning ml-2 px-3 py-1"><i class="fas fa-pencil-alt mr-1"></i>Bản nháp</span>
+</th:block>
+                        </div>
+                        <h1 class="font-weight-bold mb-2" style="text-shadow: 0 2px 10px rgba(0,0,0,0.3);">[[${row.Title}]]</h1>
+                        <div>
+                            <span class="meta-item"><i class="far fa-user"></i> [[${row.FullName ?: 'Ẩn danh'}]]</span>
+                            <span class="meta-item"><i class="far fa-calendar-alt"></i> [[${row.dateFull ?: 'N/A'}]]</span>
+                            <span class="meta-item"><i class="far fa-eye"></i> [[${row.ViewCount ?: 0}]] lượt xem</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="article-body-content">
+                    <div class="row">
+                        <div class="col-md-8">
+<th:block th:if="${!#strings.isEmpty(row.Summary)}">
+                                <div class="p-3 mb-4" style="background: linear-gradient(135deg, rgba(102, 126, 234, 0.05) 0%, rgba(118, 75, 162, 0.05) 100%); border-left: 4px solid #667eea; border-radius: 0 0.5rem 0.5rem 0;">
+                                    <strong style="color: #667eea;">Tóm tắt:</strong>
+                                    <p class="mb-0 mt-1" style="color: #4a5568;">[[${row.Summary}]]</p>
+                                </div>
+</th:block>
+
+                            <div class="article-content-text">
+                                <th:block th:utext="${safeContent}"></th:block>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="info-sidebar">
+                                <h6 class="font-weight-bold mb-3" style="color: #667eea;"><i class="fas fa-info-circle mr-1"></i> Thông tin bài viết</h6>
+                                <div class="info-item">
+                                    <span class="text-muted">Mã bài viết</span>
+                                    <strong>#[[${row.ArticleId}]]</strong>
+                                </div>
+                                <div class="info-item">
+                                    <span class="text-muted">Slug</span>
+                                    <strong class="text-truncate" style="max-width: 150px;" th:title="${row.Slug}">[[${row.Slug}]]</strong>
+                                </div>
+                                <div class="info-item">
+                                    <span class="text-muted">Danh mục</span>
+                                    <strong>[[${row.Category}]]</strong>
+                                </div>
+                                <div class="info-item">
+                                    <span class="text-muted">Tác giả</span>
+                                    <strong>[[${row.FullName ?: 'N/A'}]]</strong>
+                                </div>
+                                <div class="info-item">
+                                    <span class="text-muted">Ngày đăng</span>
+                                    <strong>[[${row.dateShort ?: 'N/A'}]]</strong>
+                                </div>
+                                <div class="info-item">
+                                    <span class="text-muted">Lượt xem</span>
+                                    <strong>[[${row.ViewCount ?: 0}]]</strong>
+                                </div>
+                                <div class="info-item">
+                                    <span class="text-muted">Trạng thái</span>
+<th:block th:if="${row.Status == 'Published'}">
+                                        <span class="badge badge-success">Đã XB</span>
+</th:block>
+<th:block th:unless="${row.Status == 'Published'}">
+                                        <span class="badge badge-warning">Nháp</span>
+</th:block>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-5 text-center">
+                        <a th:href="@{/Admin/Article/Edit/{id}(id=${row.ArticleId})}" class="btn px-4 py-2 mr-2" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border: none; color: white; font-weight: 600;">
+                            <i class="fas fa-edit mr-1"></i> Chỉnh sửa
+                        </a>
+                        <a th:href="@{/Admin/Article/Index}" class="btn btn-secondary px-4 py-2">
+                            <i class="fas fa-arrow-left mr-1"></i> Quay lại
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</th:block>
+<th:block th:fragment="scripts"></th:block></html>

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{catalog/fragments :: head(${c.label})}"></head>
+<body><header th:replace="~{catalog/fragments :: mast}"></header>
+<main class="catalog">
+    <a th:href="@{${c.path()}}" th:text="|← ${c.label}|"></a>
+    <h1 th:text="${(deleting ? 'Xác nhận xóa · ' : '') + row[c.order]}"></h1>
+    <p th:replace="~{catalog/fragments :: messages}"></p>
+    <dl><th:block th:each="f : ${c.fields}">
+        <dt th:text="${f.label()}"></dt><dd th:if="${f.kind().name() != 'IMAGE'}"><span th:replace="~{catalog/fragments :: value(${f},${row})}"></span></dd>
+        <dd th:if="${f.kind().name() == 'IMAGE'}"><img class="catalog-photo" th:if="${row[f.name()]}" th:src="@{${c.path() + '/anh'}(id=${id})}" th:alt="${f.label()}" onerror="this.hidden=true; this.nextElementSibling.hidden=false"><span hidden>Không tìm thấy tệp ảnh.</span><span th:unless="${row[f.name()]}">—</span></dd>
+    </th:block></dl>
+    <section th:each="group : ${related}"><h2 th:text="${group.title()}"></h2><ul><li th:each="line : ${group.lines()}" th:text="${line}"></li></ul>
+        <p th:if="${group.lines().isEmpty()}">Chưa có.</p></section>
+    <div class="actions" th:unless="${deleting}">
+        <a class="primary" th:href="@{${c.path() + '/sua'}(id=${id})}">Sửa</a>
+        <a th:href="@{${c.path() + '/xac-nhan-xoa'}(id=${id})}">Xóa</a>
+        <form th:if="${c.name() == 'ICD'}" method="post" th:action="@{/danh-muc/icd/doi-trang-thai}">
+            <input type="hidden" name="id" th:value="${id}"><input type="hidden" name="version" th:value="${version}">
+            <button type="submit" th:text="${row['IsActive'] == false ? 'Kích hoạt' : 'Vô hiệu hóa'}"></button>
+        </form>
+    </div>
+    <form th:if="${deleting}" method="post" class="actions" th:action="@{${c.path() + '/xoa'}}">
+        <input type="hidden" name="id" th:value="${id}"><input type="hidden" name="version" th:value="${version}">
+        <button class="danger" type="submit">Xác nhận xóa</button><a th:href="@{${c.path() + '/xem'}(id=${id})}">Hủy</a>
+    </form>
+</main></body></html>

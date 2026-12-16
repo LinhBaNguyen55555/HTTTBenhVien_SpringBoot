@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{Areas/Admin/Shared/_Layout :: page(~{::content}, 'Sửa Web Menu', ~{::scripts})}">
+<th:block th:fragment="content">
+<style>
+    .card-header-gradient {
+        background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        color: white;
+    }
+</style>
+
+
+<div class="container-fluid">
+    <div class="card shadow mb-4">
+        <div class="card-header card-header-gradient py-3 d-flex flex-row align-items-center justify-content-between">
+            <h6 class="m-0 font-weight-bold"><i class="fas fa-edit mr-2"></i>Cập nhật thông tin Menu</h6>
+        </div>
+        <div class="card-body p-4">
+            <form th:action="@{/Admin/WebMenu/Edit}" method="post">
+                <div th:if="${!#strings.isEmpty(error)}" th:text="${error}" class="text-danger mb-3"></div>
+                <input type="hidden" name="MenuId" id="MenuId" th:value="${row['MenuId']}" />
+                
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group mb-3">
+                            <label for="MenuName" class="control-label font-weight-bold">Tên Menu <span class="text-danger">*</span></label>
+                            <input name="MenuName" id="MenuName" th:value="${row['MenuName']}" class="form-control" required data-val="true" data-val-required="Vui lòng nhập tên menu.">
+                            <span class="text-danger" data-valmsg-for="MenuName" data-valmsg-replace="true"></span>
+                            
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group mb-3">
+                            <label for="MenuUrl" class="control-label font-weight-bold">Đường dẫn (URL) <span class="text-danger">*</span></label>
+                            <input name="MenuUrl" id="MenuUrl" th:value="${row['MenuUrl']}" class="form-control" required data-val="true" data-val-required="Vui lòng nhập đường dẫn (url).">
+                            <span class="text-danger" data-valmsg-for="MenuUrl" data-valmsg-replace="true"></span>
+                            
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group mb-3">
+                            <label for="ParentId" class="control-label font-weight-bold">Menu cha (Nếu có)</label>
+                            <select name="ParentId" id="ParentId" class="form-control">
+                                <option value="">-- Không có (Menu gốc) --</option>
+                            <option th:each="dept : ${parents}" th:value="${dept.MenuID}" th:text="${dept.MenuName}" th:selected="${#strings.toString(dept.MenuID) == #strings.toString(row['ParentId'])}"></option></select>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group mb-3">
+                            <label for="DisplayOrder" class="control-label font-weight-bold">Thứ tự hiển thị</label>
+                            <input name="DisplayOrder" id="DisplayOrder" th:value="${row['DisplayOrder']}" type="number" class="form-control" />
+                            
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group mb-3">
+                            <label for="IconClass" class="control-label font-weight-bold">Biểu tượng (Icon Class)</label>
+                            <input name="IconClass" id="IconClass" th:value="${row['IconClass']}" class="form-control" />
+                            <small class="form-text text-muted">Sử dụng class của FontAwesome. VD: fas fa-home</small>
+                            
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group mb-3">
+                            <label for="RoleRequired" class="control-label font-weight-bold">Quyền truy cập (Role)</label>
+                            <input name="RoleRequired" id="RoleRequired" th:value="${row['RoleRequired']}" class="form-control" />
+                            
+                        </div>
+                    </div>
+                </div>
+
+                <hr class="mt-4 mb-4" />
+                <div class="form-group text-center">
+                    <button type="submit" class="btn btn-primary px-5 py-2 mr-3" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); border: none;">
+                        <i class="fas fa-save mr-2"></i> Lưu thay đổi
+                    </button>
+                    <a th:href="@{/Admin/WebMenu/Index}" class="btn btn-secondary px-5 py-2">
+                        <i class="fas fa-arrow-left mr-2"></i> Quay lại
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+</th:block>
+<th:block th:fragment="scripts">
+    <th:block th:replace="~{Areas/Admin/Shared/_ValidationScriptsPartial :: scripts}"></th:block>
+</th:block></html>

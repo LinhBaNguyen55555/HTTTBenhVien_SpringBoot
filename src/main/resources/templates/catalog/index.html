@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{catalog/fragments :: head('Quản trị danh mục')}"></head>
+<body><header th:replace="~{catalog/fragments :: mast}"></header>
+<main class="catalog">
+    <a th:href="@{/workspace}">← Không gian của tôi</a>
+    <h1>Quản trị danh mục</h1>
+    <nav class="catalog-grid" aria-label="Danh mục">
+        <a th:each="item : ${catalogs}" th:href="@{${item.path()}}" th:text="${item.label}"></a>
+    </nav>
+</main></body></html>

@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{Areas/Admin/Shared/_Layout :: page(~{::content}, 'Sửa nhân viên', ~{::scripts})}">
+<th:block th:fragment="content">
+<style>
+    .card-header-gradient {
+        background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        color: white;
+    }
+</style>
+
+
+<div class="container-fluid">
+    <div class="card shadow mb-4">
+        <div class="card-header card-header-gradient py-3 d-flex flex-row align-items-center justify-content-between">
+            <h6 class="m-0 font-weight-bold"><i class="fas fa-user-edit mr-2"></i>Cập nhật hồ sơ nhân viên</h6>
+        </div>
+        <div class="card-body p-4">
+            <form th:action="@{/Admin/Employee/Edit}" method="post" enctype="multipart/form-data">
+                <input type="hidden" name="version" th:value="${version}">
+                <div th:if="${!#strings.isEmpty(error)}" th:text="${error}" class="text-danger mb-3"></div>
+                <input type="hidden" name="EmpID" id="EmpID" th:value="${row['EmpID']}" />
+                
+                <h5 class="text-primary border-bottom pb-2 mb-4"><i class="fas fa-info-circle mr-2"></i>Thông tin cơ bản</h5>
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="form-group mb-3">
+                            <label for="FullName" class="control-label font-weight-bold">Họ và tên <span class="text-danger">*</span></label>
+                            <input name="FullName" id="FullName" th:value="${row['FullName']}" class="form-control" required data-val="true" data-val-required="Vui lòng nhập họ và tên.">
+                            <span class="text-danger" data-valmsg-for="FullName" data-valmsg-replace="true"></span>
+                            
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="form-group mb-3">
+                            <label for="Gender" class="control-label font-weight-bold">Giới tính</label>
+                            <select name="Gender" id="Gender" class="form-control">
+                                <option value="" th:selected="${#strings.toString(row['Gender']) == ''}">-- Chọn giới tính --</option>
+                                <option value="true" th:selected="${#strings.toString(row['Gender']) == 'true'}">Nam</option>
+                                <option value="false" th:selected="${#strings.toString(row['Gender']) == 'false'}">Nữ</option>
+                            </select>
+                            
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="form-group mb-3">
+                            <label for="DeptID" class="control-label font-weight-bold">Thuộc khoa</label>
+                            <select name="DeptID" id="DeptID" class="form-control">
+                                <option value="">-- Chọn Khoa --</option>
+                            <option th:each="dept : ${options['DeptID']}" th:value="${dept.value}" th:text="${dept.label}" th:selected="${dept.value == #strings.toString(row['DeptID'])}"></option></select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="form-group mb-3">
+                            <label for="JobTitle" class="control-label font-weight-bold">Chức vụ <span class="text-danger">*</span></label>
+                            <select name="JobTitle" id="JobTitle" class="form-control" required data-val="true" data-val-required="Vui lòng nhập chức vụ.">
+                                <option value="" th:selected="${#strings.toString(row['JobTitle']) == ''}">-- Chọn chức vụ --</option>
+                                <option value="Bác sĩ" th:selected="${#strings.toString(row['JobTitle']) == 'Bác sĩ'}">Bác sĩ</option>
+                                <option value="Y tá" th:selected="${#strings.toString(row['JobTitle']) == 'Y tá'}">Y tá</option>
+                                <option value="Điều dưỡng" th:selected="${#strings.toString(row['JobTitle']) == 'Điều dưỡng'}">Điều dưỡng</option>
+                                <option value="Kỹ thuật viên" th:selected="${#strings.toString(row['JobTitle']) == 'Kỹ thuật viên'}">Kỹ thuật viên</option>
+                                <option value="Nhân viên hành chính" th:selected="${#strings.toString(row['JobTitle']) == 'Nhân viên hành chính'}">Nhân viên hành chính</option>
+                            </select>
+                            <span class="text-danger" data-valmsg-for="JobTitle" data-valmsg-replace="true"></span>
+                            
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="form-group mb-3">
+                            <label for="AcademicTitle" class="control-label font-weight-bold">Học hàm / Học vị</label>
+                            <input name="AcademicTitle" id="AcademicTitle" th:value="${row['AcademicTitle']}" class="form-control" placeholder="VD: ThS. BS, PGS. TS..." />
+                            
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="form-group mb-3">
+                            <label for="Specialty" class="control-label font-weight-bold">Chuyên khoa / Chuyên môn</label>
+                            <input name="Specialty" id="Specialty" th:value="${row['Specialty']}" class="form-control" />
+                            
+                        </div>
+                    </div>
+                </div>
+
+                <h5 class="text-primary border-bottom pb-2 mt-4 mb-4"><i class="fas fa-address-book mr-2"></i>Thông tin liên hệ & Khác</h5>
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="form-group mb-3">
+                            <label for="Phone" class="control-label font-weight-bold">Số điện thoại</label>
+                            <input name="Phone" id="Phone" th:value="${row['Phone']}" class="form-control" />
+                            
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="form-group mb-3">
+                            <label for="Email" class="control-label font-weight-bold">Email</label>
+                            <input name="Email" id="Email" th:value="${row['Email']}" type="email" class="form-control" />
+                            
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="form-group mb-3">
+                            <label class="control-label font-weight-bold">Ảnh đại diện mới (nếu muốn đổi)</label>
+                            <input type="hidden" name="AvatarUrl" id="AvatarUrl" th:value="${row['AvatarUrl']}" />
+                            <input type="hidden" name="RemoveAvatar" id="RemoveAvatar" value="false" />
+                            <input type="file" id="AvatarUpload" name="AvatarUpload" class="form-control-file mt-2" accept="image/*" />
+                            
+                            <div id="imagePreviewContainer" class="mt-3" style="position:relative; width: fit-content; " th:styleappend="${#strings.isEmpty(row['AvatarUrl']) ? 'display:none;' : ''}">
+                                <img id="imagePreview" th:src="${!#strings.isEmpty(row['AvatarUrl'])} ? @{/assets/img/imagedoctor/{name}(name=${row['AvatarUrl']})} : null" style="height:120px; border-radius:8px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); object-fit: cover;" />
+                                <button type="button" id="btnRemoveImage" class="btn btn-danger" style="position:absolute; top:-10px; right:-10px; border-radius:50%; width:28px; height:28px; padding:0; align-items:center; justify-content:center; box-shadow: 0 2px 4px rgba(0,0,0,0.2); " th:styleappend="${#strings.isEmpty(row['AvatarUrl']) ? 'display:none;' : 'display:flex;'}" title="Xóa ảnh này"><i class="fas fa-times"></i></button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <hr class="mt-4 mb-4" />
+                <div class="form-group text-center">
+                    <button type="submit" class="btn btn-primary px-5 py-2 mr-3" style="background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); border: none;">
+                        <i class="fas fa-save mr-2"></i> Lưu thay đổi
+                    </button>
+                    <a th:href="@{/Admin/Employee/Index}" class="btn btn-secondary px-5 py-2">
+                        <i class="fas fa-arrow-left mr-2"></i> Quay lại
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+</th:block>
+<th:block th:fragment="scripts">
+    <th:block th:replace="~{Areas/Admin/Shared/_ValidationScriptsPartial :: scripts}"></th:block>
+<script>
+        $(document).ready(function() {
+            var originalSrc = document.getElementById("imagePreview").getAttribute("src") || "";
+
+            $('#AvatarUpload').change(function() {
+                var file = this.files[0];
+                if (file) {
+                    var reader = new FileReader();
+                    reader.onload = function(e) {
+                        $('#imagePreview').attr('src', e.target.result);
+                        $('#imagePreviewContainer').fadeIn();
+                        $('#btnRemoveImage').css('display', 'flex'); // Hiện nút xóa khi có file mới
+                        $('#RemoveAvatar').val('false'); // Chọn file mới thì hủy trạng thái xóa hoàn toàn
+                    }
+                    reader.readAsDataURL(file);
+                }
+            });
+
+            $('#btnRemoveImage').click(function() {
+                // Xóa file đang chọn
+                $('#AvatarUpload').val('');
+                
+                // Ẩn ảnh hoàn toàn
+                $('#imagePreviewContainer').fadeOut(function() {
+                    $('#imagePreview').attr('src', '');
+                    $('#btnRemoveImage').hide();
+                });
+
+                // Bật cờ xóa trong DB để khi bấm Lưu, sẽ xóa hẳn ảnh ở DB
+                $('#RemoveAvatar').val('true');
+            });
+        });
+    </script></th:block></html>

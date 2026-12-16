@@ -1,0 +1,212 @@
+<th:block xmlns:th="http://www.thymeleaf.org" th:fragment="card(r)">
+<div class="patient-card shadow-sm" th:classappend="${'card-triage-' + r.TriageLevel}" th:id="${'record-card-' + r.RecordID}">
+    <!-- Header: Badge Triage + Timer -->
+    <div class="d-flex justify-content-between align-items-start mb-2">
+        <span class="badge font-weight-bold py-1 px-2 text-uppercase" style="font-size: 0.72rem;" th:styleappend="${r.TriageLevel == 1 ? 'background:#f8d7da;color:#721c24' : (r.TriageLevel == 2 ? 'background:#fff3cd;color:#856404' : (r.TriageLevel == 3 ? 'background:#fef9e7;color:#d4ac0d;border:1px solid #fdedc1' : (r.TriageLevel == 4 ? 'background:#d4edda;color:#155724' : 'background:#cce5ff;color:#004085')))}">
+            <th:block th:if="${r.TriageLevel == 1}"><span class="mr-1">🔴</span><span>MỨC 1 - HỒI SỨC</span></th:block>
+            <th:block th:if="${r.TriageLevel == 2}"><span class="mr-1">🟠</span><span>MỨC 2 - CẤP CỨU</span></th:block>
+            <th:block th:if="${r.TriageLevel == 3}"><span class="mr-1">🟡</span><span>MỨC 3 - KHẨN CẤP</span></th:block>
+            <th:block th:if="${r.TriageLevel == 4}"><span class="mr-1">🟢</span><span>MỨC 4 - ÍT KHẨN</span></th:block>
+            <th:block th:if="${r.TriageLevel == 5}"><span class="mr-1">🔵</span><span>MỨC 5 - THƯỜNG</span></th:block>
+        </span>
+        
+        <div class="wait-badge" th:attr="data-triage-time=${r.stamp},data-triage-level=${r.TriageLevel}">
+            <i class="far fa-clock"></i> <span class="timer-span">0 phút</span>
+        </div>
+    </div>
+
+    <!-- Patient Info -->
+    <h6 class="font-weight-bold mb-1 text-dark text-truncate" th:title="${r.FullName}">
+        [[${r.FullName}]] 
+    </h6>
+    <div class="text-muted small mb-2 d-flex justify-content-between">
+        <span>MS: <strong>[[${r.PatientCode}]]</strong></span>
+        <span>
+            [[${r.Gender ? 'Nam' : 'Nữ'}]] - [[${r.age}]]T
+        </span>
+    </div>
+
+    <!-- Symptoms/Triage Notes -->
+    <div class="text-secondary small mb-2 text-truncate-2" style="font-style: italic; min-height: 32px;" th:title="${r.Symptoms}">
+        <i class="fas fa-stethoscope text-muted mr-1"></i> [[${r.Symptoms}]]
+    </div>
+
+    <!-- Mini Vitals Grid -->
+    <div class="vitals-grid">
+        <div class="vitals-item" title="Huyết áp">
+            <span>🩺</span> 
+            <strong>[[${r.BloodPressure ?: '--'}]]</strong> <span class="text-muted text-xxs">mmHg</span>
+        </div>
+        <div class="vitals-item" title="Mạch">
+            <span>💓</span> 
+            <strong th:class="${r.PulseRate == null ? '' : (r.PulseRate > 100 or r.PulseRate < 60 ? 'text-danger font-weight-bold' : (r.PulseRate > 90 ? 'text-warning' : ''))}">[[${r.PulseRate ?: '--'}]]</strong> <span class="text-muted text-xxs">bpm</span>
+        </div>
+        <div class="vitals-item" title="Nhiệt độ">
+            <span>🌡️</span> 
+            <strong th:class="${r.Temperature == null ? '' : (r.Temperature >= 38.5 or r.Temperature < 36 ? 'text-danger font-weight-bold' : (r.Temperature >= 37.5 ? 'text-warning' : ''))}">[[${r.Temperature ?: '--'}]]</strong> <span class="text-muted text-xxs">°C</span>
+        </div>
+        <div class="vitals-item" title="Chỉ số SpO2" th:style="${r.SpO2 != null and r.SpO2 < 93 ? 'animation:pulseWarn 1s infinite alternate;' : ''}">
+            <span>🩸</span> 
+            <strong th:class="${r.SpO2 == null ? '' : (r.SpO2 < 93 ? 'text-danger font-weight-bold' : (r.SpO2 < 96 ? 'text-warning' : ''))}">[[${r.SpO2 ?: '--'}]]</strong> <span class="text-muted text-xxs">%</span>
+        </div>
+    </div>
+
+    <!-- Doctor Assigned -->
+    <div class="d-flex align-items-center mb-3">
+        <div class="avatar-circle-xs mr-2 bg-secondary text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 22px; height: 22px; font-size: 0.65rem; font-weight: bold;">
+            [[${#strings.isEmpty(r.doctorName) ? 'D' : #strings.substring(#strings.trim(r.doctorName),#strings.trim(r.doctorName).lastIndexOf(' ')+1,#strings.trim(r.doctorName).lastIndexOf(' ')+2)}]]
+        </div>
+        <span class="small text-muted text-truncate">BS: <strong>[[${r.doctorName}]]</strong></span>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="d-flex gap-2">
+        <a th:href="@{/Admin/EmergencyWorkspace/Examine(recordId=${r.RecordID})}" class="btn btn-sm btn-danger flex-grow-1 font-weight-bold" style="border-radius: 8px;">
+            <i class="fas fa-heartbeat mr-1"></i> Khám bệnh
+        </a>
+        <div class="dropdown">
+            <button class="btn btn-sm btn-outline-secondary" type="button" th:id="${'cardActions-' + r.RecordID}" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" style="border-radius: 8px;">
+                <i class="fas fa-ellipsis-v"></i>
+            </button>
+            <div class="dropdown-menu dropdown-menu-right shadow border-0" th:attr="aria-labelledby=${'cardActions-' + r.RecordID}" style="border-radius: 12px; font-size: 0.85rem;">
+                <a class="dropdown-item" href="javascript:void(0)" th:attr="data-id=${r.RecordID},data-level=${r.TriageLevel}" onclick="openQuickTriageModal(this.dataset.id,this.dataset.level)">
+                    <i class="fas fa-exchange-alt mr-2 text-warning"></i> Chuyển mức Triage
+                </a>
+                
+                <!-- Chuyển khoa -->
+                <a class="dropdown-item" href="javascript:void(0)" data-toggle="modal" th:attr="data-target=${'#transferModal-' + r.RecordID}">
+                    <i class="fas fa-hospital-symbol mr-2 text-primary"></i> Chuyển khoa nhập viện
+                </a>
+                
+                <a class="dropdown-item" href="javascript:void(0)" data-toggle="modal" th:attr="data-target=${'#transferOutModal-' + r.RecordID}">
+                    <i class="fas fa-share mr-2 text-info"></i> Chuyển viện tuyến trên
+                </a>
+
+                <div class="dropdown-divider"></div>
+                
+                <!-- Cho về / Xuất viện nhanh -->
+                <a class="dropdown-item text-danger" href="javascript:void(0)" data-toggle="modal" th:attr="data-target=${'#dischargeModal-' + r.RecordID}">
+                    <i class="fas fa-door-open mr-2"></i> Xuất viện / Cho về
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ========================================== -->
+<!-- MODAL CHUYỂN KHOA BỆNH NHÂN -->
+<!-- ========================================== -->
+<div class="modal fade" th:id="${'transferModal-' + r.RecordID}" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content glass-modal border-0 shadow">
+            <div class="modal-header bg-primary text-white border-0 py-3">
+                <h6 class="modal-title font-weight-bold"><i class="fas fa-hospital-symbol mr-2"></i> CHUYỂN KHOA NHẬP VIỆN</h6>
+                <button type="button" class="close text-white" data-dismiss="alert" aria-label="Close" onclick="$(this).closest('.modal').modal('hide')">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <form th:action="@{/Admin/EmergencyWorkspace/Transfer}" method="post">
+                
+                <input type="hidden" name="recordId" th:value="${r.RecordID}">
+                <input type="hidden" name="transferType" value="ChuyenKhoa">
+                <div class="modal-body p-4">
+                    <p class="small text-muted">Chuyển bệnh nhân <strong>[[${r.FullName}]]</strong> nhập viện tại khoa chuyên môn nội bộ.</p>
+                    
+                    <div class="form-group mb-3">
+                        <label class="font-weight-bold small text-muted">Khoa tiếp nhận lâm sàng</label>
+                        <select class="form-control" name="targetDeptId" required>
+                            <th:block th:each="dept : ${departments}">
+                                <option th:value="${dept.DeptID}">[[${dept.DeptName}]]</option>
+                            </th:block>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="font-weight-bold small text-muted">Lý do nhập viện / Chẩn đoán xác định</label>
+                        <textarea class="form-control" name="transferReason" rows="3" placeholder="VD: Viêm ruột thừa cấp, suy hô hấp tiến triển..." required></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 p-3 bg-light">
+                    <button type="button" class="btn btn-sm btn-secondary" onclick="$(this).closest('.modal').modal('hide')">Hủy</button>
+                    <button type="submit" class="btn btn-sm btn-primary">Xác nhận chuyển khoa</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ========================================== -->
+<!-- MODAL CHUYỂN VIỆN TUYẾN TRÊN -->
+<!-- ========================================== -->
+<div class="modal fade" th:id="${'transferOutModal-' + r.RecordID}" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content glass-modal border-0 shadow">
+            <div class="modal-header bg-info text-white border-0 py-3">
+                <h6 class="modal-title font-weight-bold"><i class="fas fa-share mr-2"></i> CHUYỂN VIỆN TUYẾN TRÊN</h6>
+                <button type="button" class="close text-white" data-dismiss="alert" aria-label="Close" onclick="$(this).closest('.modal').modal('hide')">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <form th:action="@{/Admin/EmergencyWorkspace/Transfer}" method="post">
+                
+                <input type="hidden" name="recordId" th:value="${r.RecordID}">
+                <input type="hidden" name="transferType" value="ChuyenVien">
+                <div class="modal-body p-4">
+                    <p class="small text-muted">Chuyển viện tuyến trên cho bệnh nhân <strong>[[${r.FullName}]]</strong>.</p>
+                    
+                    <div class="form-group mb-3">
+                        <label class="font-weight-bold small text-muted">Bệnh viện tuyến trên tiếp nhận</label>
+                        <input type="text" class="form-control" name="targetHospital" placeholder="VD: Bệnh viện Hữu nghị Đa khoa Nghệ An" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="font-weight-bold small text-muted">Lý do chuyển viện</label>
+                        <textarea class="form-control" name="transferReason" rows="3" placeholder="VD: Vượt quá khả năng chuyên môn, suy mạch vành cấp cần can thiệp..." required></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 p-3 bg-light">
+                    <button type="button" class="btn btn-sm btn-secondary" onclick="$(this).closest('.modal').modal('hide')">Hủy</button>
+                    <button type="submit" class="btn btn-sm btn-info text-white">Xác nhận chuyển viện</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ========================================== -->
+<!-- MODAL CHO VỀ / XUẤT VIỆN -->
+<!-- ========================================== -->
+<div class="modal fade" th:id="${'dischargeModal-' + r.RecordID}" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content glass-modal border-0 shadow">
+            <div class="modal-header bg-danger text-white border-0 py-3">
+                <h6 class="modal-title font-weight-bold"><i class="fas fa-door-open mr-2"></i> KẾT THÚC CẤP CỨU & CHO VỀ</h6>
+                <button type="button" class="close text-white" data-dismiss="alert" aria-label="Close" onclick="$(this).closest('.modal').modal('hide')">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <form th:action="@{/Admin/EmergencyWorkspace/Discharge}" method="post">
+                
+                <input type="hidden" name="recordId" th:value="${r.RecordID}">
+                <div class="modal-body p-4">
+                    <p class="small text-muted">Hoàn tất điều trị khẩn cấp và cho bệnh nhân <strong>[[${r.FullName}]]</strong> xuất viện.</p>
+                    
+                    <div class="form-group mb-3">
+                        <label class="font-weight-bold small text-muted">Chẩn đoán / Kết luận ra viện</label>
+                        <input type="text" class="form-control" name="conclusion" placeholder="VD: Ngộ độc thức ăn nhẹ đã ổn định, chấn thương phần mềm..." required>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="font-weight-bold small text-muted">Lời dặn bác sĩ / Hướng dẫn theo dõi</label>
+                        <textarea class="form-control" name="dischargeNotes" rows="3" placeholder="VD: Uống thuốc theo đơn, tái khám nếu đau bụng lại, nghỉ ngơi..." required></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 p-3 bg-light">
+                    <button type="button" class="btn btn-sm btn-secondary" onclick="$(this).closest('.modal').modal('hide')">Hủy</button>
+                    <button type="submit" class="btn btn-sm btn-danger">Xác nhận xuất viện</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+</th:block>

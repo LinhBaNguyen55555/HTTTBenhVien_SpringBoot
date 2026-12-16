@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{Areas/Admin/Shared/_Layout :: page(~{::content}, 'Sửa thông tin khoa', ~{::scripts})}">
+<th:block th:fragment="content">
+<style>
+    
+    .card-ajax { border: none; border-radius: 1rem; box-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.15); overflow: hidden; }
+    .card-body-ajax { padding: 2rem; }
+    .form-group { margin-bottom: 1.5rem; }
+
+    .form-control-ajax {
+        border: 2px solid #e9ecef; border-radius: 0.75rem; padding: 0.875rem 1rem;
+        font-size: 1rem; transition: all 0.3s ease;
+    }
+
+    .form-control-ajax:focus {
+        border-color: #667eea; box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+    }
+
+    .form-label-ajax { font-weight: 600; color: #4e54c8; margin-bottom: 0.5rem; display: block; }
+    .input-icon { position: relative; }
+    .input-icon i { position: absolute; left: 1rem; top: 50%; transform: translateY(-50%); color: #667eea; }
+    .input-icon input { padding-left: 2.75rem; }
+    .input-icon select { padding-left: 0; }
+
+    #DeptTypeId {
+        font-size: 1rem !important;
+        height: auto !important;
+        color: #212529 !important;
+        background-color: #fff !important;
+        padding-top: 0.875rem !important;
+        padding-bottom: 0.875rem !important;
+    }
+    #DeptTypeId option { color: #212529 !important; }
+
+    .btn-gradient {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border: none; color: white; font-weight: 600; padding: 0.75rem 1.5rem; border-radius: 0.75rem;
+        transition: all 0.3s ease;
+    }
+
+    .btn-gradient:hover { transform: translateY(-2px); box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4); color: white; }
+
+    .btn-secondary-ajax {
+        background: #e9ecef; border: none; color: #6c757d; font-weight: 600; padding: 0.75rem 1.5rem;
+        border-radius: 0.75rem; transition: all 0.3s ease;
+    }
+
+    .btn-secondary-ajax:hover { background: #dee2e6; color: #495057; }
+    .btn-group-ajax { display: flex; gap: 1rem; margin-top: 2rem; }
+    .btn-group-ajax .btn { flex: 1; }
+    @media (max-width: 575px) { .btn-group-ajax { flex-direction: column; } }
+</style>
+
+<div class="container-fluid">
+
+    <div class="card card-ajax">
+        <div class="card-body card-body-ajax">
+            <form th:action="@{/Admin/Department/Edit}" method="post">
+                <input type="hidden" name="version" th:value="${version}"><div class="alert alert-danger" th:if="${error}" th:text="${error}"></div>
+                <input type="hidden" name="DeptID" th:value="${row['DeptID']}" />
+
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label class="form-label-ajax"><i class="fas fa-hospital mr-1"></i> Tên khoa <span class="text-danger">*</span></label>
+                            <div class="input-icon">
+                                <input name="DeptName" th:value="${row['DeptName']}" class="form-control form-control-ajax" required data-val="true" data-val-required="Vui lòng nhập deptname.">
+                            <span class="text-danger" data-valmsg-for="DeptName" data-valmsg-replace="true"></span>
+                            </div>
+                            <span  class="text-danger"></span>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label class="form-label-ajax"><i class="fas fa-tag mr-1"></i> Loại khoa <span class="text-danger">*</span></label>
+                            <select name="DeptTypeID" class="form-control form-control-ajax"  required>
+                                <option value="">-- Chọn loại khoa --</option>
+<option th:each="t : ${types}" th:value="${t.value}" th:text="${t.label}" th:selected="${t.value == #strings.toString(row['DeptTypeID'])}"></option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-12">
+                        <div class="form-group">
+                            <label class="form-label-ajax"><i class="fas fa-map-marker-alt mr-1"></i> Vị trí <span class="text-danger">*</span></label>
+                            <div class="input-icon">
+                                <input name="Location" th:value="${row['Location']}" class="form-control form-control-ajax" required data-val="true" data-val-required="Vui lòng nhập location.">
+                            <span class="text-danger" data-valmsg-for="Location" data-valmsg-replace="true"></span>
+                            </div>
+                            <span  class="text-danger"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="btn-group-ajax">
+                    <a href="/Admin/Department/Index" class="btn btn-secondary-ajax"><i class="fas fa-times mr-1"></i> Hủy bỏ</a>
+                    <button type="submit" class="btn btn-gradient"><i class="fas fa-save mr-1"></i> Lưu thay đổi</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+</th:block>
+<th:block th:fragment="scripts">
+    <th:block th:replace="~{Areas/Admin/Shared/_ValidationScriptsPartial :: scripts}"></th:block>
+
+
+</th:block>
+</html>

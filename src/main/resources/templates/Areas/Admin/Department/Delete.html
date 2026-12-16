@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{Areas/Admin/Shared/_Layout :: page(~{::content}, 'Xóa khoa', ~{::scripts})}">
+<th:block th:fragment="content">
+<style>
+    
+    .card-ajax { border: none; border-radius: 1rem; box-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.15); overflow: hidden; }
+    .card-body-ajax { padding: 2rem; }
+
+    .info-danger {
+        background: linear-gradient(135deg, rgba(235, 51, 73, 0.1) 0%, rgba(245, 92, 67, 0.1) 100%);
+        border-left: 4px solid #eb3349; border-radius: 0.5rem; padding: 1rem;
+    }
+
+    .detail-item { padding: 1rem; background: #f8f9fc; border-radius: 0.75rem; margin-bottom: 1rem; }
+    .detail-label { font-size: 0.85rem; color: #6c757d; margin-bottom: 0.25rem; }
+    .detail-value { font-size: 1.1rem; font-weight: 600; color: #2d3748; }
+
+    .btn-danger-gradient {
+        background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
+        border: none; color: white; font-weight: 600; padding: 0.75rem 1.5rem; border-radius: 0.75rem;
+        transition: all 0.3s ease;
+    }
+
+    .btn-danger-gradient:hover { transform: translateY(-2px); box-shadow: 0 5px 20px rgba(235, 51, 73, 0.4); color: white; }
+
+    .btn-secondary-ajax {
+        background: #e9ecef; border: none; color: #6c757d; font-weight: 600; padding: 0.75rem 1.5rem;
+        border-radius: 0.75rem; transition: all 0.3s ease;
+    }
+
+    .btn-secondary-ajax:hover { background: #dee2e6; color: #495057; }
+    .btn-group-ajax { display: flex; gap: 1rem; margin-top: 2rem; }
+    .btn-group-ajax .btn { flex: 1; }
+    @media (max-width: 575px) { .btn-group-ajax { flex-direction: column; } }
+</style>
+
+<div class="container-fluid">
+
+    <div class="card card-ajax">
+        <div class="card-body card-body-ajax">
+            <div class="info-danger mb-4">
+                <h5 class="text-danger mb-2">
+                    <i class="fas fa-exclamation-triangle mr-2"></i>Cảnh báo: Thao tác này không thể hoàn tác!
+                </h5>
+                <p class="mb-0">
+                    Bạn đang cố xóa khoa <strong>"[[${row.DeptName}]]"</strong>. 
+                    Hành động này sẽ xóa vĩnh viễn khoa khỏi hệ thống.
+                </p>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="detail-item">
+                        <div class="detail-label">Mã khoa</div>
+                        <div class="detail-value">#[[${row.DeptID}]]</div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="detail-item">
+                        <div class="detail-label">Tên khoa</div>
+                        <div class="detail-value">[[${row.DeptName}]]</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="detail-item">
+                        <div class="detail-label">Loại khoa</div>
+                        <div class="detail-value">[[${row.DeptTypeIDLabel}]]</div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="detail-item">
+                        <div class="detail-label">Vị trí</div>
+                        <div class="detail-value">[[${row.Location}]]</div>
+                    </div>
+                </div>
+            </div>
+
+            <th:block th:if="${row.employeeCount > 0 or row.roomCount > 0}">
+                <div class="alert alert-warning">
+                    <i class="fas fa-info-circle mr-2"></i><strong>Thông tin liên quan:</strong>
+                    <ul class="mb-0 mt-2">
+                        <th:block th:if="${row.employeeCount > 0}">
+                            <li>Có [[${row.employeeCount}]] nhân viên đang thuộc khoa này</li>
+                        </th:block>
+                        <th:block th:if="${row.roomCount > 0}">
+                            <li>Có [[${row.roomCount}]] phòng đang thuộc khoa này</li>
+                        </th:block>
+                    </ul>
+                </div>
+            </th:block>
+
+            <form th:action="@{/Admin/Department/Delete}" method="post">
+                <input type="hidden" name="version" th:value="${version}"><div class="alert alert-danger" th:if="${error}" th:text="${error}"></div>
+                <input type="hidden" name="DeptID" th:value="${row['DeptID']}" />
+                <div class="btn-group-ajax">
+                    <a href="/Admin/Department/Index" class="btn btn-secondary-ajax"><i class="fas fa-arrow-left mr-1"></i> Quay lại</a>
+                    <button type="submit" class="btn btn-danger-gradient"><i class="fas fa-trash mr-1"></i> Xác nhận xóa</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+</th:block>
+<th:block th:fragment="scripts">
+
+</th:block>
+</html>

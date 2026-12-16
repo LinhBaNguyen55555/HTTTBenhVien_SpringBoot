@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{Areas/Admin/Shared/_Layout :: page(~{::content}, 'Xóa Đơn thuốc', ~{::scripts})}">
+<th:block th:fragment="content">
+
+
+
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-lg-6">
+            <div class="card shadow mb-4" style="border-radius: 1rem; border: none; overflow: hidden;">
+                <div class="card-header py-3" style="background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%); color: white;">
+                    <h6 class="m-0 font-weight-bold text-center"><i class="fas fa-exclamation-triangle mr-2"></i>Xác nhận xóa đơn thuốc</h6>
+                </div>
+                <div class="card-body p-5 text-center">
+                    <div class="mb-4" style="font-size: 4rem; color: #eb3349;">
+                        <i class="fas fa-prescription-bottle-alt"></i>
+                    </div>
+
+                    <h4 class="font-weight-bold text-gray-800 mb-2">Đơn thuốc #[[${row.PrescriptionId}]]</h4>
+                    <p class="text-muted mb-1"><strong>Bệnh nhân:</strong> [[${row.PatientName ?: 'N/A'}]]</p>
+                    <p class="text-muted mb-1"><strong>BS kê đơn:</strong> [[${row.DoctorName ?: 'N/A'}]]</p>
+                    <p class="text-muted mb-1"><strong>Ngày kê:</strong> [[${row.dateShort ?: 'N/A'}]]</p>
+                    <p class="text-muted mb-4"><strong>Số thuốc:</strong> [[${lines.size()}]] loại</p>
+
+<th:block th:if="${!lines.isEmpty()}">
+                        <div class="text-left mb-3 p-3" style="background: #fff3e6; border-radius: 0.5rem; border-left: 4px solid #e67e22;">
+                            <strong class="text-warning"><i class="fas fa-pills mr-1"></i> Thuốc trong đơn:</strong>
+                            <ul class="mt-2 mb-0" style="list-style: none; padding-left: 0;">
+<th:block th:each="d,st : ${lines}">
+                                    <li class="mb-1"><i class="fas fa-capsules text-muted mr-1"></i> [[${d.MedicineName ?: 'N/A'}]] x [[${d.Quantity}]]</li>
+</th:block>
+                            </ul>
+                        </div>
+</th:block>
+
+                    <div class="alert alert-danger" role="alert">
+                        <strong>Cảnh báo:</strong> Xóa đơn thuốc sẽ xóa toàn bộ chi tiết thuốc liên quan. Hành động này không thể hoàn tác.
+                    </div>
+
+                    <form method="post" th:action="@{/Admin/Prescription/Delete}" class="mt-4">
+                        <input type="hidden" name="PrescriptionId" th:value="${row.PrescriptionId}" />
+                        <button type="submit" class="btn btn-danger px-4 py-2 mr-2" style="border-radius: 0.5rem; background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%); border: none;">
+                            <i class="fas fa-trash-alt mr-2"></i> Xác nhận Xóa
+                        </button>
+                        <a th:href="@{/Admin/Prescription/Index}" class="btn btn-secondary px-4 py-2" style="border-radius: 0.5rem;">
+                            Hủy bỏ
+                        </a>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</th:block>
+<th:block th:fragment="scripts"></th:block></html>

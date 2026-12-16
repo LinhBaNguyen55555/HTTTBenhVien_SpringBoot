@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{Areas/Admin/Shared/_Layout :: page(~{::content}, 'Thêm Vật tư Y tế', ~{::scripts})}">
+<th:block th:fragment="content">
+<div class="container-fluid">
+    <div class="card shadow mb-4" style="border-radius: 1rem; border: none; overflow: hidden;">
+        <div class="card-header py-3" style="background: linear-gradient(135deg, #36d1dc 0%, #5b86e5 100%); color: white;">
+            <h6 class="m-0 font-weight-bold"><i class="fas fa-plus-circle mr-2"></i>Thêm vật tư y tế mới</h6>
+        </div>
+        <div class="card-body p-4">
+            <form th:action="@{/Admin/MedicalSupply/Create}" method="post">
+                <div th:if="${!#strings.isEmpty(error)}" th:text="${error}" class="text-danger mb-3"></div>
+
+                <h5 class="border-bottom pb-2 mb-4" style="color: #5b86e5;"><i class="fas fa-info-circle mr-2"></i>Thông tin vật tư</h5>
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group mb-3">
+                            <label for="SupplyName" class="font-weight-bold">Tên vật tư <span class="text-danger">*</span></label>
+                            <input id="SupplyName" name="SupplyName" th:value="${row['SupplyName']}" class="form-control" placeholder="VD: Bông gạc, Kim tiêm, Găng tay y tế..." required data-val="true" data-val-required="Vui lòng nhập tên vật tư.">
+                            <span class="text-danger" data-valmsg-for="SupplyName" data-valmsg-replace="true"></span>
+                            
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="form-group mb-3">
+                            <label for="Unit" class="font-weight-bold">Đơn vị tính</label>
+                            <select id="Unit" name="Unit" class="form-control">
+                                <option value="" th:selected="${#strings.toString(row['Unit']) == ''}">-- Chọn --</option>
+                                <option value="Cái" th:selected="${#strings.toString(row['Unit']) == 'Cái'}">Cái</option>
+                                <option value="Hộp" th:selected="${#strings.toString(row['Unit']) == 'Hộp'}">Hộp</option>
+                                <option value="Gói" th:selected="${#strings.toString(row['Unit']) == 'Gói'}">Gói</option>
+                                <option value="Cuộn" th:selected="${#strings.toString(row['Unit']) == 'Cuộn'}">Cuộn</option>
+                                <option value="Bộ" th:selected="${#strings.toString(row['Unit']) == 'Bộ'}">Bộ</option>
+                                <option value="Chai" th:selected="${#strings.toString(row['Unit']) == 'Chai'}">Chai</option>
+                                <option value="Đôi" th:selected="${#strings.toString(row['Unit']) == 'Đôi'}">Đôi</option>
+                                <option value="Chiếc" th:selected="${#strings.toString(row['Unit']) == 'Chiếc'}">Chiếc</option>
+                                <option value="Túi" th:selected="${#strings.toString(row['Unit']) == 'Túi'}">Túi</option>
+                                <option value="Thùng" th:selected="${#strings.toString(row['Unit']) == 'Thùng'}">Thùng</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="form-group mb-3">
+                            <label for="IsActive" class="font-weight-bold">Trạng thái</label>
+                            <select id="IsActive" name="IsActive" class="form-control">
+                                <option value="true" th:selected="${#strings.toString(row['IsActive']) == 'true'}">Còn sử dụng</option>
+                                <option value="false" th:selected="${#strings.toString(row['IsActive']) == 'false'}">Ngừng nhập</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-3">
+                        <div class="form-group mb-3">
+                            <label for="UnitPrice" class="font-weight-bold">Đơn giá (VNĐ)</label>
+                            <input id="UnitPrice" name="UnitPrice" th:value="${row['UnitPrice']}" type="number" step="100" min="0" class="form-control" placeholder="VD: 5000" />
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="form-group mb-3">
+                            <label for="StockQuantity" class="font-weight-bold">Số lượng tồn</label>
+                            <input id="StockQuantity" name="StockQuantity" th:value="${row['StockQuantity']}" type="number" min="0" class="form-control" placeholder="VD: 100" />
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="form-group mb-3">
+                            <label for="ExpiryDate" class="font-weight-bold">Hạn sử dụng</label>
+                            <input id="ExpiryDate" name="ExpiryDate" th:value="${row['ExpiryDate']}" type="date" class="form-control" />
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="form-group mb-3">
+                            <label for="Supplier" class="font-weight-bold">Nhà cung cấp</label>
+                            <input id="Supplier" name="Supplier" th:value="${row['Supplier']}" class="form-control" placeholder="VD: Mediplantex..." />
+                        </div>
+                    </div>
+                </div>
+
+                <hr class="mt-4 mb-4" />
+                <div class="text-center">
+                    <button type="submit" class="btn px-5 py-2 mr-3" style="background: linear-gradient(135deg, #36d1dc 0%, #5b86e5 100%); border: none; color: white; font-weight: 600;">
+                        <i class="fas fa-save mr-2"></i> Lưu vật tư
+                    </button>
+                    <a th:href="@{/Admin/MedicalSupply/Index}" class="btn btn-secondary px-5 py-2">
+                        <i class="fas fa-arrow-left mr-2"></i> Quay lại
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+</th:block>
+<th:block th:fragment="scripts">
+    <th:block th:replace="~{Areas/Admin/Shared/_ValidationScriptsPartial :: scripts}"></th:block>
+</th:block></html>

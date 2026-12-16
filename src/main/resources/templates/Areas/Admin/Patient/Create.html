@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{Areas/Admin/Shared/_Layout :: page(~{::content}, 'Thêm Hồ sơ Bệnh nhân', ~{::scripts})}">
+<th:block th:fragment="content">
+<style>
+    .card-header-gradient {
+        background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        color: white;
+    }
+</style>
+
+<div class="container-fluid">
+    <div class="card shadow mb-4">
+        <div class="card-header card-header-gradient py-3 d-flex flex-row align-items-center justify-content-between">
+            <h6 class="m-0 font-weight-bold"><i class="fas fa-user-plus mr-2"></i>Thêm mới hồ sơ bệnh nhân</h6>
+        </div>
+        <div class="card-body p-4">
+            <form method="post" th:action="@{/Admin/Patient/Create}" enctype="multipart/form-data">
+                <div th:if="${!#strings.isEmpty(error)}" th:text="${error}" class="text-danger mb-3"></div>
+                
+                <h5 class="text-primary border-bottom pb-2 mb-4"><i class="fas fa-info-circle mr-2"></i>Thông tin cơ bản</h5>
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="form-group mb-3">
+                            <label for="FullName" class="control-label font-weight-bold">Họ và tên <span class="text-danger">*</span></label>
+                            <input name="FullName" id="FullName" th:value="${p['FullName']}" class="form-control" placeholder="VD: Nguyễn Văn A" required data-val="true" data-val-required="Vui lòng nhập họ và tên.">
+                            <span class="text-danger" data-valmsg-for="FullName" data-valmsg-replace="true"></span>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="form-group mb-3">
+                            <label for="CitizenId" class="control-label font-weight-bold">Số CCCD / CMND <span class="text-danger">*</span></label>
+                            <input name="CitizenId" id="CitizenId" th:value="${p['CitizenId']}" class="form-control" placeholder="VD: 00109900..." required data-val="true" data-val-required="Vui lòng nhập số cccd / cmnd.">
+                            <span class="text-danger" data-valmsg-for="CitizenId" data-valmsg-replace="true"></span>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="form-group mb-3">
+                            <label for="BhytCode" class="control-label font-weight-bold">Mã số BHYT</label>
+                            <input name="BhytCode" id="BhytCode" th:value="${p['BhytCode']}" class="form-control" placeholder="VD: DN401..." />
+                            <span  class="text-danger"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="form-group mb-3">
+                            <label for="Dob" class="control-label font-weight-bold">Ngày sinh <span class="text-danger">*</span></label>
+                            <input name="Dob" id="Dob" th:value="${p['Dob']}" type="date" class="form-control" required data-val="true" data-val-required="Vui lòng nhập ngày sinh.">
+                            <span class="text-danger" data-valmsg-for="Dob" data-valmsg-replace="true"></span>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="form-group mb-3">
+                            <label for="Gender" class="control-label font-weight-bold">Giới tính</label>
+                            <select name="Gender" id="Gender" class="form-control">
+                                <option value="true" th:selected="${p['Gender'] != null and p['Gender'].toString() == 'true'}">Nam</option>
+                                <option value="false" th:selected="${p['Gender'] != null and p['Gender'].toString() == 'false'}">Nữ</option>
+                            </select>
+                            <span  class="text-danger"></span>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="form-group mb-3">
+                            <label for="Occupation" class="control-label font-weight-bold">Nghề nghiệp</label>
+                            <input name="Occupation" id="Occupation" th:value="${p['Occupation']}" class="form-control" placeholder="VD: Giáo viên, Sinh viên..." />
+                            <span  class="text-danger"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <h5 class="text-primary border-bottom pb-2 mt-4 mb-4"><i class="fas fa-address-book mr-2"></i>Thông tin liên hệ</h5>
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="form-group mb-3">
+                            <label for="Phone" class="control-label font-weight-bold">Số điện thoại <span class="text-danger">*</span></label>
+                            <input name="Phone" id="Phone" th:value="${p['Phone']}" class="form-control" placeholder="VD: 0987654321" required data-val="true" data-val-required="Vui lòng nhập số điện thoại.">
+                            <span class="text-danger" data-valmsg-for="Phone" data-valmsg-replace="true"></span>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="form-group mb-3">
+                            <label for="Email" class="control-label font-weight-bold">Email</label>
+                            <input name="Email" id="Email" th:value="${p['Email']}" type="email" class="form-control" placeholder="VD: email@example.com" />
+                            <span  class="text-danger"></span>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="form-group mb-3">
+                            <label for="Address" class="control-label font-weight-bold">Địa chỉ hiện tại</label>
+                            <input name="Address" id="Address" th:value="${p['Address']}" class="form-control" placeholder="VD: Số nhà, Đường, Quận, TP..." />
+                            <span  class="text-danger"></span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="row">
+                    <div class="col-md-12">
+                        <div class="form-group mb-3">
+                            <label for="WorkplaceOrSchool" class="control-label font-weight-bold">Nơi làm việc / Trường học</label>
+                            <input name="WorkplaceOrSchool" id="WorkplaceOrSchool" th:value="${p['WorkplaceOrSchool']}" class="form-control" placeholder="VD: Công ty TNHH ABC..." />
+                            <span  class="text-danger"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <h5 class="text-primary border-bottom pb-2 mt-4 mb-4"><i class="fas fa-heartbeat mr-2"></i>Thông tin y tế cơ bản</h5>
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group mb-3">
+                            <label for="PersonalMedicalHistory" class="control-label font-weight-bold">Tiền sử bệnh cá nhân (nếu có)</label>
+                            <textarea name="PersonalMedicalHistory" id="PersonalMedicalHistory" th:text="${p['PersonalMedicalHistory']}" class="form-control" rows="3" placeholder="VD: Dị ứng Penicillin, Huyết áp cao..."></textarea>
+                            <span  class="text-danger"></span>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group mb-3">
+                            <label for="FamilyMedicalHistory" class="control-label font-weight-bold">Tiền sử bệnh gia đình (nếu có)</label>
+                            <textarea name="FamilyMedicalHistory" id="FamilyMedicalHistory" th:text="${p['FamilyMedicalHistory']}" class="form-control" rows="3" placeholder="VD: Cha bị tiểu đường..."></textarea>
+                            <span  class="text-danger"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group mb-3">
+                            <label for="Notes" class="control-label font-weight-bold">Ghi chú thêm</label>
+                            <textarea name="Notes" id="Notes" th:text="${p['Notes']}" class="form-control" rows="2" placeholder="Các thông tin cần lưu ý khác"></textarea>
+                            <span  class="text-danger"></span>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group mb-3">
+                            <label class="control-label font-weight-bold">Ảnh nhận diện (Upload)</label>
+                            <input type="file" id="AvatarUpload" name="AvatarUpload" class="form-control-file mt-2" accept="image/*" />
+                            <small class="form-text text-muted">Chọn ảnh từ máy tính (nếu có)</small>
+                            
+                            <div id="imagePreviewContainer" style="display:none; margin-top:15px; position:relative; width: fit-content;">
+                                <img id="imagePreview" style="height:120px; border-radius:8px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); object-fit: cover;" />
+                                <button type="button" id="btnRemoveImage" class="btn btn-danger" style="position:absolute; top:-10px; right:-10px; border-radius:50%; width:28px; height:28px; padding:0; display:flex; align-items:center; justify-content:center; box-shadow: 0 2px 4px rgba(0,0,0,0.2);" title="Gỡ ảnh này"><i class="fas fa-times"></i></button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <hr class="mt-4 mb-4" />
+                <div class="form-group text-center">
+                    <button type="submit" class="btn btn-primary px-5 py-2 mr-3" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); border: none;">
+                        <i class="fas fa-save mr-2"></i> Lưu hồ sơ
+                    </button>
+                    <a th:href="@{/Admin/Patient/Index}" class="btn btn-secondary px-5 py-2">
+                        <i class="fas fa-arrow-left mr-2"></i> Quay lại
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+</th:block>
+<th:block th:fragment="scripts">
+    <th:block th:replace="~{Areas/Admin/Shared/_ValidationScriptsPartial :: scripts}"></th:block>
+
+<script th:inline="none">
+        $(document).ready(function() {
+            $('#AvatarUpload').change(function() {
+                var file = this.files[0];
+                if (file) {
+                    var reader = new FileReader();
+                    reader.onload = function(e) {
+                        $('#imagePreview').attr('src', e.target.result);
+                        $('#imagePreviewContainer').fadeIn();
+                    }
+                    reader.readAsDataURL(file);
+                }
+            });
+
+            $('#btnRemoveImage').click(function() {
+                $('#AvatarUpload').val('');
+                $('#imagePreviewContainer').fadeOut(function() {
+                    $('#imagePreview').attr('src', '');
+                });
+            });
+        });
+    </script>
+
+</th:block>
+</html>

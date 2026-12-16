@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{Areas/Admin/Shared/_Layout :: page(~{::content}, 'Thêm mới mã bệnh', ~{::scripts})}">
+<th:block th:fragment="content">
+<style>
+    .form-card { background: white; border-radius: 1rem; box-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.15); border: none; overflow: hidden; }
+    .form-card-header { background: linear-gradient(135deg, #4e73df, #224abe); color: white; padding: 1.5rem; }
+    .form-card-title { font-weight: 700; margin: 0; font-size: 1.25rem; }
+    .form-card-body { padding: 2rem; }
+    
+    .form-control { border-radius: 0.5rem; padding: 0.75rem 1rem; border: 1px solid #d1d3e2; }
+    .form-control:focus { border-color: #4e73df; box-shadow: 0 0 0 0.2rem rgba(78, 115, 223, 0.25); }
+    .form-group label { font-weight: 600; color: #4a5568; margin-bottom: 0.5rem; }
+    
+    .btn-action { border-radius: 50rem; padding: 0.5rem 1.5rem; font-weight: 600; letter-spacing: 0.05em; transition: all 0.2s; }
+    .btn-action:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+    @media (max-width: 575px) { .d-flex.justify-content-between:has(> .btn-action) { flex-direction: column; gap: 8px; } }
+</style>
+
+<div class="container-fluid mb-5">
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb bg-transparent p-0 m-0">
+            <li class="breadcrumb-item"><a th:href="@{/Admin/IcdDictionary/Index}">Từ điển mã bệnh</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Thêm mới</li>
+        </ol>
+    </nav>
+
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="form-card">
+                <div class="form-card-header">
+                    <h5 class="form-card-title"><i class="fas fa-plus-circle mr-2"></i>Thêm mã bệnh mới vào từ điển</h5>
+                </div>
+                <div class="form-card-body">
+                    <form method="post" th:action="@{/Admin/IcdDictionary/Create}">
+                        <div th:if="${!#strings.isEmpty(error)}" th:text="${error}" class="text-danger mb-4"></div>
+                        
+                        <div class="row">
+                            <div class="col-md-4">
+                                <div class="form-group">
+                                    <label for="IcdCode">Mã ICD <span class="text-danger">*</span></label>
+                                    <input name="IcdCode" id="IcdCode" th:value="${row['ICD_Code']}" class="form-control" placeholder="VD: J18.9" required data-val="true" data-val-required="Vui lòng nhập mã icd.">
+                            <span class="text-danger" data-valmsg-for="IcdCode" data-valmsg-replace="true"></span>
+                                    <span  class="text-danger small"></span>
+                                    <small class="form-text text-muted mt-2">
+                                        <i class="fas fa-info-circle mr-1"></i>Mã chuẩn theo ICD-10. Đây là trường duy nhất và không thể thay đổi sau khi tạo.
+                                    </small>
+                                </div>
+                            </div>
+                            <div class="col-md-8">
+                                <div class="form-group">
+                                    <label for="DiseaseName">Tên bệnh <span class="text-danger">*</span></label>
+                                    <input name="DiseaseName" id="DiseaseName" th:value="${row['DiseaseName']}" class="form-control" placeholder="VD: Viêm phổi, không xác định" required data-val="true" data-val-required="Vui lòng nhập tên bệnh.">
+                            <span class="text-danger" data-valmsg-for="DiseaseName" data-valmsg-replace="true"></span>
+                                    <span  class="text-danger small"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-group mt-3">
+                            <label for="Chapter">Chương / Nhóm bệnh</label>
+                            <input name="Chapter" id="Chapter" th:value="${row['Chapter']}" class="form-control" placeholder="VD: Bệnh hệ hô hấp" />
+                            <span  class="text-danger small"></span>
+                        </div>
+
+                        <div class="form-group mt-4">
+                            <div class="custom-control custom-switch">
+                                <input name="IsActive" class="custom-control-input" type="checkbox" id="isActiveSwitch" value="true" th:checked="${row['IsActive']}">
+                                <input type="hidden" name="IsActive" value="false" />
+                                <label class="custom-control-label font-weight-bold text-gray-700" for="isActiveSwitch">
+                                    Trạng thái hoạt động
+                                </label>
+                                <small class="d-block text-muted mt-1">Bật để cho phép sử dụng mã bệnh này trong các chức năng khám chữa bệnh.</small>
+                            </div>
+                        </div>
+
+                        <hr class="mt-5 mb-4">
+
+                        <div class="d-flex justify-content-between">
+                            <a th:href="@{/Admin/IcdDictionary/Index}" class="btn btn-light btn-action text-gray-700 border">
+                                <i class="fas fa-arrow-left mr-2"></i> Quay lại
+                            </a>
+                            <button type="submit" class="btn btn-primary btn-action">
+                                <i class="fas fa-save mr-2"></i> Lưu dữ liệu
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</th:block>
+<th:block th:fragment="scripts">
+    <th:block th:replace="~{Areas/Admin/Shared/_ValidationScriptsPartial :: scripts}"></th:block>
+</th:block>
+</html>

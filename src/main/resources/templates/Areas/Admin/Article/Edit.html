@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{Areas/Admin/Shared/_Layout :: page(~{::content}, 'Chỉnh sửa Bài viết', ~{::scripts})}">
+<th:block th:fragment="content">
+<style>
+    .card-header-gradient { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; }
+    .img-preview { width: 100%; height: 200px; border-radius: 0.75rem; object-fit: cover; border: 3px dashed #d1d3e0; display: flex; align-items: center; justify-content: center; color: #d1d3e0; font-size: 2.5rem; cursor: pointer; transition: all 0.3s; overflow: hidden; }
+    .img-preview:hover { border-color: #667eea; color: #667eea; }
+    .img-preview img { width: 100%; height: 100%; object-fit: cover; }
+</style>
+
+
+<div class="container-fluid">
+    <div class="card shadow mb-4" style="border-radius: 1rem; border: none; overflow: hidden;">
+        <div class="card-header card-header-gradient py-3">
+            <h6 class="m-0 font-weight-bold"><i class="fas fa-edit mr-2"></i>Chỉnh sửa: [[${row.Title}]]</h6>
+        </div>
+        <div class="card-body p-4">
+            <form th:action="@{/Admin/Article/Edit}" method="post" enctype="multipart/form-data">
+                <div th:if="${!#strings.isEmpty(error)}" th:text="${error}" class="text-danger mb-3"></div>
+                <input type="hidden" name="ArticleId" id="ArticleId" th:value="${row['ArticleId']}" />
+                <input type="hidden" name="ThumbnailUrl" id="ThumbnailUrl" th:value="${row['ThumbnailUrl']}" />
+                <input type="hidden" name="PublishDate" id="PublishDate" th:value="${row['PublishDate']}" />
+                <input type="hidden" name="ViewCount" id="ViewCount" th:value="${row['ViewCount']}" />
+
+                <h5 class="border-bottom pb-2 mb-4" style="color: #667eea;"><i class="fas fa-heading mr-2"></i>Thông tin bài viết</h5>
+                <div class="row">
+                    <div class="col-md-8">
+                        <div class="form-group mb-3">
+                            <label for="Title" class="font-weight-bold">Tiêu đề <span class="text-danger">*</span></label>
+                            <input name="Title" id="Title" th:value="${row['Title']}" class="form-control form-control-lg" required data-val="true" data-val-required="Vui lòng nhập tiêu đề.">
+                            <span class="text-danger" data-valmsg-for="Title" data-valmsg-replace="true"></span>
+                            
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group mb-3">
+                                    <label for="Slug" class="font-weight-bold">Slug URL</label>
+                                    <input name="Slug" id="Slug" th:value="${row['Slug']}" class="form-control" />
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="form-group mb-3">
+                                    <label for="Category" class="font-weight-bold">Danh mục <span class="text-danger">*</span></label>
+                                    <select name="Category" id="Category" class="form-control" required>
+                                        <option value="" th:selected="${#strings.toString(row['Category']) == ''}">-- Chọn --</option>
+                                        <option value="Tin tức" th:selected="${#strings.toString(row['Category']) == 'Tin tức'}">Tin tức</option>
+                                        <option value="Sức khỏe" th:selected="${#strings.toString(row['Category']) == 'Sức khỏe'}">Sức khỏe</option>
+                                        <option value="Hoạt động" th:selected="${#strings.toString(row['Category']) == 'Hoạt động'}">Hoạt động</option>
+                                        <option value="Tuyển dụng" th:selected="${#strings.toString(row['Category']) == 'Tuyển dụng'}">Tuyển dụng</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="form-group mb-3">
+                                    <label for="Status" class="font-weight-bold">Trạng thái</label>
+                                    <select name="Status" id="Status" class="form-control">
+                                        <option value="Draft" th:selected="${#strings.toString(row['Status']) == 'Draft'}">Bản nháp</option>
+                                        <option value="Published" th:selected="${#strings.toString(row['Status']) == 'Published'}">Xuất bản</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-group mb-3">
+                            <label for="AuthorId" class="font-weight-bold">Tác giả</label>
+                            <select name="AuthorId" id="AuthorId" class="form-control">
+                                <option value="">-- Chọn tác giả --</option>
+                            <option th:each="dept : ${authors}" th:value="${dept.EmpID}" th:text="${dept.FullName}" th:selected="${#strings.toString(dept.EmpID) == #strings.toString(row['AuthorId'])}"></option></select>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="form-group mb-3">
+                            <label class="font-weight-bold">Ảnh đại diện</label>
+                            <label for="ThumbnailFile" class="img-preview" id="imgPreviewLabel">
+<th:block th:if="${!#strings.isEmpty(row['ThumbnailUrl'])}">
+                                    <img th:src="${row['ThumbnailUrl']}" />
+</th:block>
+<th:block th:unless="${!#strings.isEmpty(row['ThumbnailUrl'])}">
+                                    <i class="fas fa-cloud-upload-alt"></i>
+</th:block>
+                            </label>
+                            <input type="file" name="ThumbnailFile" id="ThumbnailFile" accept="image/*" class="d-none" onchange="previewImage(this)" />
+                            <small class="text-muted d-block text-center mt-1">Click để đổi ảnh</small>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group mb-3">
+                    <label for="Summary" class="font-weight-bold">Tóm tắt</label>
+                    <textarea id="Summary" name="Summary" th:text="${row['Summary']}" class="form-control" rows="2"></textarea>
+                </div>
+
+                <div class="form-group mb-3">
+                    <label for="Content" class="font-weight-bold">Nội dung <span class="text-danger">*</span></label>
+                    <textarea id="Content" name="Content" th:text="${row['Content']}" class="form-control" rows="12" required data-val="true" data-val-required="Vui lòng nhập nội dung."></textarea>
+                            <span class="text-danger" data-valmsg-for="Content" data-valmsg-replace="true"></span>
+                    
+                </div>
+
+                <hr class="mt-4 mb-4" />
+                <div class="text-center">
+                    <button type="submit" class="btn px-5 py-2 mr-3" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border: none; color: white; font-weight: 600;">
+                        <i class="fas fa-save mr-2"></i> Lưu thay đổi
+                    </button>
+                    <a th:href="@{/Admin/Article/Index}" class="btn btn-secondary px-5 py-2">
+                        <i class="fas fa-arrow-left mr-2"></i> Quay lại
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+</th:block>
+<th:block th:fragment="scripts">
+    <th:block th:replace="~{Areas/Admin/Shared/_ValidationScriptsPartial :: scripts}"></th:block>
+<script>
+        function previewImage(input) {
+            if (input.files && input.files[0]) {
+                var reader = new FileReader();
+                reader.onload = function (e) {
+                    document.getElementById('imgPreviewLabel').innerHTML = '<img src="' + e.target.result + '" />';
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+    </script></th:block></html>

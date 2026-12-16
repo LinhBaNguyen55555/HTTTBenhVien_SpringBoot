@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+    <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title + ' · Hệ thống bệnh viện'}"></title>
+    <link rel="stylesheet" th:href="@{/css/access.css}">
+</head>
+<body>
+<header class="masthead" th:fragment="mast"><span class="cross" aria-hidden="true">✚</span> Hệ thống thông tin bệnh viện</header>
+<p th:fragment="messages"><span role="status" th:if="${notice}" th:text="${notice}"></span><span role="alert" class="alert" th:if="${error}" th:text="${error}"></span></p>
+<span th:fragment="value(f,row)" th:switch="${f.kind().name()}">
+    <span th:case="'REFERENCE'" th:text="${row[f.name() + 'Label'] ?: '—'}"></span>
+    <span th:case="'FLAG'" th:text="${row[f.name()] == null ? '—' : (row[f.name()] ? 'Có' : 'Không')}"></span>
+    <span th:case="'GENDER'" th:text="${row[f.name()] == null ? '—' : (row[f.name()] ? 'Nam' : 'Nữ')}"></span>
+    <span th:case="*" th:text="${row[f.name()] ?: '—'}"></span>
+</span>
+</body></html>
