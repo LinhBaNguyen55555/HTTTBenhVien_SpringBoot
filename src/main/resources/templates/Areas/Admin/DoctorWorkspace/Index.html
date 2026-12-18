@@ -96,7 +96,7 @@
 
 <div class="container-fluid doctor-dashboard">
     <div class="d-sm-flex align-items-center justify-content-between mb-4 mt-2">
-        <h1 class="h3 mb-0 text-gray-800 font-weight-bold"><i class="fas fa-stethoscope text-primary mr-2"></i> Bàn khám của tôi</h1>
+        <h1 class="h3 mb-0 text-gray-800 font-weight-bold"><i class="fas fa-stethoscope text-primary mr-2"></i> [[${workspaceReadOnly ? 'Phòng khám trong ngày' : 'Bàn khám của tôi'}]]</h1>
         <div class="text-muted bg-white px-3 py-2 rounded shadow-sm border-left-primary">
             Ngày làm việc: <strong>[[${#temporals.format(#temporals.createToday(),'dd/MM/yyyy')}]]</strong>
         </div>
@@ -232,7 +232,7 @@
                                     <th class="text-center">Giới tính</th>
                                     <th>Lý do khám / ghi chú</th>
                                     <th class="text-center">Trạng thái</th>
-                                    <th class="text-center">Thao tác</th>
+                                    <th th:unless="${workspaceReadOnly}" class="text-center">Thao tác</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -284,7 +284,7 @@
                                                     <span class="badge badge-waiting px-3 py-2 rounded-pill shadow-sm"><i class="fas fa-spinner fa-spin mr-1"></i>Đang chờ khám</span>
                                                 </th:block>
                                             </td>
-                                            <td class="text-center">
+                                            <td th:unless="${workspaceReadOnly}" class="text-center">
                                                 <div class="d-flex justify-content-center align-items-center">
                                                     <a th:href="@{/Admin/DoctorWorkspace/Examine(appId=${item.AppId},recordId=${item.RecordId})}" 
                                                        class="btn btn-sm btn-examine shadow-sm" th:classappend="${item.IsExamined ? 'btn-outline-secondary' : 'btn-primary'}">
@@ -308,7 +308,7 @@
                                 </th:block>
                                 <th:block th:unless="${!#lists.isEmpty(queue)}">
                                     <tr>
-                                        <td colspan="8" class="text-center py-5">
+                                        <td th:colspan="${workspaceReadOnly ? 7 : 8}" class="text-center py-5">
                                             <div class="text-muted mb-0"><i class="fas fa-mug-hot fa-3x mb-3 text-gray-300"></i><br>Hôm nay không có bệnh nhân nào trong hàng đợi.</div>
                                         </td>
                                     </tr>
@@ -344,7 +344,7 @@
                                                             <span class="text-xs text-muted">
                                                                 <i class="fas fa-phone-alt mr-1"></i>[[${item.Phone}]] | Mã BA: [[${item.RecordId}]]
                                                             </span>
-                                                            <a th:href="@{/Admin/DoctorWorkspace/Examine(appId=${item.AppId},recordId=${item.RecordId})}" 
+                                                            <a th:unless="${workspaceReadOnly}" th:href="@{/Admin/DoctorWorkspace/Examine(appId=${item.AppId},recordId=${item.RecordId})}"
                                                                class="btn btn-xs btn-success px-3 py-1.5 rounded font-weight-bold shadow-sm">
                                                                 Đọc kết quả & Kê đơn <i class="fas fa-file-medical ml-1"></i>
                                                             </a>
@@ -410,7 +410,7 @@
 </div>
 </th:block>
 <th:block th:fragment="scripts">
-<script th:inline="none">
+<script th:unless="${workspaceReadOnly}" th:inline="none">
         function confirmCancelLate(form) {
             return confirm("Bệnh nhân này đã quá giờ hẹn khám. Bác sĩ có chắc chắn muốn HỦY lịch hẹn này và loại bỏ bệnh nhân khỏi danh sách hàng đợi?");
         }

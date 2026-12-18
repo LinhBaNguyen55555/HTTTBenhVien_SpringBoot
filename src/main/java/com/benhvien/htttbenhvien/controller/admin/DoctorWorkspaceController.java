@@ -27,7 +27,7 @@ public class DoctorWorkspaceController {
     }
     @GetMapping({"","/Index"})
     String index(@AuthenticationPrincipal HospitalPrincipal user,Model model) {
-        model.addAllAttributes(visits.queue(user.employeeId()));
+        model.addAllAttributes(user.role() == Workspace.ADMIN ? visits.overview() : visits.queue(user.employeeId()));
         return VIEWS+"Index";
     }
     @GetMapping("/Examine")

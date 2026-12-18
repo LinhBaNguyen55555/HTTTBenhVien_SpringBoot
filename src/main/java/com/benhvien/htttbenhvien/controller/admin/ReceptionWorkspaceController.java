@@ -1,6 +1,9 @@
 package com.benhvien.htttbenhvien.controller.admin;
 
 import com.benhvien.htttbenhvien.service.ReceptionService;
+import com.benhvien.htttbenhvien.security.HospitalPrincipal;
+import com.benhvien.htttbenhvien.security.Workspace;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import java.time.*;
 import java.util.*;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -18,8 +21,9 @@ public class ReceptionWorkspaceController {
     public ReceptionWorkspaceController(ReceptionService service) { this.service=service; }
 
     @GetMapping({"","/Index"})
-    String index(Model model) {
-        model.addAllAttributes(service.dashboard(LocalDateTime.now()));
+    String index(@AuthenticationPrincipal HospitalPrincipal user, Model model) {
+        var now = LocalDateTime.now();
+        model.addAllAttributes(user.role() == Workspace.ADMIN ? service.overview(now) : service.dashboard(now));
         return "Areas/Admin/ReceptionWorkspace/Index";
     }
 

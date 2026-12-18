@@ -1,0 +1,59 @@
+/* Patient area only. Keep the public site navigation and printed records intact. */
+@media screen {
+  .his-profile {
+    --profile-primary:#007d78;
+    --profile-bg:#f5f8fa;
+    --bs-primary-rgb:0,121,116;
+    --bs-link-color:#006e69;
+    --bs-primary:#007d78;
+    color:#314f60;
+    background:var(--profile-bg);
+    font:500 15px/1.55 'Manrope Variable',sans-serif;
+    overflow-wrap:anywhere;
+  }
+  .his-profile :is(h1,h2,h3,h4,h5,h6) { font-family:inherit; font-weight:800; letter-spacing:-.035em; }
+  .his-profile :is(.profile-header-section,.profile-header,.record-header) { background:linear-gradient(112deg,#075355,#007f7b) !important; color:white; }
+  .his-profile .profile-header-section { padding:36px 0; }
+  .his-profile .profile-header-section::after { display:none; }
+  .his-profile .profile-avatar-img { width:104px; height:104px; box-shadow:none !important; }
+  .his-profile .profile-user-info .user-name { font-size:clamp(23px,2vw,30px); }
+  .his-profile .profile-page-wrapper .mt-n5 { margin-top:24px !important; }
+  .his-profile :is(.stat-premium-card,.card) { border:1px solid #dce7ea !important; border-radius:16px !important; box-shadow:0 4px 14px #1b465709 !important; }
+  .his-profile .list-group { gap:4px; padding:10px; }
+  .his-profile .list-group .list-group-item { padding:13px 14px; font-weight:650; border:0; border-radius:10px; font-size:14px; color:#405767; transition:background .18s; }
+  .his-profile .list-group .list-group-item:is(.active,:hover,:focus-visible) { color:#006960; background:#def4ef !important; border:0; }
+  .his-profile .list-group .list-group-item.active i { color:#007871; }
+  .his-profile .stat-premium-card { gap:16px; }
+  .his-profile .stat-premium-card .stat-icon { background:#def5f0; color:#007d78; border-radius:14px; }
+  .his-profile .stat-premium-card .stat-value { color:#153647; }
+  .his-profile :is(.btn,.form-control,.form-select) { border-radius:10px !important; font-weight:600; font-size:14px; }
+  .his-profile .btn-primary { --bs-btn-bg:#007d78; --bs-btn-border-color:#007d78; --bs-btn-hover-bg:#006760; --bs-btn-hover-border-color:#006760; }
+  .his-profile .btn-outline-primary { color:#006760; border-color:#96cbc6; }
+  .his-profile .btn-outline-primary:hover { background:#def4ef; }
+  .his-profile .btn-glass { border:1px solid #8bbeb7; background:white; color:#006760; }
+  .his-profile .table { border-collapse:collapse; font-size:14px; }
+  .his-profile .table > :is(thead,tbody) > tr > :is(td,th) { border:1px solid #d7e3e8; vertical-align:middle; text-align:center !important; padding:13px 15px !important; }
+  .his-profile .table thead th { white-space:nowrap; background:#f2f7f8; color:#385967; font-size:13px; font-weight:750; text-transform:none; }
+  body:has(.his-profile) #header .topbar { background:#075c5b; }
+  body:has(.his-profile) #header .logo i { color:#007d78; }
+  .his-profile .info-label { color:#516b79; font-weight:700; letter-spacing:0; text-transform:none; font-size:13px; }
+  .his-profile .table-responsive { overflow-x:auto !important; }
+  .his-profile .card-header.bg-danger { background:#36596d !important; }
+  .his-profile div:has(> #memberSelector) { max-width:100%; min-width:0; }
+  .his-profile #memberSelector { border:1px solid #d2e0e5 !important; min-width:0 !important; padding:10px 40px 10px 14px !important; text-overflow:ellipsis; }
+  .his-profile .profile-nav { margin-bottom:20px; }
+  @media (max-width:767px) {
+    body:has(.his-profile) #header .topbar > .container { justify-content:space-between !important; }
+    body:has(.his-profile) #header .topbar .contact-info i:not(.bi-phone) { display:none !important; }
+    body:has(.his-profile) #header .topbar .contact-info .bi-phone { margin:0 !important; white-space:nowrap; }
+    body:has(.his-profile) #header .auth-links .dropdown-toggle { display:block; max-width:39vw; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    body:has(.his-profile) #header .logo h1 { font-size:clamp(19px,6.6vw,26px); }
+    .his-profile div:has(> #memberSelector) { width:100%; }
+    .his-profile .profile-nav { margin-bottom:16px; }
+    .his-profile .profile-header-section .col-md-auto { z-index:2; }
+    .his-profile .profile-header-section { text-align:center; padding:24px 0; }
+    .his-profile .profile-user-info .user-meta { justify-content:center; }
+    .his-profile .stat-premium-card { padding:14px 18px !important; }
+    .his-profile .table { min-width:590px; }
+  }
+}

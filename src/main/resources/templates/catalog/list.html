@@ -37,4 +37,5 @@
         <span th:text="|Trang ${result.number()} / ${result.pages()}|"></span>
         <a th:if="${result.number() < result.pages()}" th:href="@{${c.path()}(q=${q},filter=${filter},page=${result.number()+1})}">Trang sau</a>
     </nav>
-</main></body></html>
+</main>
+<script defer src="/assets/his/records.js"></script></body></html>

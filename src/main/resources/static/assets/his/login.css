@@ -1,0 +1,54 @@
+* { box-sizing:border-box }
+body { margin:0; font:500 15px/1.55 'Manrope Variable','Segoe UI',sans-serif; color:#142f43; background:#fff }
+a { text-decoration:none; color:#007973 }
+button,input { font:inherit }
+a:focus-visible, button:focus-visible { outline:3px solid #4dc9bc; outline-offset:3px }
+.portal { min-height:100svh; display:grid; grid-template-columns:1fr 1fr; padding:20px }
+.campus { position:relative; isolation:isolate; overflow:hidden; background:linear-gradient(150deg,#e9faf7,#caeef3 63%,#c0e8ea); border-radius:28px; padding:clamp(32px,min(4vw,6vh),80px); min-height:620px }
+.campus-art { position:absolute; bottom:0; left:0; width:100%; max-height:72%; object-fit:cover; object-position:50% 20%; z-index:-1 }
+.intro { margin-top:clamp(26px,6vh,130px); }
+.intro p { font-size:clamp(11px,1vw,16px); text-transform:uppercase; letter-spacing:.13em; color:#21716f; font-weight:800; margin:0 0 14px }
+.intro h1 { font-size:clamp(44px,min(4.5vw,7.4vh),90px); line-height:1.12; font-weight:800; letter-spacing:-.045em; margin:0 }
+.intro h1 span { color:#00837c }
+.sign-in { position:relative; display:grid; place-items:center; padding:80px 7% 48px }
+.back,.help,.remember,.portals a,.btn-login,.entry { display:flex; align-items:center; gap:10px }
+.back { position:absolute; right:5%; top:28px; font-weight:650; color:#526a7a; font-size:14px }
+.back:hover,.help a:hover { color:#086861; text-decoration:underline }
+.auth-card { width:min(100%,420px) }
+h2 { font-size:clamp(30px,3vw,40px); letter-spacing:-.04em; margin:0; line-height:1.22; font-weight:800 }
+.hint { color:#617489; margin:10px 0 28px }
+.portals { display:flex; padding:5px; background:#eff4f6; border-radius:14px; margin-bottom:26px }
+.portals a { justify-content:center; flex:1; font-weight:700; padding:11px 0; color:#546778; border-radius:10px; font-size:14px }
+.portals [aria-current],.portals a:hover { color:#007870 }
+.portals [aria-current] { background:white; box-shadow:0 2px 5px #123c5018 }
+form label { display:block; font-weight:700; margin:18px 0 8px; font-size:14px }
+.entry { padding:0 15px; height:52px; border:1px solid #cedbe1; border-radius:11px; color:#69808d; transition:.2s }
+.entry:focus-within { border-color:#098c83; box-shadow:0 0 0 4px #169f9114; color:#007870 }
+.entry input { color:#143849; border:0; outline:0; min-width:0; flex:1; height:94%; background:transparent }
+.entry input:autofill { box-shadow:0 0 0 100px white inset; -webkit-text-fill-color:#143849 }
+#patientSuggestion { display:none; margin-top:7px; color:#516b79; font-size:13px }
+.entry:has(#PhoneNumber:autofill) + #patientSuggestion { display:block }
+.entry input::placeholder { color:#758695; font-size:14px }
+.remember { font-weight:600; cursor:pointer }
+.remember input { margin:0; accent-color:#007c76; width:17px; height:17px }
+button { cursor:pointer; border:0 }
+.toggle-password { color:inherit; background:transparent; padding:10px; margin-right:-10px; border-radius:6px }
+.btn-login { justify-content:center; width:100%; background:#007e77; color:white; height:52px; margin-top:28px; font-weight:750; border-radius:11px; box-shadow:0 5px 12px #08797222; transition:background .2s }
+.btn-login:hover { background:#006760 }
+.btn-login svg { transition:transform .2s }
+.btn-login:hover svg { transform:translateX(4px) }
+.help { justify-content:center; font-size:14px; color:#607686; margin:25px 0 0 }
+.help a { font-weight:750 }
+[role=alert],[role=status] { background:#ffedee; color:#932d43; padding:12px; border-radius:8px; font-size:14px }
+[role=status] { color:#06695c; background:#e4f6ee }
+@media (max-width:850px) {
+  .portal { display:block; padding:0 }
+  .campus { min-height:0; padding:24px 6%; border-radius:0; background:white }
+  .intro,.campus-art { display:none }
+  .sign-in { padding:7vh 6% 30px }
+  .back { top:-56px; font-size:13px; gap:5px }
+  .his-brand { font-size:18px; gap:7px }
+  .his-brand img { width:32px;height:32px }
+  .portals a { gap:5px }
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}

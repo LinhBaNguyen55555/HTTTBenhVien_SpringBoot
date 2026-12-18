@@ -20,6 +20,8 @@ import org.springframework.security.web.util.matcher.OrRequestMatcher;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.authorization.AuthorityAuthorizationManager;
+import org.springframework.security.authorization.AuthorizationManagers;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.web.SecurityFilterChain;
 
@@ -59,6 +61,16 @@ public class SecurityConfig {
                 .build();
     }
 
+    // Only these landing pages are safe to open in observation mode.
+    // Some other GET handlers (e.g. Examine) can create medical records.
+    private static OrRequestMatcher deskOverview(String controller) {
+        String path = "/Admin/" + controller;
+        return new OrRequestMatcher(
+                PathPatternRequestMatcher.pathPattern(HttpMethod.GET, path),
+                PathPatternRequestMatcher.pathPattern(HttpMethod.GET, path + "/"),
+                PathPatternRequestMatcher.pathPattern(HttpMethod.GET, path + "/Index"));
+    }
+
     private static String localTarget(String value) {
         if (value == null || !value.startsWith("/") || value.startsWith("//") || value.contains("\\")) return null;
         try {
@@ -85,17 +97,24 @@ public class SecurityConfig {
                     auth.requestMatchers("/Admin/DoctorSchedule/Personal").hasRole("DOCTOR");
                     auth.requestMatchers(org.springframework.http.HttpMethod.GET,"/Admin/DoctorSchedule","/Admin/DoctorSchedule/","/Admin/DoctorSchedule/Index").hasAnyRole("ADMIN","RECEPTION");
                     auth.requestMatchers("/Admin/DoctorSchedule/**").hasRole("ADMIN");
-                    auth.requestMatchers(org.springframework.http.HttpMethod.GET,"/Admin/CashierWorkspace/PaymentCallbackVnpay","/Admin/CashierWorkspace/PaymentNotificationVnpay").permitAll();
-                    auth.requestMatchers("/Admin/CashierWorkspace/PrintInvoice","/Admin/CashierWorkspace/PrintInvoice/*").hasAnyRole("ADMIN","DOCTOR","ACCOUNTING","CASHIER");
-                    auth.requestMatchers("/Admin/CashierWorkspace","/Admin/CashierWorkspace/**").hasAnyRole("ADMIN","CASHIER","ACCOUNTING");
-                    auth.requestMatchers("/Admin/EmergencyWorkspace","/Admin/EmergencyWorkspace/**","/Admin/Patient/SearchByPhone").hasAnyRole("ADMIN","EMERGENCY");
-                    auth.requestMatchers("/Admin/DoctorWorkspace","/Admin/DoctorWorkspace/**").hasAnyRole("ADMIN","DOCTOR");
-                    auth.requestMatchers("/Admin/PharmacyWorkspace/PrintPrescription","/Admin/PharmacyWorkspace/PrintPrescription/*").hasAnyRole("ADMIN","DOCTOR","PHARMACY","EMERGENCY");
-                    auth.requestMatchers("/Admin/PharmacyWorkspace","/Admin/PharmacyWorkspace/**").hasAnyRole("ADMIN","PHARMACY");
+                    auth.requestMatchers(org.springframework.http.HttpMethod.GET,"/Admin/CashierWorkspace/PaymentCallbackVnpay","/Admin/CashierWorkspace/PaymentNotificationVnpay")
+                            .access(AuthorizationManagers.not(AuthorityAuthorizationManager.hasRole("ADMIN")));
+                    auth.requestMatchers("/Admin/CashierWorkspace/PrintInvoice","/Admin/CashierWorkspace/PrintInvoice/*").hasAnyRole("DOCTOR","ACCOUNTING","CASHIER");
+                    auth.requestMatchers(deskOverview("CashierWorkspace")).hasAnyRole("ADMIN","CASHIER","ACCOUNTING");
+                    auth.requestMatchers("/Admin/CashierWorkspace","/Admin/CashierWorkspace/**").hasAnyRole("CASHIER","ACCOUNTING");
+                    auth.requestMatchers(deskOverview("EmergencyWorkspace")).hasAnyRole("ADMIN","EMERGENCY");
+                    auth.requestMatchers("/Admin/EmergencyWorkspace","/Admin/EmergencyWorkspace/**","/Admin/Patient/SearchByPhone").hasRole("EMERGENCY");
+                    auth.requestMatchers(deskOverview("DoctorWorkspace")).hasAnyRole("ADMIN","DOCTOR");
+                    auth.requestMatchers("/Admin/DoctorWorkspace","/Admin/DoctorWorkspace/**").hasRole("DOCTOR");
+                    auth.requestMatchers("/Admin/PharmacyWorkspace/PrintPrescription","/Admin/PharmacyWorkspace/PrintPrescription/*").hasAnyRole("DOCTOR","PHARMACY","EMERGENCY");
+                    auth.requestMatchers(deskOverview("PharmacyWorkspace")).hasAnyRole("ADMIN","PHARMACY");
+                    auth.requestMatchers("/Admin/PharmacyWorkspace","/Admin/PharmacyWorkspace/**").hasRole("PHARMACY");
                     auth.requestMatchers("/Admin/Prescription","/Admin/Prescription/**").hasAnyRole("ADMIN","DOCTOR","PHARMACY");
                     auth.requestMatchers("/Admin/RecordService","/Admin/RecordService/**").hasAnyRole("ADMIN","DOCTOR","LAB");
-                    auth.requestMatchers("/Admin/LabWorkspace","/Admin/LabWorkspace/**").hasAnyRole("ADMIN","LAB");
-                    auth.requestMatchers("/Admin/ReceptionWorkspace","/Admin/ReceptionWorkspace/**").hasAnyRole("ADMIN","RECEPTION");
+                    auth.requestMatchers(deskOverview("LabWorkspace")).hasAnyRole("ADMIN","LAB");
+                    auth.requestMatchers("/Admin/LabWorkspace","/Admin/LabWorkspace/**").hasRole("LAB");
+                    auth.requestMatchers(deskOverview("ReceptionWorkspace")).hasAnyRole("ADMIN","RECEPTION");
+                    auth.requestMatchers("/Admin/ReceptionWorkspace","/Admin/ReceptionWorkspace/**").hasRole("RECEPTION");
                     auth.requestMatchers("/Admin/Patient","/Admin/Patient/**").hasAnyRole("ADMIN","DOCTOR","NURSE","RECEPTION","CASHIER","ACCOUNTING");
                     auth.requestMatchers("/Admin/IcdDictionary","/Admin/IcdDictionary/**").hasRole("ADMIN");
                     auth.requestMatchers("/Admin/MedicalRecord","/Admin/MedicalRecord/**").hasAnyRole("ADMIN","DOCTOR");

@@ -1,7 +1,10 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{Shared/_Layout :: page(~{::content}, 'Chi tiết hồ sơ bệnh án')}">
 <th:block th:fragment="content">
-<main class="main">
+<link rel="stylesheet" href="/assets/his/brand.css">
+<link rel="stylesheet" href="/assets/his/profile.css">
+<script defer src="/assets/his/records.js"></script>
+<main class="main his-profile">
     <div class="record-details-wrapper" style="padding-top: 110px; background-color: #f8f9fa; min-height: 100vh;">
         <!-- Header area -->
         <div class="record-header py-5 text-white" style="background: linear-gradient(135deg, #0d6efd 0%, #00d2ff 100%);">
@@ -194,7 +197,7 @@
                                                 <table class="table table-hover align-middle mb-0">
                                                     <thead class="table-success text-dark">
                                                         <tr>
-                                                            <th class="px-3" style="width: 50px;">#</th>
+                                                            <th class="px-3 text-center" style="width: 50px;">#</th>
                                                             <th>Tên thuốc / Hoạt chất</th>
                                                             <th class="text-center" style="width: 100px;">Số lượng</th>
                                                             <th>Cách dùng & Liều lượng</th>

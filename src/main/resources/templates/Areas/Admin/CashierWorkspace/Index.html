@@ -60,7 +60,7 @@
 <div class="container-fluid cashier-bg py-4">
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h3 class="text-gray-800 font-weight-bold">
-            <i class="fas fa-cash-register mr-2"></i>Bàn Thanh Toán & Quản Lý Doanh Thu
+            <i class="fas fa-cash-register mr-2"></i>Thanh toán &amp; quản lý doanh thu
         </h3>
     </div>
 
@@ -175,7 +175,7 @@
                                     <th>SĐT</th>
                                     <th>Chi tiết dịch vụ/thuốc</th>
                                     <th class="text-right">Tổng tiền</th>
-                                    <th class="text-center">Thao tác</th>
+                                    <th th:unless="${workspaceReadOnly}" class="text-center">Thao tác</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -193,7 +193,7 @@
                                                 </ul>
                                             </td>
                                             <td class="text-right font-weight-bold text-danger">[[${#numbers.formatDecimal(item.TotalAmount,1,'POINT',0,'COMMA')}]] đ</td>
-                                            <td class="text-center align-middle">
+                                            <td th:unless="${workspaceReadOnly}" class="text-center align-middle">
                                                 <div class="d-flex justify-content-center align-items-center">
                                                     <button type="button" class="btn btn-sm btn-teal shadow-sm px-3 py-2 font-weight-bold mr-2" 
                                                             th:attr="data-id=${item.InvoiceID},data-name=${item.FullName},data-total=${item.TotalAmount},data-bhyt=${item.BhytAmount},data-discount=${item.DiscountAmount}" onclick="openPaymentModal(this.dataset.id,this.dataset.name,this.dataset.total,this.dataset.bhyt,this.dataset.discount)" 
@@ -226,7 +226,7 @@
                                     <th class="text-right">Tổng tiền</th>
                                     <th class="text-right">BHYT/Giảm</th>
                                     <th class="text-right">Khách đã trả</th>
-                                    <th class="text-center">Thao tác</th>
+                                    <th th:unless="${workspaceReadOnly}" class="text-center">Thao tác</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -242,7 +242,7 @@
                                             <td class="text-right">[[${#numbers.formatDecimal(item.TotalAmount,1,'POINT',0,'COMMA')}]] đ</td>
                                             <td class="text-right">[[${#numbers.formatDecimal(item.reduction,1,'POINT',0,'COMMA')}]] đ</td>
                                             <td class="text-right font-weight-bold text-success">[[${#numbers.formatDecimal(item.PatientAmount,1,'POINT',0,'COMMA')}]] đ</td>
-                                            <td class="text-center align-middle">
+                                            <td th:unless="${workspaceReadOnly}" class="text-center align-middle">
                                                 <a th:href="@{/Admin/CashierWorkspace/PrintInvoice(id=${item.InvoiceID})}" target="_blank" class="btn btn-sm btn-outline-info shadow-sm" title="In biên lai">
                                                     <i class="fas fa-print"></i> In HĐ
                                                 </a>
@@ -266,7 +266,7 @@
                                     <th>SĐT</th>
                                     <th>Chi tiết dịch vụ/thuốc</th>
                                     <th class="text-right">Tổng nợ tích lũy</th>
-                                    <th class="text-center">Thao tác</th>
+                                    <th th:unless="${workspaceReadOnly}" class="text-center">Thao tác</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -284,7 +284,7 @@
                                                 </ul>
                                             </td>
                                             <td class="text-right font-weight-bold text-danger">[[${#numbers.formatDecimal(item.TotalAmount,1,'POINT',0,'COMMA')}]] đ</td>
-                                            <td class="text-center align-middle">
+                                            <td th:unless="${workspaceReadOnly}" class="text-center align-middle">
                                                 <div class="d-flex justify-content-center align-items-center">
                                                     <button type="button" class="btn btn-sm btn-danger shadow-sm px-3 py-2 font-weight-bold mr-2" 
                                                             th:attr="data-id=${item.InvoiceID},data-name=${item.FullName},data-total=${item.TotalAmount},data-bhyt=${item.BhytAmount},data-discount=${item.DiscountAmount}" onclick="openPaymentModal(this.dataset.id,this.dataset.name,this.dataset.total,this.dataset.bhyt,this.dataset.discount)" 
@@ -310,7 +310,7 @@
 </div>
 
 <!-- Modal Thanh Toán (Live Calculator) -->
-<div class="modal fade" id="modalPayment" tabindex="-1" role="dialog" aria-hidden="true">
+<div th:unless="${workspaceReadOnly}" class="modal fade" id="modalPayment" tabindex="-1" role="dialog" aria-hidden="true">
     <div class="modal-dialog" role="document">
         <form th:action="@{/Admin/CashierWorkspace/ProcessPayment}" method="post">
             <div class="modal-content" style="border-radius: 1rem; border: none;">
@@ -389,7 +389,10 @@
 <script src="/admin/vendor/datatables/jquery.dataTables.min.js"></script>
 <script src="/admin/vendor/datatables/dataTables.bootstrap4.min.js"></script>
 <script src="/admin/js/workspace-tables.js"></script>
-<script th:inline="none">
+    <script th:inline="none">
+        $(function() { setupWorkspaceTables('.dataTable','desc'); });
+    </script>
+<script th:unless="${workspaceReadOnly}" th:inline="none">
         $('#modalPayment form').on('submit', function(event) {
             if ($('#btnSubmitPayment').prop('disabled')) {
                 event.preventDefault();
@@ -447,8 +450,6 @@
         }
         
         $(document).ready(function() {
-            setupWorkspaceTables('.dataTable','desc');
-            
             // Live calculation event
             $('.calc-input').on('input change', function() {
                 calculateFinalAmount();

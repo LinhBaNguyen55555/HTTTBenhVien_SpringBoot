@@ -17,7 +17,6 @@
     }
     .stat-widget .label { color: #718096; font-size: 0.875rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
     .stat-widget .value { color: #1a202c; font-size: 1.75rem; font-weight: 800; margin-top: 0.25rem; }
-    .stat-widget .trend { font-size: 0.75rem; margin-top: 0.75rem; display: flex; align-items: center; gap: 0.25rem; }
     
     .bg-soft-primary { background: #ebf4ff; color: #3182ce; }
     .bg-soft-success { background: #f0fff4; color: #38a169; }
@@ -54,29 +53,14 @@
 
 
 <div class="container-fluid dashboard-container">
-    <!-- Header Section -->
-    <div class="row align-items-end mb-5">
-        <div class="col">
-            <div class="header-greeting">
-                <h2 class="mb-1">Xin chào, [[${staffName}]] 👋</h2>
-                <div class="header-date">
-                    <span class="badge mr-2" style="background: linear-gradient(135deg, #4e73df, #36b9cc); color: white; padding: 4px 12px; border-radius: 20px; font-size: 0.8rem;">[[${roleName}]]</span>
-                    <i class="far fa-calendar-alt mr-1"></i> [[${todayLabel}]]
-                </div>
-            </div>
-        </div>
-        <div class="col-auto">
-            <div class="d-flex gap-2">
-                <div class="bg-white border rounded-pill px-3 py-2 d-flex align-items-center shadow-sm">
-                    <span class="dot bg-success mr-2" style="width:8px; height:8px; border-radius:50%"></span>
-                    <span class="small font-weight-bold text-gray-700">[[${stats.todayAppointments}]] Lịch hẹn mới</span>
-                </div>
-            </div>
-        </div>
-    </div>
+    <section class="his-welcome">
+        <div class="his-kicker">Tổng quan bệnh viện</div>
+        <h1>Xin chào, [[${staffName}]]</h1>
+        <div><svg class="his-icon" aria-hidden="true"><use href="/assets/his/icons.svg#calendar-check"></use></svg> [[${todayLabel}]] &nbsp; · &nbsp; <strong>[[${stats.todayAppointments}]] lịch hẹn hôm nay</strong></div>
+    </section>
 
     <!-- Stats Grid -->
-    <div class="row mb-5">
+    <div class="row">
         <!-- Revenue Widget -->
         <div class="col-xl-3 col-md-6 mb-4">
             <div class="stat-widget">
@@ -85,9 +69,6 @@
                 </div>
                 <div class="label">Doanh thu tháng</div>
                 <div class="value">[[${stats.monthlyRevenue}]]<small class="text-muted ml-1">đ</small></div>
-                <div class="trend text-success">
-                    <i class="fas fa-arrow-up"></i> <span>+12.5%</span> <span class="text-muted font-weight-normal">so với tháng trước</span>
-                </div>
             </div>
         </div>
 
@@ -99,9 +80,6 @@
                 </div>
                 <div class="label">Tổng bệnh nhân</div>
                 <div class="value">[[${stats.totalPatients}]]</div>
-                <div class="trend text-success">
-                    <i class="fas fa-arrow-up"></i> <span>+5.2%</span> <span class="text-muted font-weight-normal">tăng trưởng</span>
-                </div>
             </div>
         </div>
 
@@ -113,9 +91,6 @@
                 </div>
                 <div class="label">Nhân sự hệ thống</div>
                 <div class="value">[[${stats.totalEmployees}]]</div>
-                <div class="trend text-info">
-                    <i class="fas fa-check-circle"></i> <span class="text-muted font-weight-normal">Đang hoạt động tốt</span>
-                </div>
             </div>
         </div>
 
@@ -127,9 +102,6 @@
                 </div>
                 <div class="label">Cảnh báo tồn kho</div>
                 <div class="value">[[${stats.lowStockMedicine}]]</div>
-                <div class="trend text-warning">
-                    <i class="fas fa-history"></i> <span class="text-muted font-weight-normal">Cần nhập thêm thuốc</span>
-                </div>
             </div>
         </div>
     </div>
@@ -329,6 +301,7 @@
 <script src="/admin/vendor/chart.js/Chart.min.js"></script>
     <script th:inline="javascript">
         var ctx = document.getElementById('appointmentChart').getContext('2d');
+        Chart.defaults.global.defaultFontFamily = getComputedStyle(document.body).fontFamily;
         var myChart = new Chart(ctx, {
             type: 'line',
             data: {
@@ -336,14 +309,14 @@
                 datasets: [{
                     label: 'Số ca khám',
                     data: /*[[${chartData}]]*/ [],
-                    backgroundColor: 'rgba(78, 115, 223, 0.05)',
-                    borderColor: 'rgba(78, 115, 223, 1)',
+                    backgroundColor: 'rgba(0, 128, 124, 0.05)',
+                    borderColor: 'rgba(0, 128, 124, 1)',
                     pointRadius: 3,
-                    pointBackgroundColor: 'rgba(78, 115, 223, 1)',
-                    pointBorderColor: 'rgba(78, 115, 223, 1)',
+                    pointBackgroundColor: 'rgba(0, 128, 124, 1)',
+                    pointBorderColor: 'rgba(0, 128, 124, 1)',
                     pointHoverRadius: 5,
-                    pointHoverBackgroundColor: 'rgba(78, 115, 223, 1)',
-                    pointHoverBorderColor: 'rgba(78, 115, 223, 1)',
+                    pointHoverBackgroundColor: 'rgba(0, 128, 124, 1)',
+                    pointHoverBorderColor: 'rgba(0, 128, 124, 1)',
                     pointHitRadius: 10,
                     pointBorderWidth: 2,
                     lineTension: 0.4,
@@ -370,10 +343,10 @@
                 datasets: [{
                     data: /*[[${pieData}]]*/ [],
                     backgroundColor: [
-                        'rgba(28, 200, 138, 0.85)',
-                        'rgba(246, 194, 62, 0.85)',
-                        'rgba(231, 74, 59, 0.85)',
-                        'rgba(54, 185, 204, 0.85)',
+                        'rgba(64, 185, 156, 0.85)',
+                        'rgba(228, 174, 74, 0.85)',
+                        'rgba(47, 90, 125, 0.85)',
+                        'rgba(112, 181, 208, 0.85)',
                         'rgba(133, 135, 150, 0.85)'
                     ],
                     borderColor: '#fff',
@@ -395,11 +368,11 @@
                 datasets: [{
                     data: /*[[${doughnutData}]]*/ [],
                     backgroundColor: [
-                        'rgba(78, 115, 223, 0.85)',
-                        'rgba(28, 200, 138, 0.85)',
-                        'rgba(246, 194, 62, 0.85)',
-                        'rgba(231, 74, 59, 0.85)',
-                        'rgba(54, 185, 204, 0.85)'
+                        'rgba(0, 128, 124, 0.85)',
+                        'rgba(64, 185, 156, 0.85)',
+                        'rgba(228, 174, 74, 0.85)',
+                        'rgba(47, 90, 125, 0.85)',
+                        'rgba(112, 181, 208, 0.85)'
                     ],
                     borderColor: '#fff',
                     borderWidth: 2
@@ -422,12 +395,12 @@
                     label: 'Chỉ số hiện tại',
                     data: /*[[${radarData}]]*/ [],
                     fill: true,
-                    backgroundColor: 'rgba(231, 74, 59, 0.2)',
-                    borderColor: 'rgb(231, 74, 59)',
-                    pointBackgroundColor: 'rgb(231, 74, 59)',
+                    backgroundColor: 'rgba(47, 90, 125, 0.2)',
+                    borderColor: 'rgb(47, 90, 125)',
+                    pointBackgroundColor: 'rgb(47, 90, 125)',
                     pointBorderColor: '#fff',
                     pointHoverBackgroundColor: '#fff',
-                    pointHoverBorderColor: 'rgb(231, 74, 59)'
+                    pointHoverBorderColor: 'rgb(47, 90, 125)'
                 }]
             },
             options: {

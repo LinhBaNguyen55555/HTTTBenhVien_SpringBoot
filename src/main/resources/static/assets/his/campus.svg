@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 580" fill="none">
+ <defs>
+  <linearGradient id="mist" x2="0" y2="1"><stop stop-color="#fff" stop-opacity="0"/><stop offset=".74" stop-color="#fff"/></linearGradient>
+  <linearGradient id="pane" x2=".3" y2="1"><stop stop-color="#12677c"/><stop offset="1" stop-color="#64c5ce"/></linearGradient>
+  <linearGradient id="grass" x2=".6" y2="1"><stop stop-color="#98dbcc"/><stop offset="1" stop-color="#38aea6"/></linearGradient>
+  <pattern id="windows" width="37" height="46" patternUnits="userSpaceOnUse"><path fill="#fff" d="M0 0h37v46H0z"/><path fill="url(#pane)" d="M3 0h31v31H3z"/><path stroke="#cef5f9" d="M18.5 0v31M3 8h31"/><path fill="#0b6478" opacity=".23" d="M0 0h37v5H0z"/></pattern>
+  <pattern id="glass" width="25" height="44" patternUnits="userSpaceOnUse"><path fill="url(#pane)" d="M0 0h25v44H0z"/><path stroke="#c3f4f2" stroke-width="2" d="M0 0h25v44H0z"/></pattern>
+  <g id="tree"><path d="M-3-133C-26-127-42-50-30-33S15-13 29-37 18-139-3-133" fill="currentColor"/><path d="M0 0v-93m0 39 18-20M0-69l-13-18" stroke="#155a67" stroke-width="4" stroke-linecap="round"/><path fill="#0a5962" opacity=".12" d="M0-130v111c45 0 34-92 0-111"/></g>
+  <g id="bush"><path d="M0 0A29 29 0 0 1 46-24 43 43 0 0 1 126-28 22 22 0 0 1 165 0Z" fill="currentColor"/></g>
+  <g id="cross"><path d="M-6-19H6V-6H19V6H6V19H-6V6H-19V-6H-6Z" fill="#00a39b"/></g>
+  <g id="bird" stroke="#338e9a" stroke-width="2.7" stroke-linecap="round"><path d="M0 0q10 0 15 8Q16-1 28-6"/></g>
+ </defs>
+ <path fill="url(#mist)" d="M0 0h800v550H0z"/>
+ <circle cx="572" cy="191" r="145" fill="#fff" fill-opacity=".68"/>
+ <g stroke="white" opacity=".64"><circle cx="572" cy="191" r="170"/><circle cx="572" cy="191" r="195"/></g>
+ <path fill="white" opacity=".75" d="M-24 195h240q-10-22-45-22-35-70-98-5-30-13-54 8zM594 127h208v-33q-18-4-40 5-47-48-89 9-35-13-79 19"/>
+ <use href="#bird" x="234" y="110"/><use href="#bird" transform="translate(270 86) scale(.65)"/><use href="#bird" transform="translate(181 130) scale(.5)"/>
+ <path d="M0 302Q83 257 229 303T540 273 800 241V480H0Z" fill="#b6e3e1"/>
+ <path d="M0 348h28V241h37v34h23v43h22v-84h69v77h34v-56h58v56h315v-80h40v43h24v-85h56v120h19v-37h43v48h32v151H0Z" fill="#96d3d6" opacity=".54"/>
+ <path fill="url(#grass)" d="M0 432q320-31 800-4v152H0z"/>
+ <path d="M0 520q325-52 800-41v101H0Z" fill="#d9f4eb"/>
+ <path d="M349 471h83l155 109H35Z" fill="#b1d5d4"/>
+ <path d="M0 488h800v16H0z" fill="#dff7f1"/>
+ <g color="#4caf9f"><use href="#tree" x="116" y="448"/><use href="#tree" x="710" y="458"/><use href="#tree" transform="translate(759 455) scale(1.35)"/></g>
+ <path d="M137 290l172-28v200H137Z" fill="#b6e3e6"/>
+ <g transform="matrix(1 -.13 0 1 132 309)"><path d="M0 0h186v144H0Z" fill="url(#windows)"/><path fill="#edfdfd" d="M-8-19h205V0H-8Z"/></g>
+ <path fill="#b4dcdc" d="M295 165l55-12v285l-55 25z"/>
+ <g transform="matrix(1 .145 0 1 450 237)">
+  <path fill="url(#windows)" d="M0 0h228v196H0Z"/>
+  <path fill="#fafefe" d="M-5-13h242V0H-5z"/>
+  <path fill="#318595" opacity=".17" d="M0 0h228v196H0Z"/>
+ </g>
+ <g transform="matrix(1 -.135 0 1 278 204)">
+  <path fill="url(#windows)" d="M0 0h220v280H0Z"/>
+  <path fill="white" d="M-9-36h238V0H-9Z"/>
+  <path fill="#14707f" opacity=".14" d="M0 0h220v7H0Z"/>
+ </g>
+ <path d="M498 138l68 28v281h-68z" fill="#9cd3d8"/>
+ <path d="M507 137l69 29v32l-69-25z" fill="#d2eff0"/>
+ <path d="M510 178l43 16v230h-43z" fill="url(#glass)"/>
+ <path d="M56 453h661v22H56z" fill="#8bc7c6"/>
+ <path d="M335 147l92-16v344h-92z" fill="#8ac3cb"/>
+ <path d="M320 142l95-17v352h-95z" fill="#f4ffff"/>
+ <path d="M332 213l71-10v264h-71z" fill="url(#glass)"/>
+ <path d="M332 215l71-9-71 147z" fill="#fff" opacity=".14"/>
+ <use href="#cross" transform="translate(367 169) scale(1.15)"/>
+ <path fill="#faffff" d="M224 382h310v93H224z"/>
+ <path fill="#acd8dc" d="M534 382l41 19v68l-41 6z"/>
+ <path fill="url(#glass)" d="M249 406h261v69H249z"/>
+ <path fill="#217888" d="M337 411h81v64h-81z"/>
+ <path stroke="#c3ecec" stroke-width="3" d="M377 412v63m-30 0v-50h61v50"/>
+ <path fill="#12495c" opacity=".37" d="M222 411h312v14H222z"/>
+ <path fill="#fff" d="M238 413h13v65h-13zm261 0h13v65h-13z"/>
+ <path fill="#097985" d="M204 384h348v28H204z"/><path fill="#16576a" d="M552 384l29 16v12h-29z"/>
+ <text x="378" y="403" font-family="Arial,sans-serif" font-size="13" letter-spacing="3" font-weight="bold" text-anchor="middle" fill="white">VINHUNI HOSPITAL</text>
+ <path fill="white" d="M305 475h143v5H305zm-10 8h164v4H295z"/>
+ <use href="#tree" transform="translate(174 474) scale(.95)" color="#48bca4"/><use href="#tree" transform="translate(629 476) scale(1.03)" color="#42b29e"/>
+ <use href="#tree" transform="translate(80 490) scale(1.72)" color="#218e88"/>
+ <use href="#tree" transform="translate(722 490) scale(1.57)" color="#228d87"/>
+ <use href="#bush" transform="translate(-20 494) scale(1.35)" color="#087574"/>
+ <use href="#bush" transform="translate(135 500) scale(.92)" color="#1f9c8e"/>
+ <use href="#bush" transform="translate(588 492) scale(1.48)" color="#087b79"/>
+ <path fill="#6fc7af" d="M0 505q165-11 270 5L47 580H0zm458 5q178-4 342 1v69H619z"/>
+ <path d="M0 530q87-1 156 50H0zm800-18q-135 2-166 68h166z" fill="#349d92"/>
+ <g transform="translate(503 485)">
+  <ellipse cx="63" cy="9" rx="79" ry="6" fill="#155e6c" opacity=".2"/>
+  <path d="M-7 0v-20l14-6 12-22h28v-17h79q5 0 5 5V0Z" fill="white"/>
+  <path d="M23-43h17v19H12zM54-55h28v16H54z" fill="#2c7185"/>
+  <path d="M-7-13h138v7H-7zM26-54h12v6H26z" fill="#12aba1"/>
+  <use href="#cross" transform="translate(106 -38) scale(.64)"/>
+  <g fill="#21485c" stroke="#21485c" stroke-width="6"><circle cx="18" r="9"/><circle cx="108" r="9"/></g>
+  <g fill="#b4dde2"><circle cx="18" r="5"/><circle cx="108" r="5"/></g>
+ </g>
+</svg>

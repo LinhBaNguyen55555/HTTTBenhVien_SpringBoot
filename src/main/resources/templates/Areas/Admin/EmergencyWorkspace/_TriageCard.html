@@ -1,76 +1,35 @@
 <th:block xmlns:th="http://www.thymeleaf.org" th:fragment="card(r)">
-<div class="patient-card shadow-sm" th:classappend="${'card-triage-' + r.TriageLevel}" th:id="${'record-card-' + r.RecordID}">
-    <!-- Header: Badge Triage + Timer -->
-    <div class="d-flex justify-content-between align-items-start mb-2">
-        <span class="badge font-weight-bold py-1 px-2 text-uppercase" style="font-size: 0.72rem;" th:styleappend="${r.TriageLevel == 1 ? 'background:#f8d7da;color:#721c24' : (r.TriageLevel == 2 ? 'background:#fff3cd;color:#856404' : (r.TriageLevel == 3 ? 'background:#fef9e7;color:#d4ac0d;border:1px solid #fdedc1' : (r.TriageLevel == 4 ? 'background:#d4edda;color:#155724' : 'background:#cce5ff;color:#004085')))}">
-            <th:block th:if="${r.TriageLevel == 1}"><span class="mr-1">🔴</span><span>MỨC 1 - HỒI SỨC</span></th:block>
-            <th:block th:if="${r.TriageLevel == 2}"><span class="mr-1">🟠</span><span>MỨC 2 - CẤP CỨU</span></th:block>
-            <th:block th:if="${r.TriageLevel == 3}"><span class="mr-1">🟡</span><span>MỨC 3 - KHẨN CẤP</span></th:block>
-            <th:block th:if="${r.TriageLevel == 4}"><span class="mr-1">🟢</span><span>MỨC 4 - ÍT KHẨN</span></th:block>
-            <th:block th:if="${r.TriageLevel == 5}"><span class="mr-1">🔵</span><span>MỨC 5 - THƯỜNG</span></th:block>
-        </span>
-        
-        <div class="wait-badge" th:attr="data-triage-time=${r.stamp},data-triage-level=${r.TriageLevel}">
-            <i class="far fa-clock"></i> <span class="timer-span">0 phút</span>
-        </div>
-    </div>
-
-    <!-- Patient Info -->
-    <h6 class="font-weight-bold mb-1 text-dark text-truncate" th:title="${r.FullName}">
-        [[${r.FullName}]] 
-    </h6>
-    <div class="text-muted small mb-2 d-flex justify-content-between">
-        <span>MS: <strong>[[${r.PatientCode}]]</strong></span>
-        <span>
-            [[${r.Gender ? 'Nam' : 'Nữ'}]] - [[${r.age}]]T
+<article class="er-case" th:attr="data-level=${r.TriageLevel}" th:id="${'record-card-' + r.RecordID}">
+    <div class="er-priority">
+        <strong>Mức [[${r.TriageLevel}]] · [[${levels[r.TriageLevel - 1]}]]</strong>
+        <span class="wait-badge" th:attr="data-triage-time=${r.stamp},data-triage-level=${r.TriageLevel}">
+            <i class="far fa-clock" aria-hidden="true"></i> <span class="timer-span">0 phút</span>
         </span>
     </div>
-
-    <!-- Symptoms/Triage Notes -->
-    <div class="text-secondary small mb-2 text-truncate-2" style="font-style: italic; min-height: 32px;" th:title="${r.Symptoms}">
-        <i class="fas fa-stethoscope text-muted mr-1"></i> [[${r.Symptoms}]]
+    <div class="er-patient">
+        <h3 th:text="${r.FullName}"></h3>
+        <span>[[${r.PatientCode}]] · [[${r.Gender ? 'Nam' : 'Nữ'}]] · [[${r.age}]] tuổi</span>
+        <p th:text="${r.Symptoms ?: 'Chưa ghi nhận triệu chứng'}"></p>
+        <span>BS. [[${r.doctorName}]]</span>
     </div>
-
-    <!-- Mini Vitals Grid -->
-    <div class="vitals-grid">
-        <div class="vitals-item" title="Huyết áp">
-            <span>🩺</span> 
-            <strong>[[${r.BloodPressure ?: '--'}]]</strong> <span class="text-muted text-xxs">mmHg</span>
-        </div>
-        <div class="vitals-item" title="Mạch">
-            <span>💓</span> 
-            <strong th:class="${r.PulseRate == null ? '' : (r.PulseRate > 100 or r.PulseRate < 60 ? 'text-danger font-weight-bold' : (r.PulseRate > 90 ? 'text-warning' : ''))}">[[${r.PulseRate ?: '--'}]]</strong> <span class="text-muted text-xxs">bpm</span>
-        </div>
-        <div class="vitals-item" title="Nhiệt độ">
-            <span>🌡️</span> 
-            <strong th:class="${r.Temperature == null ? '' : (r.Temperature >= 38.5 or r.Temperature < 36 ? 'text-danger font-weight-bold' : (r.Temperature >= 37.5 ? 'text-warning' : ''))}">[[${r.Temperature ?: '--'}]]</strong> <span class="text-muted text-xxs">°C</span>
-        </div>
-        <div class="vitals-item" title="Chỉ số SpO2" th:style="${r.SpO2 != null and r.SpO2 < 93 ? 'animation:pulseWarn 1s infinite alternate;' : ''}">
-            <span>🩸</span> 
-            <strong th:class="${r.SpO2 == null ? '' : (r.SpO2 < 93 ? 'text-danger font-weight-bold' : (r.SpO2 < 96 ? 'text-warning' : ''))}">[[${r.SpO2 ?: '--'}]]</strong> <span class="text-muted text-xxs">%</span>
-        </div>
-    </div>
-
-    <!-- Doctor Assigned -->
-    <div class="d-flex align-items-center mb-3">
-        <div class="avatar-circle-xs mr-2 bg-secondary text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 22px; height: 22px; font-size: 0.65rem; font-weight: bold;">
-            [[${#strings.isEmpty(r.doctorName) ? 'D' : #strings.substring(#strings.trim(r.doctorName),#strings.trim(r.doctorName).lastIndexOf(' ')+1,#strings.trim(r.doctorName).lastIndexOf(' ')+2)}]]
-        </div>
-        <span class="small text-muted text-truncate">BS: <strong>[[${r.doctorName}]]</strong></span>
-    </div>
-
+    <dl class="er-vitals">
+        <div><dt>Huyết áp</dt><dd><strong>[[${r.BloodPressure ?: '--'}]]</strong> <small>mmHg</small></dd></div>
+        <div><dt>Mạch</dt><dd><strong th:class="${r.PulseRate == null ? '' : (r.PulseRate > 100 or r.PulseRate < 60 ? 'text-danger font-weight-bold' : (r.PulseRate > 90 ? 'text-warning' : ''))}">[[${r.PulseRate ?: '--'}]]</strong> <small>bpm</small></dd></div>
+        <div><dt>Nhiệt độ</dt><dd><strong th:class="${r.Temperature == null ? '' : (r.Temperature >= 38.5 or r.Temperature < 36 ? 'text-danger font-weight-bold' : (r.Temperature >= 37.5 ? 'text-warning' : ''))}">[[${r.Temperature ?: '--'}]]</strong> <small>°C</small></dd></div>
+        <div><dt>SpO₂</dt><dd><strong th:class="${r.SpO2 == null ? '' : (r.SpO2 < 93 ? 'text-danger font-weight-bold' : (r.SpO2 < 96 ? 'text-warning' : ''))}">[[${r.SpO2 ?: '--'}]]</strong> <small>%</small></dd></div>
+    </dl>
     <!-- Action Buttons -->
-    <div class="d-flex gap-2">
-        <a th:href="@{/Admin/EmergencyWorkspace/Examine(recordId=${r.RecordID})}" class="btn btn-sm btn-danger flex-grow-1 font-weight-bold" style="border-radius: 8px;">
+    <div class="er-actions" th:unless="${workspaceReadOnly}">
+        <a th:href="@{/Admin/EmergencyWorkspace/Examine(recordId=${r.RecordID})}" class="btn btn-sm btn-primary" style="border-radius: 8px;">
             <i class="fas fa-heartbeat mr-1"></i> Khám bệnh
         </a>
         <div class="dropdown">
-            <button class="btn btn-sm btn-outline-secondary" type="button" th:id="${'cardActions-' + r.RecordID}" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" style="border-radius: 8px;">
+            <button class="btn btn-sm btn-outline-secondary" type="button" th:id="${'cardActions-' + r.RecordID}" aria-label="Thao tác khác" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" style="border-radius: 8px;">
                 <i class="fas fa-ellipsis-v"></i>
             </button>
             <div class="dropdown-menu dropdown-menu-right shadow border-0" th:attr="aria-labelledby=${'cardActions-' + r.RecordID}" style="border-radius: 12px; font-size: 0.85rem;">
                 <a class="dropdown-item" href="javascript:void(0)" th:attr="data-id=${r.RecordID},data-level=${r.TriageLevel}" onclick="openQuickTriageModal(this.dataset.id,this.dataset.level)">
-                    <i class="fas fa-exchange-alt mr-2 text-warning"></i> Chuyển mức Triage
+                    <i class="fas fa-exchange-alt mr-2 text-warning"></i> Chuyển mức ưu tiên
                 </a>
                 
                 <!-- Chuyển khoa -->
@@ -91,8 +50,9 @@
             </div>
         </div>
     </div>
-</div>
+</article>
 
+<th:block th:unless="${workspaceReadOnly}">
 <!-- ========================================== -->
 <!-- MODAL CHUYỂN KHOA BỆNH NHÂN -->
 <!-- ========================================== -->
@@ -209,4 +169,5 @@
         </div>
     </div>
 </div>
+</th:block>
 </th:block>

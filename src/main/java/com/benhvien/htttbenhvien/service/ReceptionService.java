@@ -19,6 +19,12 @@ public class ReceptionService {
         LocalDate today=now.toLocalDate(), tomorrow=today.plusDays(1);
         db.sql("UPDATE dbo.Appointments SET Status='Cancelled',Notes=LEFT(CONCAT(NULLIF(Notes,''),CASE WHEN NULLIF(Notes,'') IS NULL THEN '' ELSE ' | ' END,N'Tự động hủy do trễ hẹn qua ngày / quá giờ làm việc'),255) WHERE AppDate<:cutoff AND (Status IN "+PENDING+" OR Status IN "+CONFIRMED+")")
                 .param("cutoff",now.getHour()>=21?tomorrow:today).update();
+        return overview(now);
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String,Object> overview(LocalDateTime now) {
+        LocalDate today=now.toLocalDate(), tomorrow=today.plusDays(1);
         var appointments=db.sql("""
                 SELECT a.AppID,a.Reason,a.TimeSlot,FORMAT(a.AppDate,'dd/MM') appDate,p.FullName,p.Phone,e.FullName doctor,
                 CASE WHEN a.AppDate>=:today AND a.AppDate<:tomorrow THEN 1 ELSE 0 END today,

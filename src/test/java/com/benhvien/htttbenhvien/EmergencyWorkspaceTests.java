@@ -51,6 +51,44 @@ class EmergencyWorkspaceTests {
         assertThat(amount()).isEqualTo(150000);
     }
 
+    @Test void adminOnlyObservesAllSixWorkspaces() throws Exception {
+        var admin=authentication(UsernamePasswordAuthenticationToken.authenticated(
+                new HospitalPrincipal(2,doctor,null,"Quản trị",Workspace.ADMIN),null,
+                AuthorityUtils.createAuthorityList("ROLE_ADMIN")));
+        int app=number("""
+                INSERT dbo.Appointments(PatientID,DoctorID,AppDate,TimeSlot,Status)
+                OUTPUT inserted.AppID VALUES(?,?,DATEADD(day,-1,GETDATE()),'08:00-08:30','Confirmed')
+                """,patient,doctor);
+        for (String desk : new String[]{"Doctor","Reception","Emergency","Lab","Cashier","Pharmacy"}) {
+            String base = "/Admin/"+desk+"Workspace";
+            var response=mvc.perform(get(base+"/Index").with(admin)).andExpect(status().isOk())
+                    .andExpect(model().attribute("workspaceReadOnly",true)).andReturn().getResponse();
+            var page=org.jsoup.Jsoup.parse(response.getContentAsString(java.nio.charset.StandardCharsets.UTF_8));
+            var main=page.selectFirst("main");
+            assertThat(main.text()).contains("Chỉ xem");
+            assertThat(main.select("form, a[href*=Workspace], [data-toggle=modal], [type=submit]")).isEmpty();
+            if (desk.equals("Emergency")) {
+                assertThat(main.select("#record-card-"+id)).hasSize(1);
+                assertThat(main.select(".er-filters button")).hasSize(6);
+                assertThat(page.html()).doesNotContain("triageRegisterModal","openQuickTriageModal");
+            }
+            if (desk.equals("Doctor")) assertThat(main.text()).contains("Mã BN: "+patient);
+            assertThat(db.queryForObject("SELECT Status FROM dbo.Appointments WHERE AppID=?",String.class,app))
+                    .isEqualTo("Confirmed");
+            mvc.perform(get(base).with(admin)).andExpect(status().isOk());
+        }
+        for (String path : new String[]{"ReceptionWorkspace/AutoConfirmAll","EmergencyWorkspace/Triage",
+                "EmergencyWorkspace/Discharge","DoctorWorkspace/CancelAppointment","LabWorkspace/SubmitResult",
+                "CashierWorkspace/ProcessPayment","PharmacyWorkspace/DispensePrescription"}) {
+            mvc.perform(post("/Admin/"+path).with(admin).with(csrf())).andExpect(status().isForbidden());
+        }
+        for (String path : new String[]{"DoctorWorkspace/Examine","EmergencyWorkspace/Examine",
+                "LabWorkspace/PrintResult/1","CashierWorkspace/PrintInvoice/1","PharmacyWorkspace/PrintPrescription/1",
+                "DoctorWorkspace/GenerateVnpayQrCode","CashierWorkspace/PaymentCallbackVnpay"}) {
+            mvc.perform(get("/Admin/"+path).with(admin)).andExpect(status().isForbidden());
+        }
+    }
+
     @Test void phoneSearchDistinguishesSharedNumberWithoutDisclosingEitherName() throws Exception {
         String url="/Admin/Patient/SearchByPhone";
         String phone="09"+java.util.concurrent.ThreadLocalRandom.current().nextInt(10000000,99999999);
@@ -80,7 +118,10 @@ class EmergencyWorkspaceTests {
     }
 
     @Test void triageVerifyIdentityAndSeparateVitalObservationsFromNotes() throws Exception {
-        mvc.perform(get(BASE+"Index").with(staff)).andExpect(status().isOk()).andExpect(content().string(containsString("record-card-"+id)));
+        mvc.perform(get(BASE+"Index").with(staff)).andExpect(status().isOk())
+                .andExpect(content().string(containsString("triageRegisterModal")))
+                .andExpect(content().string(containsString("cardActions-"+id)))
+                .andExpect(content().string(containsString("record-card-"+id)));
         mvc.perform(submit("UpdateTriage").param("triageLevel","1").param("notes","Đổi mức")).andExpect(flash().attributeExists("success"));
         assertThat(number("SELECT TriageLevel FROM dbo.MedicalRecords WHERE RecordID=?",id)).isOne();
         mvc.perform(submit("UpdatePatientInfo").param("patientId",""+patient).param("fullName",marker)

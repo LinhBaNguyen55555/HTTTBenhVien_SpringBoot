@@ -4,10 +4,12 @@
     <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
     <title th:text="${title + ' · Hệ thống bệnh viện'}"></title>
     <link rel="stylesheet" th:href="@{/css/access.css}">
+    <link rel="stylesheet" href="/assets/his/brand.css">
+    <link rel="stylesheet" href="/assets/his/be-vietnam-pro/font.css" media="screen">
     <link rel="stylesheet" href="/admin/css/hospital.css">
 </head>
 <body>
-<header class="masthead" th:fragment="mast"><span class="cross" aria-hidden="true">✚</span> Hệ thống thông tin bệnh viện</header>
+<header class="masthead" th:fragment="mast"><a href="/Admin/Home/Index" class="his-brand"><img src="/assets/his/mark.svg" alt="">VinhUni HIS</a></header>
 <p th:fragment="messages"><span role="status" th:if="${notice}" th:text="${notice}"></span><span role="alert" class="alert" th:if="${error}" th:text="${error}"></span></p>
 <span th:fragment="value(f,row)" th:switch="${f.kind().name()}">
     <span th:case="'REFERENCE'" th:text="${row[f.name() + 'Label'] ?: '—'}"></span>

@@ -56,9 +56,9 @@
 <div class="container-fluid reception-bg py-4">
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h3 class="text-gray-800 font-weight-bold">
-            <i class="fas fa-concierge-bell mr-2"></i>Bàn Tiếp Đón & Điều Phối
+            <i class="fas fa-concierge-bell mr-2"></i>Tiếp đón &amp; điều phối
         </h3>
-        <button class="btn btn-warm btn-lg shadow-sm" data-toggle="modal" data-target="#modalWalkIn">
+        <button th:unless="${workspaceReadOnly}" class="btn btn-warm btn-lg shadow-sm" data-toggle="modal" data-target="#modalWalkIn">
             <i class="fas fa-user-plus mr-2"></i>Đăng ký khám trực tiếp
         </button>
     </div>
@@ -101,7 +101,7 @@
                             <div class="h5 mb-0 font-weight-bold">[[${totalPending}]]</div>
                             <span class="small" style="opacity: 0.8;">(Lịch hẹn từ hôm nay trở đi)</span>
                             <th:block th:if="${totalPending > 0}">
-                                <form th:action="@{/Admin/ReceptionWorkspace/AutoConfirmAll}" method="post" class="mt-2">
+                                <form th:unless="${workspaceReadOnly}" th:action="@{/Admin/ReceptionWorkspace/AutoConfirmAll}" method="post" class="mt-2">
                                     
                                     <button type="submit" class="btn btn-sm btn-light text-primary font-weight-bold shadow-sm w-100 py-1" style="border-radius: 0.4rem; font-size: 0.75rem;">
                                         <i class="fas fa-magic mr-1 animate-pulse"></i> Tự động xác thực nhanh
@@ -176,7 +176,7 @@
                                     <th>Bác sĩ hẹn</th>
                                     <th>Lý do</th>
                                     <th class="text-center">Trạng thái</th>
-                                    <th class="text-center">Thao tác</th>
+                                    <th th:unless="${workspaceReadOnly}" class="text-center">Thao tác</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -210,7 +210,7 @@
                                                 </span>
                                             </th:block>
                                         </td>
-                                        <td class="text-center align-middle">
+                                        <td th:unless="${workspaceReadOnly}" class="text-center align-middle">
                                             <th:block th:if="${item.state == 'pending'}">
                                                 <form th:action="@{/Admin/ReceptionWorkspace/UpdateStatus}" method="post" class="d-inline">
                                                     
@@ -308,7 +308,7 @@
 </div>
 
 <!-- Modal Check-in Lịch Hẹn -->
-<div class="modal fade" id="modalCheckIn" tabindex="-1" role="dialog" aria-hidden="true">
+<div th:unless="${workspaceReadOnly}" class="modal fade" id="modalCheckIn" tabindex="-1" role="dialog" aria-hidden="true">
     <div class="modal-dialog" role="document">
         <form th:action="@{/Admin/ReceptionWorkspace/CheckIn}" method="post">
             <div class="modal-content" style="border-radius: 1rem; border: none;">
@@ -344,7 +344,7 @@
 </div>
 
 <!-- Modal Đăng Ký Khám Trực Tiếp (Walk-in) -->
-<div class="modal fade" id="modalWalkIn" tabindex="-1" role="dialog" aria-hidden="true">
+<div th:unless="${workspaceReadOnly}" class="modal fade" id="modalWalkIn" tabindex="-1" role="dialog" aria-hidden="true">
     <div class="modal-dialog modal-xl" role="document">
         <form th:action="@{/Admin/ReceptionWorkspace/WalkIn}" method="post">
             <div class="modal-content" style="border-radius: 1rem; border: none;">
@@ -443,7 +443,7 @@
 <script src="/admin/vendor/datatables/jquery.dataTables.min.js"></script>
 <script src="/admin/vendor/datatables/dataTables.bootstrap4.min.js"></script>
 <script src="/admin/js/workspace-tables.js"></script>
-<script th:inline="none">
+<script th:unless="${workspaceReadOnly}" th:inline="none">
         function openCheckInModal(id, name) {
             $('#checkinAppointmentId').val(id);
             $('#checkinPatientName').text(name);
@@ -464,6 +464,8 @@
             return confirm("Bệnh nhân này đã quá giờ hẹn khám. Bạn có chắc chắn muốn HỦY lịch hẹn này do trễ giờ?");
         }
 
+</script>
+<script th:inline="none">
         $(document).ready(function() {
             setupWorkspaceTables('#dataTable','asc');
         });

@@ -1,298 +1,19 @@
 <!DOCTYPE html>
-<html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{Areas/Admin/Shared/_Layout :: page(~{::content}, 'Hệ thống Cấp cứu & Phân loại Triage - VinhUni', ~{::scripts})}">
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{Areas/Admin/Shared/_Layout :: page(~{::content}, 'Tiếp nhận cấp cứu - VinhUni', ~{::scripts})}">
 <th:block th:fragment="content">
-<!-- CSS Premium cho Khoa Cấp cứu -->
-<style>
-    :root {
-        --triage-1-red: #dc3545;
-        --triage-1-red-bg: #fff5f5;
-        --triage-1-red-border: #ffc9c9;
-        
-        --triage-2-orange: #fd7e14;
-        --triage-2-orange-bg: #fff9db;
-        --triage-2-orange-border: #ffe8cc;
-        
-        --triage-3-yellow: #f1c40f;
-        --triage-3-yellow-bg: #fef9e7;
-        --triage-3-yellow-border: #fdedc1;
-        
-        --triage-4-green: #28a745;
-        --triage-4-green-bg: #ebfbee;
-        --triage-4-green-border: #b2f2bb;
-        
-        --triage-5-blue: #007bff;
-        --triage-5-blue-bg: #e7f5ff;
-        --triage-5-blue-border: #a5d8ff;
-    }
-
-    .emergency-container {
-        font-family: 'Inter', 'Outfit', sans-serif;
-        background-color: #f8f9fa;
-        min-height: 100vh;
-        padding-bottom: 2rem;
-    }
-
-    /* Stat Cards with Glow Effects */
-    .stat-card-er {
-        border-radius: 16px;
-        background: #ffffff;
-        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
-        border: 1px solid rgba(0, 0, 0, 0.03);
-        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-        position: relative;
-        overflow: hidden;
-    }
-    .stat-card-er:hover {
-        transform: translateY(-5px);
-        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.08);
-    }
-    .stat-card-er::before {
-        content: '';
-        position: absolute;
-        top: 0;
-        left: 0;
-        width: 6px;
-        height: 100%;
-    }
-    .stat-card-er.active-cases::before { background-color: var(--triage-1-red); }
-    .stat-card-er.wait-time::before { background-color: var(--triage-2-orange); }
-    .stat-card-er.completed-cases::before { background-color: var(--triage-4-green); }
-    .stat-card-er.transferred-cases::before { background-color: var(--triage-5-blue); }
-
-    /* Giant Red Pulsing ER Register Button */
-    .btn-er-register {
-        background: linear-gradient(135deg, #dc3545, #c82333);
-        color: white;
-        font-weight: 700;
-        padding: 12px 28px;
-        border-radius: 50px;
-        border: none;
-        box-shadow: 0 4px 15px rgba(220, 53, 69, 0.4);
-        transition: all 0.3s;
-        text-transform: uppercase;
-        letter-spacing: 1px;
-        animation: pulseRed 2s infinite;
-    }
-    .btn-er-register:hover {
-        transform: scale(1.05);
-        box-shadow: 0 6px 20px rgba(220, 53, 69, 0.6);
-        color: white;
-    }
-
-    @keyframes pulseRed {
-        0% { box-shadow: 0 0 0 0 rgba(220, 53, 69, 0.6); }
-        70% { box-shadow: 0 0 0 15px rgba(220, 53, 69, 0); }
-        100% { box-shadow: 0 0 0 0 rgba(220, 53, 69, 0); }
-    }
-
-    /* Kanban Board Styling */
-    .kanban-board {
-        display: flex;
-        gap: 16px;
-        overflow-x: auto;
-        padding: 10px 0;
-        align-items: stretch;
-    }
-    .kanban-column {
-        flex: 1;
-        min-width: 280px;
-        background-color: #f1f3f5;
-        border-radius: 16px;
-        padding: 14px;
-        border: 1px solid rgba(0,0,0,0.05);
-        display: flex;
-        flex-direction: column;
-    }
-    .kanban-column-header {
-        font-weight: 800;
-        font-size: 0.95rem;
-        padding-bottom: 12px;
-        margin-bottom: 12px;
-        border-bottom: 2px solid rgba(0,0,0,0.05);
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-    }
-    .kanban-cards-wrapper {
-        flex-grow: 1;
-        min-height: 500px;
-        display: flex;
-        flex-direction: column;
-        gap: 12px;
-    }
-
-    /* Kanban Card Designs */
-    .patient-card {
-        background: white;
-        border-radius: 12px;
-        padding: 14px;
-        box-shadow: 0 4px 10px rgba(0,0,0,0.03);
-        transition: all 0.25s ease;
-        border-left: 5px solid transparent;
-        border-top: 1px solid rgba(0,0,0,0.02);
-        border-right: 1px solid rgba(0,0,0,0.02);
-        border-bottom: 1px solid rgba(0,0,0,0.02);
-    }
-    .patient-card:hover {
-        transform: translateY(-3px);
-        box-shadow: 0 8px 20px rgba(0,0,0,0.08);
-    }
-
-    /* Card Glows & Keyframe Animations */
-    .card-triage-1 {
-        border-left-color: var(--triage-1-red);
-        background: var(--triage-1-red-bg);
-        border-color: var(--triage-1-red-border);
-        animation: cardGlowRed 1.5s infinite alternate;
-    }
-    .card-triage-2 {
-        border-left-color: var(--triage-2-orange);
-        background: var(--triage-2-orange-bg);
-        border-color: var(--triage-2-orange-border);
-        animation: cardGlowOrange 2.5s infinite alternate;
-    }
-    .card-triage-3 {
-        border-left-color: var(--triage-3-yellow);
-        background: var(--triage-3-yellow-bg);
-        border-color: var(--triage-3-yellow-border);
-    }
-    .card-triage-4 {
-        border-left-color: var(--triage-4-green);
-        background: var(--triage-4-green-bg);
-        border-color: var(--triage-4-green-border);
-    }
-    .card-triage-5 {
-        border-left-color: var(--triage-5-blue);
-        background: var(--triage-5-blue-bg);
-        border-color: var(--triage-5-blue-border);
-    }
-
-    @keyframes cardGlowRed {
-        0% { box-shadow: 0 0 5px rgba(220, 53, 69, 0.15); border-color: var(--triage-1-red-border); }
-        100% { box-shadow: 0 0 15px rgba(220, 53, 69, 0.45); border-color: rgba(220, 53, 69, 0.5); }
-    }
-    @keyframes cardGlowOrange {
-        0% { box-shadow: 0 0 3px rgba(253, 126, 20, 0.1); }
-        100% { box-shadow: 0 0 10px rgba(253, 126, 20, 0.3); }
-    }
-
-    /* Wait Time Badge with pulse icon */
-    .wait-badge {
-        font-size: 0.75rem;
-        font-weight: 700;
-        padding: 4px 8px;
-        border-radius: 4px;
-        background: #e9ecef;
-        color: #495057;
-        display: inline-flex;
-        align-items: center;
-        gap: 4px;
-    }
-    .wait-badge.over-limit {
-        background: #fff0f6;
-        color: #d6336c;
-        animation: pulseWarn 1s infinite alternate;
-    }
-
-    @keyframes pulseWarn {
-        0% { opacity: 0.8; }
-        100% { opacity: 1; transform: scale(1.02); }
-    }
-
-    /* Vitals mini display */
-    .vitals-grid {
-        display: grid;
-        grid-template-columns: repeat(2, 1fr);
-        gap: 6px;
-        background: rgba(0,0,0,0.02);
-        padding: 8px;
-        border-radius: 8px;
-        margin: 10px 0;
-        font-size: 0.78rem;
-    }
-    .vitals-item {
-        display: flex;
-        align-items: center;
-        gap: 4px;
-        color: #495057;
-    }
-    .vitals-item strong {
-        color: #212529;
-    }
-
-    .glass-modal {
-        background: rgba(255, 255, 255, 0.95);
-        backdrop-filter: blur(10px);
-        border-radius: 20px;
-        border: 1px solid rgba(255,255,255,0.25);
-    }
-</style>
-
-<div class="container-fluid emergency-container mt-4">
-    <!-- Header Area -->
-    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap">
+<link rel="stylesheet" href="/admin/css/emergency.css">
+<section class="er-board" aria-labelledby="er-title"
+         th:with="groups=${ {triage1,triage2,triage3,triage4,triage5} }, levels=${ {'Hồi sức','Cấp cứu','Khẩn cấp','Ít khẩn','Không khẩn'} }">
+    <header class="er-heading">
         <div>
-            <h1 class="h2 mb-1 fw-bold text-dark"><span class="mr-2">🚑</span> BÀN TRIAGE & TIẾP NHẬN CẤP CỨU</h1>
-            <p class="text-muted mb-0">Hệ thống phân loại y khoa 5 mức độ khẩn cấp tự động - Bệnh viện Đại học VinhUni</p>
+            <h1 id="er-title">Tiếp nhận cấp cứu</h1>
+            <p>Theo dõi người bệnh theo mức độ ưu tiên và thời gian chờ.</p>
         </div>
-        <div>
-            <button class="btn btn-er-register" data-toggle="modal" data-target="#triageRegisterModal">
-                <i class="fas fa-plus-circle mr-2"></i> Tiếp nhận khẩn cấp (F2)
-            </button>
-        </div>
-    </div>
-
-    <!-- Stats Panel -->
-    <div class="row mb-4">
-        <div class="col-xl-3 col-md-6 mb-3">
-            <div class="stat-card-er active-cases p-3">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <div class="text-uppercase text-muted font-weight-bold small">Đang cấp cứu</div>
-                        <div class="h3 mb-0 font-weight-bold text-dark">[[${activeCount}]]</div>
-                    </div>
-                    <div class="h1 text-danger mb-0"><i class="fas fa-procedures"></i></div>
-                </div>
-            </div>
-        </div>
-        <div class="col-xl-3 col-md-6 mb-3">
-            <div class="stat-card-er wait-time p-3">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <div class="text-uppercase text-muted font-weight-bold small">Thời gian chờ TB</div>
-                        <div class="h3 mb-0 font-weight-bold text-dark">[[${avgWait}]] <span class="small font-weight-normal">phút</span></div>
-                    </div>
-                    <div class="h1 text-warning mb-0"><i class="fas fa-history"></i></div>
-                </div>
-            </div>
-        </div>
-        <div class="col-xl-3 col-md-6 mb-3">
-            <div class="stat-card-er completed-cases p-3">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <div class="text-uppercase text-muted font-weight-bold small">Đã xuất viện hôm nay</div>
-                        <div class="h3 mb-0 font-weight-bold text-dark">[[${completedCount}]]</div>
-                    </div>
-                    <div class="h1 text-success mb-0"><i class="fas fa-clipboard-check"></i></div>
-                </div>
-            </div>
-        </div>
-        <div class="col-xl-3 col-md-6 mb-3">
-            <div class="stat-card-er transferred-cases p-3">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <div class="text-uppercase text-muted font-weight-bold small">Đã nhập/chuyển viện</div>
-                        <div class="h3 mb-0 font-weight-bold text-dark">[[${transferredCount}]]</div>
-                    </div>
-                    <div class="h1 text-primary mb-0"><i class="fas fa-hospital-symbol"></i></div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Alert Message Area -->
+        <span class="his-observer" th:if="${workspaceReadOnly}"><svg class="his-icon" aria-hidden="true"><use href="/assets/his/icons.svg#eye"></use></svg> Chỉ xem</span>
+        <button type="button" th:unless="${workspaceReadOnly}" class="er-register" data-toggle="modal" data-target="#triageRegisterModal" aria-keyshortcuts="F2">
+            <svg class="his-icon" aria-hidden="true"><use href="/assets/his/icons.svg#plus"></use></svg> Tiếp nhận khẩn cấp <kbd>F2</kbd>
+        </button>
+    </header>
     <th:block th:if="${success != null}">
         <div class="alert alert-success alert-dismissible fade show" role="alert">
             <strong>Thành công!</strong> [[${success}]]
@@ -310,76 +31,51 @@
         </div>
     </th:block>
 
-    <!-- Kanban Board 5 Columns -->
-    <div class="kanban-board">
-        
-        <!-- Column Level 1: Red -->
-        <div class="kanban-column">
-            <div class="kanban-column-header text-danger">
-                <span>🔴 Mức 1: Hồi sức</span>
-                <span class="badge badge-danger">[[${triage1.size()}]]</span>
-            </div>
-            <div class="kanban-cards-wrapper" id="column-triage-1">
-                <th:block th:each="rec : ${triage1}"><th:block th:replace="~{Areas/Admin/EmergencyWorkspace/_TriageCard :: card(${rec})}"/></th:block>
-            </div>
+    <dl class="er-metrics" aria-label="Thống kê cấp cứu">
+        <div><dt><svg class="his-icon" aria-hidden="true"><use href="/assets/his/icons.svg#heart-pulse"></use></svg> Đang cấp cứu</dt><dd>[[${activeCount}]]</dd></div>
+        <div><dt><svg class="his-icon" aria-hidden="true"><use href="/assets/his/icons.svg#clock-3"></use></svg> Chờ trung bình</dt><dd>[[${avgWait}]] <small>phút</small></dd></div>
+        <div><dt><svg class="his-icon" aria-hidden="true"><use href="/assets/his/icons.svg#circle-check"></use></svg> Xuất viện hôm nay</dt><dd>[[${completedCount}]]</dd></div>
+        <div><dt><svg class="his-icon" aria-hidden="true"><use href="/assets/his/icons.svg#hospital"></use></svg> Nhập / chuyển viện hôm nay</dt><dd>[[${transferredCount}]]</dd></div>
+    </dl>
+
+    <section class="er-panel" aria-labelledby="er-queue-title">
+        <div class="er-toolbar">
+            <h2 id="er-queue-title">Danh sách cấp cứu</h2>
+            <label class="er-search" th:if="${activeCount > 0}">
+                <svg class="his-icon" aria-hidden="true"><use href="/assets/his/icons.svg#search"></use></svg>
+                <input id="er-query" type="search" autocomplete="off" aria-label="Tìm theo tên hoặc mã bệnh nhân" placeholder="Tìm tên hoặc mã bệnh nhân">
+            </label>
         </div>
-
-        <!-- Column Level 2: Orange -->
-        <div class="kanban-column">
-            <div class="kanban-column-header text-warning" style="color: #fd7e14 !important;">
-                <span>🟠 Mức 2: Cấp cứu</span>
-                <span class="badge badge-warning" style="background-color: #fd7e14; color: white;">[[${triage2.size()}]]</span>
-            </div>
-            <div class="kanban-cards-wrapper" id="column-triage-2">
-                <th:block th:each="rec : ${triage2}"><th:block th:replace="~{Areas/Admin/EmergencyWorkspace/_TriageCard :: card(${rec})}"/></th:block>
-            </div>
+        <div class="er-filters" role="group" aria-label="Lọc theo mức độ ưu tiên">
+            <button type="button" data-level="0" aria-pressed="true">
+                <span><svg class="his-icon" aria-hidden="true"><use href="/assets/his/icons.svg#list"></use></svg> Tất cả</span><b>[[${activeCount}]]</b>
+            </button>
+            <button type="button" th:each="label,i : ${levels}" th:attr="data-level=${i.count}" aria-pressed="false">
+                <span><small>Mức [[${i.count}]]</small>[[${label}]]</span><b>[[${groups[i.index].size()}]]</b>
+            </button>
         </div>
-
-        <!-- Column Level 3: Yellow -->
-        <div class="kanban-column">
-            <div class="kanban-column-header" style="color: #d4ac0d !important;">
-                <span>🟡 Mức 3: Khẩn cấp</span>
-                <span class="badge badge-warning" style="background-color: #d4ac0d; color: white;">[[${triage3.size()}]]</span>
-            </div>
-            <div class="kanban-cards-wrapper" id="column-triage-3">
-                <th:block th:each="rec : ${triage3}"><th:block th:replace="~{Areas/Admin/EmergencyWorkspace/_TriageCard :: card(${rec})}"/></th:block>
-            </div>
+        <div class="er-list">
+            <th:block th:each="group : ${groups}">
+                <th:block th:each="rec : ${group}">
+                    <th:block th:replace="~{Areas/Admin/EmergencyWorkspace/_TriageCard :: card(${rec})}"/>
+                </th:block>
+            </th:block>
         </div>
-
-        <!-- Column Level 4: Green -->
-        <div class="kanban-column">
-            <div class="kanban-column-header text-success">
-                <span>🟢 Mức 4: Ít khẩn</span>
-                <span class="badge badge-success">[[${triage4.size()}]]</span>
-            </div>
-            <div class="kanban-cards-wrapper" id="column-triage-4">
-                <th:block th:each="rec : ${triage4}"><th:block th:replace="~{Areas/Admin/EmergencyWorkspace/_TriageCard :: card(${rec})}"/></th:block>
-            </div>
+        <div class="er-empty" role="status" th:hidden="${activeCount > 0}">
+            <div class="er-illustration" aria-hidden="true"><svg class="his-icon" aria-hidden="true"><use href="/assets/his/icons.svg#scan-heart"></use></svg></div>
+            <h3>Chưa có ca cấp cứu</h3>
+            <p>Ca mới sẽ xuất hiện ở đây sau khi tiếp nhận.</p>
+            <button type="button" id="er-clear" hidden>Xóa bộ lọc</button>
         </div>
-
-        <!-- Column Level 5: Blue -->
-        <div class="kanban-column">
-            <div class="kanban-column-header text-primary">
-                <span>🔵 Mức 5: Không khẩn</span>
-                <span class="badge badge-primary">[[${triage5.size()}]]</span>
-            </div>
-            <div class="kanban-cards-wrapper" id="column-triage-5">
-                <th:block th:each="rec : ${triage5}"><th:block th:replace="~{Areas/Admin/EmergencyWorkspace/_TriageCard :: card(${rec})}"/></th:block>
-            </div>
-        </div>
-
-    </div>
-</div>
-
-<!-- ========================================== -->
-<!-- MODAL TIẾP NHẬN CẤP CỨU & TRIAGE KHẨN CẤP -->
-<!-- ========================================== -->
+    </section>
+</section>
+<th:block th:unless="${workspaceReadOnly}">
 <div class="modal fade" id="triageRegisterModal" tabindex="-1" role="dialog" aria-labelledby="triageRegisterModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-lg" role="document">
         <div class="modal-content glass-modal border-0 shadow-lg">
-            <div class="modal-header bg-danger text-white border-0 py-3" style="border-radius: 20px 20px 0 0;">
+            <div class="modal-header bg-primary text-white border-0 py-3" style="border-radius: 20px 20px 0 0;">
                 <h5 class="modal-title font-weight-bold" id="triageRegisterModalLabel">
-                    <i class="fas fa-ambulance mr-2 animate-bounce"></i> TIẾP NHẬN & PHÂN LOẠI CẤP CỨU BAN ĐẦU
+                    <i class="fas fa-ambulance mr-2"></i> Tiếp nhận và phân loại cấp cứu
                 </h5>
                 <button type="button" class="close text-white" data-dismiss="alert" aria-label="Close" onclick="$('#triageRegisterModal').modal('hide')">
                     <span aria-hidden="true">&times;</span>
@@ -390,15 +86,15 @@
                 <div class="modal-body p-4" style="max-height: 80vh; overflow-y: auto;">
                     
                     <!-- Toggle Anonymous -->
-                    <div class="card p-3 mb-4 border-0 shadow-sm" style="background: rgba(220, 53, 69, 0.03);">
+                    <div class="er-identity p-3 mb-4">
                         <div class="d-flex justify-content-between align-items-center">
                             <div>
-                                <h6 class="font-weight-bold text-danger mb-1"><i class="fas fa-user-secret mr-2"></i> BỆNH NHÂN CHƯA XÁC ĐỊNH DANH TÍNH (ẨN DANH)</h6>
-                                <p class="text-muted small mb-0">Hệ thống sẽ tự động cấp mã số tạm CC-yyyyMMdd-xxx để bypass thủ tục hành chính.</p>
+                                <h6 class="font-weight-bold mb-1">Danh tính bệnh nhân</h6>
+                                <p class="text-muted small mb-0">Bật ẩn danh để cấp mã tạm khi chưa xác định được danh tính.</p>
                             </div>
                             <div class="custom-control custom-switch">
                                 <input type="checkbox" class="custom-control-input" id="IsAnonymous" name="IsAnonymous" value="true" checked onchange="toggleIdentityForm()">
-                                <label class="custom-control-label font-weight-bold text-danger" for="IsAnonymous">Ẩn danh</label>
+                                <label class="custom-control-label font-weight-bold" for="IsAnonymous">Ẩn danh</label>
                             </div>
                         </div>
                     </div>
@@ -441,14 +137,15 @@
                     <!-- Triage level & doctor -->
                     <div class="row mb-4">
                         <div class="col-md-6">
-                            <label class="font-weight-bold small text-muted">Phân loại khẩn cấp (Triage Level) <span class="text-danger">*</span></label>
-                            <select class="form-control form-control-lg border-0 shadow-sm bg-danger text-white font-weight-bold" id="TriageLevel" name="TriageLevel" onchange="updateTriageColor()" style="border-radius: 8px;">
-                                <option value="1" class="bg-danger text-white">🔴 Mức 1 - Hồi sức (Báo động đỏ - khẩn cấp tối đa)</option>
-                                <option value="2" class="bg-warning text-dark">🟠 Mức 2 - Cấp cứu (Nguy kịch tiềm tàng)</option>
-                                <option value="3" class="bg-warning text-dark">🟡 Mức 3 - Khẩn cấp (Triệu chứng nặng)</option>
-                                <option value="4" class="bg-success text-white">🟢 Mức 4 - Ít khẩn cấp (Mạch/huyết áp ổn định)</option>
-                                <option value="5" class="bg-primary text-white">🔵 Mức 5 - Không khẩn (Triệu chứng nhẹ)</option>
+                            <label for="TriageLevel" class="font-weight-bold small text-muted">Mức độ ưu tiên <span class="text-danger">*</span></label>
+                            <select class="form-control form-control-lg font-weight-bold" id="TriageLevel" aria-describedby="er-level-note" name="TriageLevel" onchange="updateTriageColor()" style="border-radius: 8px;">
+                                <option value="1" data-note="Báo động đỏ - khẩn cấp tối đa">Mức 1 - Hồi sức</option>
+                                <option value="2" data-note="Nguy kịch tiềm tàng">Mức 2 - Cấp cứu</option>
+                                <option value="3" data-note="Triệu chứng nặng">Mức 3 - Khẩn cấp</option>
+                                <option value="4" data-note="Mạch/huyết áp ổn định">Mức 4 - Ít khẩn cấp</option>
+                                <option value="5" data-note="Triệu chứng nhẹ">Mức 5 - Không khẩn</option>
                             </select>
+                            <small id="er-level-note" class="d-block mt-1" aria-live="polite"></small>
                         </div>
                         <div class="col-md-6">
                             <label class="font-weight-bold small text-muted">Bác sĩ tiếp nhận chính <span class="text-danger">*</span></label>
@@ -467,7 +164,7 @@
                     </div>
 
                     <!-- Initial Vitals -->
-                    <h6 class="font-weight-bold text-dark border-bottom pb-2 mb-3"><i class="fas fa-heartbeat text-danger mr-2"></i> CHỈ SỐ SINH HIỆU LÂM SÀNG BAN ĐẦU</h6>
+                    <h6 class="font-weight-bold text-dark border-bottom pb-2 mb-3"><i class="fas fa-heartbeat text-danger mr-2"></i> Sinh hiệu ban đầu</h6>
                     <div class="row">
                         <div class="col-md-4 mb-3">
                             <label class="font-weight-bold small text-muted">Huyết áp (mmHg)</label>
@@ -498,8 +195,8 @@
                 </div>
                 <div class="modal-footer border-0 p-4" style="background: #f8f9fa; border-radius: 0 0 20px 20px;">
                     <button type="button" class="btn btn-outline-secondary font-weight-bold px-4 py-2" style="border-radius: 12px;" onclick="$('#triageRegisterModal').modal('hide')">Hủy bỏ</button>
-                    <button type="submit" class="btn btn-danger font-weight-bold px-4 py-2" style="border-radius: 12px; box-shadow: 0 4px 12px rgba(220, 53, 69, 0.3);">
-                        <i class="fas fa-check-circle mr-2"></i> NHẬN BỆNH NHÂN
+                    <button type="submit" class="btn btn-primary font-weight-bold px-4 py-2">
+                        <i class="fas fa-check-circle mr-2"></i> Tiếp nhận bệnh nhân
                     </button>
                 </div>
             </form>
@@ -544,13 +241,11 @@
         </div>
     </div>
 </div>
-
-<!-- ========================================== -->
-<!-- JS LOGIC - REAL TIME TIMER & TRIAGE CONTROLS -->
-<!-- ========================================== -->
+</th:block>
 </th:block>
 <th:block th:fragment="scripts">
-<script th:inline="none">
+<script src="/admin/js/emergency.js" defer></script>
+<script th:unless="${workspaceReadOnly}" th:inline="none">
     // Toggle identity form
     let pendingLookup = null;
     let lookedUpName = null;
@@ -583,15 +278,9 @@
 
     // Interactive Triage level dropdown colors
     function updateTriageColor() {
-        var level = document.getElementById("TriageLevel").value;
-        var dropdown = document.getElementById("TriageLevel");
-        
-        dropdown.className = "form-control form-control-lg border-0 shadow-sm font-weight-bold text-white ";
-        if (level == "1") dropdown.classList.add("bg-danger");
-        else if (level == "2") dropdown.className = "form-control form-control-lg border-0 shadow-sm font-weight-bold text-dark bg-warning";
-        else if (level == "3") dropdown.className = "form-control form-control-lg border-0 shadow-sm font-weight-bold text-dark bg-warning";
-        else if (level == "4") dropdown.classList.add("bg-success");
-        else if (level == "5") dropdown.classList.add("bg-primary");
+        const select = document.getElementById('TriageLevel');
+        select.dataset.level = select.value;
+        document.getElementById('er-level-note').textContent = select.selectedOptions[0].dataset.note;
     }
 
     // Set quick triage modal data
@@ -633,7 +322,6 @@
         });
     }
 
-    // Real-time counter for waiting time
     document.addEventListener("DOMContentLoaded", function() {
         document.getElementById('Phone').addEventListener('input', () => cancelLookup(true));
         document.getElementById('FullName').addEventListener('input', () => cancelLookup(false));
@@ -649,48 +337,6 @@
                 $('#triageRegisterModal').modal('show');
             }
         });
-
-        // Run wait time calculations every second
-        setInterval(function() {
-            var elements = document.querySelectorAll(".wait-badge[data-triage-time]");
-            elements.forEach(function(el) {
-                var triageTimeStr = el.getAttribute("data-triage-time");
-                if (triageTimeStr) {
-                    var triageTime = new Date(triageTimeStr);
-                    var now = new Date();
-                    var diffMs = now - triageTime;
-                    
-                    if (diffMs > 0) {
-                        var diffMins = Math.floor(diffMs / 60000);
-                        var diffHrs = Math.floor(diffMins / 60);
-                        var remMins = diffMins % 60;
-                        
-                        var displayStr = "";
-                        if (diffHrs > 0) {
-                            displayStr = diffHrs + " giờ " + remMins + " phút";
-                        } else {
-                            displayStr = diffMins + " phút";
-                        }
-                        
-                        el.querySelector(".timer-span").textContent = displayStr;
-                        
-                        // Warn if waiting too long (e.g. Mức 1 > 5 phút, Mức 2 > 15 phút, Mức 3 > 30 phút, Mức 4 > 60 phút)
-                        var level = parseInt(el.getAttribute("data-triage-level"));
-                        var isOverLimit = false;
-                        
-                        if (level === 1 && diffMins > 2) isOverLimit = true;
-                        else if (level === 2 && diffMins > 10) isOverLimit = true;
-                        else if (level === 3 && diffMins > 30) isOverLimit = true;
-                        else if (level === 4 && diffMins > 60) isOverLimit = true;
-                        
-                        if (isOverLimit) {
-                            el.classList.add("over-limit");
-                            el.querySelector("i").className = "fas fa-exclamation-triangle text-danger";
-                        }
-                    }
-                }
-            });
-        }, 1000);
     });
 </script>
 </th:block>

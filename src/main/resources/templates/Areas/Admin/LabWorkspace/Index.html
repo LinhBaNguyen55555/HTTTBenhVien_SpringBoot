@@ -65,9 +65,9 @@
 <div class="container-fluid lab-bg py-4">
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h3 class="font-weight-bold">
-            <i class="fas fa-microscope mr-2"></i>Bàn Cận Lâm Sàng — Xét Nghiệm & Chẩn Đoán Hình Ảnh
+            <i class="fas fa-microscope mr-2"></i>Xét nghiệm &amp; chẩn đoán hình ảnh
         </h3>
-        <span class="text-muted"><i class="fas fa-clock mr-1"></i> [[${#temporals.format(#temporals.createNow(),'EEEE, dd/MM/yyyy HH:mm')}]]</span>
+        <span class="text-muted"><i class="fas fa-clock mr-1"></i> [[${#temporals.format(#temporals.createNow(),'HH:mm · dd/MM/yyyy')}]]</span>
     </div>
 
     <th:block th:if="${success != null}">
@@ -186,7 +186,7 @@
                                     <th class="text-center">Thanh toán</th>
                                     <th>BS chỉ định</th>
                                     <th>Ngày chỉ định</th>
-                                    <th class="text-center">Thao tác</th>
+                                    <th th:unless="${workspaceReadOnly}" class="text-center">Thao tác</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -220,7 +220,7 @@
                                             </td>
                                             <td>[[${item.doctor}]]</td>
                                             <td>[[${item.date ?: '—'}]]</td>
-                                            <td class="text-center align-middle">
+                                            <td th:unless="${workspaceReadOnly}" class="text-center align-middle">
                                                 <form th:action="@{/Admin/LabWorkspace/AcceptRequest}" method="post" style="display:inline;">
                                                     
                                                     <input type="hidden" name="rsId" th:value="${item.id}" />
@@ -243,7 +243,7 @@
                                 </th:block>
                                 <th:block th:unless="${!#lists.isEmpty(pendingRequests)}">
                                     <tr>
-                                        <td colspan="7" class="text-center text-muted py-4">
+                                        <td th:colspan="${workspaceReadOnly ? 6 : 7}" class="text-center text-muted py-4">
                                             <i class="fas fa-check-circle fa-2x text-success mb-2 d-block"></i>
                                             Không có phiếu nào đang chờ. Tuyệt vời!
                                         </td>
@@ -265,7 +265,7 @@
                                     <th>Dịch vụ</th>
                                     <th>BS chỉ định</th>
                                     <th>Thời gian nhận</th>
-                                    <th class="text-center">Nhập kết quả</th>
+                                    <th th:unless="${workspaceReadOnly}" class="text-center">Nhập kết quả</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -277,7 +277,7 @@
                                             <td class="font-weight-bold">[[${item.service}]]</td>
                                             <td>[[${item.doctor}]]</td>
                                             <td>[[${item.date ?: '—'}]]</td>
-                                            <td class="text-center align-middle">
+                                            <td th:unless="${workspaceReadOnly}" class="text-center align-middle">
                                                 <button type="button" class="btn btn-sm btn-success shadow-sm px-3 py-2 font-weight-bold"
                                                         th:data-id="${item.id}" th:data-service="${item.service}" th:data-patient="${item.patient}" onclick="openResultModal(this.dataset.id,this.dataset.service,this.dataset.patient)">
                                                     <i class="fas fa-file-medical mr-1"></i> Nhập kết quả
@@ -288,7 +288,7 @@
                                 </th:block>
                                 <th:block th:unless="${!#lists.isEmpty(inProgressRequests)}">
                                     <tr>
-                                        <td colspan="6" class="text-center text-muted py-4">Không có phiếu nào đang thực hiện.</td>
+                                        <td th:colspan="${workspaceReadOnly ? 5 : 6}" class="text-center text-muted py-4">Không có phiếu nào đang thực hiện.</td>
                                     </tr>
                                 </th:block>
                             </tbody>
@@ -307,7 +307,7 @@
                                     <th>Dịch vụ</th>
                                     <th>Kết quả</th>
                                     <th>Thời gian trả KQ</th>
-                                    <th class="text-center">Thao tác</th>
+                                    <th th:unless="${workspaceReadOnly}" class="text-center">Thao tác</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -326,7 +326,7 @@
                                                 </th:block>
                                             </td>
                                             <td>[[${item.date ?: '—'}]]</td>
-                                            <td class="text-center align-middle">
+                                            <td th:unless="${workspaceReadOnly}" class="text-center align-middle">
                                                 <a th:href="@{/Admin/LabWorkspace/PrintResult/{id}(id=${item.id})}" target="_blank"
                                                    class="btn btn-sm btn-outline-info shadow-sm" title="In phiếu kết quả">
                                                     <i class="fas fa-print"></i> In KQ
@@ -337,7 +337,7 @@
                                 </th:block>
                                 <th:block th:unless="${!#lists.isEmpty(completedRequests)}">
                                     <tr>
-                                        <td colspan="6" class="text-center text-muted py-4">Chưa có phiếu nào hoàn thành.</td>
+                                        <td th:colspan="${workspaceReadOnly ? 5 : 6}" class="text-center text-muted py-4">Chưa có phiếu nào hoàn thành.</td>
                                     </tr>
                                 </th:block>
                             </tbody>
@@ -408,7 +408,7 @@
 </div>
 
 <!-- ═══════ MODAL NHẬP KẾT QUẢ ═══════ -->
-<div class="modal fade" id="modalResult" tabindex="-1" role="dialog" aria-hidden="true">
+<div th:unless="${workspaceReadOnly}" class="modal fade" id="modalResult" tabindex="-1" role="dialog" aria-hidden="true">
     <div class="modal-dialog modal-lg" role="document">
         <form th:action="@{/Admin/LabWorkspace/SubmitResult}" method="post">
             <div class="modal-content" style="border-radius: 1rem; border: none;">
@@ -459,7 +459,7 @@
 <script src="/admin/vendor/datatables/dataTables.bootstrap4.min.js"></script>
 <script src="/admin/js/workspace-tables.js"></script>
 <script src="/admin/vendor/chart.js/Chart.min.js"></script>
-    <script th:inline="javascript">
+    <script th:unless="${workspaceReadOnly}" th:inline="javascript">
         function openResultModal(rsId, serviceName, patientName) {
             $('#resultRsId').val(rsId);
             $('#resultServiceName').text(serviceName);
@@ -468,6 +468,8 @@
             $('#modalResult').modal('show');
         }
 
+</script>
+<script th:inline="javascript">
         $(document).ready(function () {
             setupWorkspaceTables('.dataTable','desc');
 
@@ -477,6 +479,7 @@
 
             if (names.length > 0) {
                 var ctx = document.getElementById('chartServiceStats').getContext('2d');
+                Chart.defaults.global.defaultFontFamily = getComputedStyle(document.body).fontFamily;
                 new Chart(ctx, {
                     type: 'bar',
                     data: {

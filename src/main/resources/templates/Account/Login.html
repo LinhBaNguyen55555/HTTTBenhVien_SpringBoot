@@ -15,17 +15,19 @@
                     </div>
 
                     <form th:action="@{/Account/Login}" method="post" class="mt-4"><input type="hidden" name="returnUrl" th:value="${param.returnUrl}">
-                        <div th:if="${param.error}" class="alert alert-danger border-0 shadow-sm small">Số điện thoại hoặc mật khẩu không chính xác.</div>
+                        <div th:if="${registered}" class="alert alert-success small" role="status">Đăng ký thành công. Bạn có thể đăng nhập ngay.</div>
+                        <div th:if="${param.logout}" class="alert alert-info small" role="status">Bạn đã đăng xuất.</div>
+                        <div th:if="${param.error}" role="alert" class="alert alert-danger border-0 shadow-sm small">Số điện thoại hoặc mật khẩu không chính xác.</div>
 
                         <div class="form-floating mb-3">
-                            <input id="PhoneNumber" aria-describedby="PhoneNumberError" name="PhoneNumber" type="tel" class="form-control" placeholder="Số điện thoại" required />
+                            <input id="PhoneNumber" aria-describedby="PhoneNumberError" name="PhoneNumber" type="tel" inputmode="tel" autocomplete="section-patient tel" class="form-control" placeholder="Số điện thoại" required />
                             <label for="PhoneNumber">Số điện thoại</label>
                             <span class="text-danger small" id="PhoneNumberError">Vui lòng nhập số điện thoại.</span>
                             
                         </div>
 
                         <div class="form-floating mb-3">
-                            <input id="Password" aria-describedby="PasswordError" name="Password" type="password" class="form-control" placeholder="Mật khẩu" required />
+                            <input id="Password" aria-describedby="PasswordError" name="Password" type="password" autocomplete="section-patient current-password" class="form-control" placeholder="Mật khẩu" required />
                             <label for="Password">Mật khẩu</label>
                             <span class="text-danger small" id="PasswordError">Vui lòng nhập mật khẩu.</span>
                             
@@ -33,7 +35,7 @@
 
                         <div class="d-flex justify-content-between align-items-center mb-4">
                             <div class="form-check custom-check">
-                                <input id="RememberMe" name="RememberMe" type="checkbox" class="form-check-input" />
+                                <input id="RememberMe" name="RememberMe" type="checkbox" value="true" class="form-check-input" />
                                 <label class="form-check-label" for="RememberMe">Ghi nhớ tôi</label>
                             </div>
                             <a href="#" class="forgot-link">Quên mật khẩu?</a>

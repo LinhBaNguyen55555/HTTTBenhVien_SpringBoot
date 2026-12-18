@@ -26,6 +26,16 @@ public class DoctorVisitService {
                 UPDATE dbo.Appointments SET Status='Cancelled',Notes=LEFT(CONCAT(NULLIF(Notes,''),CASE WHEN NULLIF(Notes,'') IS NULL THEN '' ELSE ' | ' END,N'Tự động hủy do trễ hẹn qua ngày / quá giờ làm việc'),255)
                 WHERE DoctorID=:doctor AND AppDate<:cutoff AND Status IN ('Pending',N'Chờ xác nhận','New',N'Mới',N'Đang chờ','ChoXacNhan','Confirmed',N'Đã xác nhận',N'Xác nhận','DaXacNhan')
                 """).param("doctor",doctor).param("cutoff",now.getHour()>=21?today.plusDays(1):today).update();
+        return readQueue(doctor, now);
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String,Object> overview() {
+        return readQueue(null, LocalDateTime.now());
+    }
+
+    private Map<String,Object> readQueue(Integer doctor, LocalDateTime now) {
+        var today = now.toLocalDate();
         var rows=db.sql("""
                 SELECT q.*,p.FullName PatientName,p.Phone,p.Gender,
                        CAST(CASE WHEN q.IsExamined=0 AND q.AppId IS NOT NULL AND COALESCE(q.appointmentStatus,'') NOT IN (:arrived) AND TRY_CONVERT(time,LEFT(q.TimeSlot,CHARINDEX('-',q.TimeSlot+'-')-1))<CONVERT(time,:now) THEN 1 ELSE 0 END AS bit) IsLate
@@ -35,21 +45,21 @@ public class DoctorVisitService {
                          CAST(CASE WHEN COALESCE(NULLIF(r.Diagnosis,''),NULLIF(r.Conclusion,'')) IS NULL THEN 0 ELSE 1 END AS bit) IsExamined
                   FROM dbo.Appointments a OUTER APPLY (SELECT TOP(1) m.RecordID,m.DoctorID,m.Diagnosis,m.Conclusion
                        FROM dbo.MedicalRecords m WHERE m.AppointmentID=a.AppID ORDER BY m.RecordID DESC) r
-                  WHERE COALESCE(r.DoctorID,a.DoctorID)=:doctor AND a.AppDate>=:today AND a.AppDate<:tomorrow AND COALESCE(a.Status,'') NOT IN (:cancelled)
+                  WHERE (:allDoctors=1 OR COALESCE(r.DoctorID,a.DoctorID)=:doctor) AND a.AppDate>=:today AND a.AppDate<:tomorrow AND COALESCE(a.Status,'') NOT IN (:cancelled)
                     AND COALESCE(a.Status,'') NOT IN (:pending)
                   UNION ALL
                   SELECT NULL,r.RecordID,r.PatientID,N'Khám trực tiếp',r.Notes,N'Khám trực tiếp',r.VisitDate,NULL,
                          CAST(CASE WHEN COALESCE(NULLIF(r.Diagnosis,''),NULLIF(r.Conclusion,'')) IS NULL THEN 0 ELSE 1 END AS bit)
-                  FROM dbo.MedicalRecords r WHERE r.DoctorID=:doctor AND r.AppointmentID IS NULL AND r.VisitDate>=:today AND r.VisitDate<:tomorrow
+                  FROM dbo.MedicalRecords r WHERE (:allDoctors=1 OR r.DoctorID=:doctor) AND r.AppointmentID IS NULL AND r.VisitDate>=:today AND r.VisitDate<:tomorrow
                 ) q JOIN dbo.Patients p ON p.PatientID=q.PatientId ORDER BY q.IsExamined,q.TimeSlot,q.registerTime
-                """).param("arrived",ARRIVED).param("pending",AppointmentService.PENDING).param("cancelled",AppointmentService.CANCELLED).param("now",now).param("doctor",doctor).param("today",today).param("tomorrow",today.plusDays(1)).query().listOfRows();
+                """).param("arrived",ARRIVED).param("pending",AppointmentService.PENDING).param("cancelled",AppointmentService.CANCELLED).param("now",now).param("allDoctors",doctor == null ? 1 : 0).param("doctor",doctor == null ? 0 : doctor).param("today",today).param("tomorrow",today.plusDays(1)).query().listOfRows();
         var tracking=db.sql("""
                 SELECT r.RecordID RecordId,r.AppointmentID AppId,p.FullName PatientName,p.Phone,
                        STRING_AGG(CAST(CONCAT(s.ServiceName,' (',rs.Status,')') AS nvarchar(max)),', ') WITHIN GROUP(ORDER BY rs.RS_ID) OrderedServices,
                        MIN(CASE WHEN rs.Status IN ('HoanThanh',N'Hoàn thành','Completed','Done','DaCoKetQua',N'Đã có kết quả') THEN 1 ELSE 0 END) done
                 FROM dbo.MedicalRecords r JOIN dbo.Patients p ON p.PatientID=r.PatientID JOIN dbo.RecordServices rs ON rs.RecordID=r.RecordID JOIN dbo.MedicalServices s ON s.ServiceID=rs.ServiceID
-                WHERE r.DoctorID=:doctor AND r.VisitDate>=:today AND r.VisitDate<:tomorrow GROUP BY r.RecordID,r.AppointmentID,p.FullName,p.Phone ORDER BY r.RecordID
-                """).param("doctor",doctor).param("today",today).param("tomorrow",today.plusDays(1)).query().listOfRows();
+                WHERE (:allDoctors=1 OR r.DoctorID=:doctor) AND r.VisitDate>=:today AND r.VisitDate<:tomorrow GROUP BY r.RecordID,r.AppointmentID,p.FullName,p.Phone ORDER BY r.RecordID
+                """).param("allDoctors",doctor == null ? 1 : 0).param("doctor",doctor == null ? 0 : doctor).param("today",today).param("tomorrow",today.plusDays(1)).query().listOfRows();
         var waitingLab=tracking.stream().filter(r->Integer.valueOf(0).equals(r.get("done"))).toList();
         var complete=tracking.stream().filter(r->Integer.valueOf(1).equals(r.get("done"))).toList();
         return Map.of("queue",rows,"waitingLab",waitingLab,"completedLab",complete,"totalPatients",rows.size(),"waiting",

@@ -9,17 +9,20 @@
     <meta name="description" content="">
     <meta name="author" content="">
 
-    <title>[[${title}]] - Admin His</title>
+    <title>[[${title}]] · VinhUni HIS</title>
 
     <!-- Custom fonts for this template-->
     <link href="/admin/vendor/fontawesome-free/css/all.min.css" rel="stylesheet" type="text/css">
-    <link href="https://fonts.googleapis.com/css?family=Nunito:200,200i,300,300i,400,400i,600,600i,700,700i,800,800i,900,900i"
-          rel="stylesheet">
+    <link rel="preload" href="/admin/js/workspace.js" as="script">
+    <link rel="icon" href="/assets/his/mark.svg">
+    <link rel="stylesheet" href="/assets/his/brand.css">
+    <link rel="stylesheet" href="/assets/his/be-vietnam-pro/font.css" media="screen">
 
     <!-- Custom styles for this template-->
     <link href="/admin/css/sb-admin-2.min.css" rel="stylesheet">
     <link href="/admin/vendor/datatables/dataTables.bootstrap4.min.css" rel="stylesheet">
     <link rel="stylesheet" href="/admin/css/hospital.css">
+    <link rel="stylesheet" href="/admin/css/workspace.css">
     
 </head>
 
@@ -28,473 +31,320 @@
     <!-- Page Wrapper -->
     <div id="wrapper">
 
-        <!-- Sidebar -->
-        <ul class="navbar-nav bg-gradient-primary sidebar sidebar-dark accordion" id="accordionSidebar">
-
-            <!-- Sidebar - Brand -->
-            <a class="sidebar-brand d-flex align-items-center justify-content-center" href="/Admin/Home/Index">
-                <div class="sidebar-brand-icon rotate-n-15">
-                    <i class="fas fa-hospital"></i>
-                </div>
-                <div class="sidebar-brand-text mx-3">VinhUni His</div>
+        <aside id="accordionSidebar" class="his-rail" aria-label="Điều hướng">
+            <a class="his-brand" href="/Admin/Home/Index" aria-label="VinhUni HIS">
+                <img src="/assets/his/mark.svg" alt=""><span>VinhUni <b>HIS</b></span>
             </a>
-
-            <!-- Divider -->
-            <hr class="sidebar-divider my-0">
-
-            <!-- Nav Item - Dashboard -->
-            <th:block th:unless="${staffRole == 'DOCTOR' or staffRole == 'CASHIER' or staffRole == 'ACCOUNTING' or staffRole == 'PHARMACY' or staffRole == 'LAB'}">
-                <li class="nav-item">
-                    <a class="nav-link" href="/Admin/Home/Index">
-                        <i class="fas fa-fw fa-tachometer-alt"></i>
-                        <span>Báo cáo tổng quan</span>
-                    </a>
-                </li>
-            </th:block>
-
-            
-            <th:block th:if="${staffRole == 'DOCTOR'}">
-                <hr class="sidebar-divider">
-                <div class="sidebar-heading" style="color: #f8f9fc; font-weight: bold; letter-spacing: 0.5px;">KHÔNG GIAN BÁC SĨ</div>
-
-                <li class="nav-item" th:classappend="${currentController == 'DoctorWorkspace' ? 'active' : ''}">
-                    <a class="nav-link pb-1" href="/Admin/DoctorWorkspace/Index">
-                        <i class="fas fa-fw fa-stethoscope"></i>
-                        <span>Khám trong ngày</span>
-                    </a>
-                </li>
-
-                <li class="nav-item" th:classappend="${currentController == 'DoctorSchedule' ? 'active' : ''}">
-                    <a class="nav-link pb-1" href="/Admin/DoctorSchedule/Personal">
-                        <i class="fas fa-fw fa-calendar-alt"></i>
-                        <span>Lịch trực của tôi</span>
-                    </a>
-                </li>
-
-                <li class="nav-item" th:classappend="${currentController == 'Patient' ? 'active' : ''}">
-                    <a class="nav-link pb-1" href="/Admin/Patient/Index">
-                        <i class="fas fa-fw fa-user-injured"></i>
-                        <span>Bệnh nhân của tôi</span>
-                    </a>
-                </li>
-
-                <li class="nav-item" th:classappend="${currentController == 'Appointment' ? 'active' : ''}">
-                    <a class="nav-link pb-1" href="/Admin/Appointment/Index">
-                        <i class="fas fa-fw fa-calendar-check"></i>
-                        <span>Lịch khám của tôi</span>
-                    </a>
-                </li>
-
-                <li class="nav-item" th:classappend="${currentController == 'MedicalRecord' ? 'active' : ''}">
-                    <a class="nav-link pb-1" href="/Admin/MedicalRecord/Index">
-                        <i class="fas fa-fw fa-file-medical"></i>
-                        <span>Hồ sơ bệnh án</span>
-                    </a>
-                </li>
-
-                <li class="nav-item" th:classappend="${currentController == 'RecordService' ? 'active' : ''}">
-                    <a class="nav-link pb-1" href="/Admin/RecordService/Index">
-                        <i class="fas fa-fw fa-vials"></i>
-                        <span>Chỉ định CLS</span>
-                    </a>
-                </li>
-
-                <li class="nav-item" th:classappend="${currentController == 'Prescription' ? 'active' : ''}">
-                    <a class="nav-link pb-1" href="/Admin/Prescription/Index">
-                        <i class="fas fa-fw fa-prescription-bottle-alt"></i>
-                        <span>Đơn thuốc đã kê</span>
-                    </a>
-                </li>
-            </th:block>
-            <th:block th:if="${staffRole == 'ADMIN' or staffRole == 'EMERGENCY'}">
-                <!-- ═══════ CẤP CỨU ═══════ -->
-                <hr class="sidebar-divider">
-                <div class="sidebar-heading" style="color: #ff6b6b; font-weight: bold; letter-spacing: 0.5px;">🏥 KHOA CẤP CỨU</div>
-
-                <li class="nav-item" th:classappend="${currentController == 'EmergencyWorkspace' ? 'active' : ''}">
-                    <a class="nav-link pb-1" href="/Admin/EmergencyWorkspace/Index">
-                        <i class="fas fa-fw fa-ambulance"></i>
-                        <span>Bàn cấp cứu & Triage</span>
-                    </a>
-                </li>
-            </th:block>
-            <th:block th:if="${staffRole == 'RECEPTION'}">
-                <!-- ═══════ LỄ TÂN ═══════ -->
-                <hr class="sidebar-divider">
-                <div class="sidebar-heading" style="color: #f8f9fc; font-weight: bold; letter-spacing: 0.5px;">TIẾP ĐÓN</div>
-
-                <li class="nav-item" th:classappend="${currentController == 'ReceptionWorkspace' ? 'active' : ''}">
-                    <a class="nav-link pb-1" href="/Admin/ReceptionWorkspace/Index">
-                        <i class="fas fa-fw fa-concierge-bell"></i>
-                        <span>Quầy tiếp đón</span>
-                    </a>
-                </li>
-                
-                <li class="nav-item" th:classappend="${currentController == 'Patient' ? 'active' : ''}">
-                    <a class="nav-link pb-1" href="/Admin/Patient/Index">
-                        <i class="fas fa-fw fa-users"></i>
-                        <span>Danh sách bệnh nhân</span>
-                    </a>
-                </li>
-
-                <li class="nav-item" th:classappend="${currentController == 'DoctorSchedule' ? 'active' : ''}">
-                    <a class="nav-link pb-1" href="/Admin/DoctorSchedule/Index">
-                        <i class="fas fa-fw fa-calendar-check"></i>
-                        <span>Lịch làm việc bác sĩ</span>
-                    </a>
-                </li>
-            </th:block>
-
-            <th:block th:if="${staffRole == 'CASHIER' or staffRole == 'ACCOUNTING'}">
-                <!-- ═══════ THU NGÂN ═══════ -->
-                <hr class="sidebar-divider">
-                <div class="sidebar-heading" style="color: #f8f9fc; font-weight: bold; letter-spacing: 0.5px;">TÀI CHÍNH</div>
-
-                <li class="nav-item" th:classappend="${currentController == 'CashierWorkspace' ? 'active' : ''}">
-                    <a class="nav-link pb-1" href="/Admin/CashierWorkspace/Index">
-                        <i class="fas fa-fw fa-cash-register"></i>
-                        <span>Quầy thanh toán hôm nay</span>
-                    </a>
-                </li>
-                
-                <li class="nav-item" th:classappend="${currentController == 'FinancialReport' ? 'active' : ''}">
-                    <a class="nav-link pb-1" href="/Admin/FinancialReport/Index">
-                        <i class="fas fa-fw fa-chart-line"></i>
-                        <span>Báo cáo doanh thu</span>
-                    </a>
-                </li>
-                
-                <li class="nav-item" th:classappend="${currentController == 'Invoice' ? 'active' : ''}">
-                    <a class="nav-link pb-1" href="/Admin/Invoice/Index">
-                        <i class="fas fa-fw fa-file-invoice-dollar"></i>
-                        <span>Tra cứu toàn bộ hóa đơn</span>
-                    </a>
-                </li>
-                
-                <li class="nav-item" th:classappend="${currentController == 'Patient' ? 'active' : ''}">
-                    <a class="nav-link pb-1" href="/Admin/Patient/Index">
-                        <i class="fas fa-fw fa-users"></i>
-                        <span>Danh sách bệnh nhân</span>
-                    </a>
-                </li>
-            </th:block>
-
-            <th:block th:if="${staffRole == 'PHARMACY'}">
-                <!-- ═══════ DƯỢC & VẬT TƯ ═══════ -->
-                <hr class="sidebar-divider">
-                <div class="sidebar-heading" style="color: #f8f9fc; font-weight: bold; letter-spacing: 0.5px;">DƯỢC & VẬT TƯ</div>
-
-                <li class="nav-item" th:classappend="${currentController == 'PharmacyWorkspace' ? 'active' : ''}">
-                    <a class="nav-link pb-1" href="/Admin/PharmacyWorkspace/Index">
-                        <i class="fas fa-fw fa-pills"></i>
-                        <span>Quầy cấp phát thuốc</span>
-                    </a>
-                </li>
-
-                <li class="nav-item" th:classappend="${currentController == 'Medicine' ? 'active' : ''}">
-                    <a class="nav-link pb-1" href="/Admin/Medicine/Index">
-                        <i class="fas fa-fw fa-capsules"></i>
-                        <span>Quản lý kho thuốc</span>
-                    </a>
-                </li>
-
-                <li class="nav-item" th:classappend="${currentController == 'MedicalSupply' ? 'active' : ''}">
-                    <a class="nav-link pb-1" href="/Admin/MedicalSupply/Index">
-                        <i class="fas fa-fw fa-syringe"></i>
-                        <span>Quản lý vật tư y tế</span>
-                    </a>
-                </li>
-
-                <li class="nav-item" th:classappend="${currentController == 'Prescription' ? 'active' : ''}">
-                    <a class="nav-link pb-1" href="/Admin/Prescription/Index">
-                        <i class="fas fa-fw fa-file-prescription"></i>
-                        <span>Tra cứu đơn thuốc</span>
-                    </a>
-                </li>
-
-            </th:block>
-
-            <th:block th:if="${staffRole == 'LAB'}">
-                <!-- ═══════ CẬN LÂM SÀNG ═══════ -->
-                <hr class="sidebar-divider">
-                <div class="sidebar-heading" style="color: #f8f9fc; font-weight: bold; letter-spacing: 0.5px;">CẬN LÂM SÀNG</div>
-
-                <li class="nav-item" th:classappend="${currentController == 'LabWorkspace' ? 'active' : ''}">
-                    <a class="nav-link pb-1" href="/Admin/LabWorkspace/Index">
-                        <i class="fas fa-fw fa-microscope"></i>
-                        <span>Xét nghiệm & CĐHA</span>
-                    </a>
-                </li>
-
-                <li class="nav-item" th:classappend="${currentController == 'RecordService' ? 'active' : ''}">
-                    <a class="nav-link pb-1" href="/Admin/RecordService/Index">
-                        <i class="fas fa-fw fa-vials"></i>
-                        <span>Tra cứu phiếu dịch vụ</span>
-                    </a>
-                </li>
-
-                <li class="nav-item" th:classappend="${currentController == 'MedicalService' ? 'active' : ''}">
-                    <a class="nav-link pb-1" href="/Admin/MedicalService/Index">
-                        <i class="fas fa-fw fa-list-alt"></i>
-                        <span>Danh mục dịch vụ</span>
-                    </a>
-                </li>
-            </th:block>
-
-            <th:block th:if="${staffRole == 'ADMIN'}">
-                <!-- ═══════ ADMIN: HỆ THỐNG ═══════ -->
-                <hr class="sidebar-divider">
-                <div class="sidebar-heading">Hệ thống</div>
-
-                <li class="nav-item">
-                    <a class="nav-link" href="/Admin/Account/Index">
-                        <i class="fas fa-users-cog"></i>
-                        <span>Tài khoản nhân viên</span>
-                    </a>
-                </li>
-
-                <!-- ═══════ ADMIN: CƠ CẤU & DANH MỤC ═══════ -->
-                <hr class="sidebar-divider">
-                <div class="sidebar-heading">Cơ cấu &amp; Danh mục</div>
-
-                <li class="nav-item">
-                    <a class="nav-link" href="/Admin/Department/Index">
-                        <i class="fas fa-hospital"></i>
-                        <span>Khoa</span>
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" href="/Admin/Room/Index">
-                        <i class="fas fa-door-open"></i>
-                        <span>Phòng</span>
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" href="/Admin/Bed/Index">
-                        <i class="fas fa-bed"></i>
-                        <span>Giường</span>
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" href="/Admin/MedicalService/Index">
-                        <i class="fas fa-hand-holding-medical"></i>
-                        <span>Dịch vụ y tế</span>
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" href="/Admin/IcdDictionary/Index">
-                        <i class="fas fa-book-medical"></i>
-                        <span>Từ điển ICD-10</span>
-                    </a>
-                </li>
-
-                <!-- ═══════ ADMIN: NHÂN SỰ ═══════ -->
-                <hr class="sidebar-divider">
-                <div class="sidebar-heading">Nhân sự &amp; Bệnh nhân</div>
-
-                <li class="nav-item">
-                    <a class="nav-link" href="/Admin/Employee/Index">
-                        <i class="fas fa-user-md"></i>
-                        <span>Nhân viên</span>
-                    </a>
-                </li>
-                
-                <li class="nav-item">
-                    <a class="nav-link" href="/Admin/DoctorSchedule/Index">
-                        <i class="fas fa-calendar-alt"></i>
-                        <span>Lịch làm việc bác sĩ</span>
-                    </a>
-                </li>
-            </th:block>
-
-            <th:block th:if="${staffRole == 'ADMIN' or staffRole == 'RECEPTION' or staffRole == 'NURSE'}">
-                <li class="nav-item">
-                    <a class="nav-link" href="/Admin/Patient/Index">
-                        <i class="fas fa-procedures"></i>
-                        <span>Bệnh nhân</span>
-                    </a>
-                </li>
-            </th:block>
-
-            <th:block th:if="${staffRole == 'ADMIN' or staffRole == 'RECEPTION' or staffRole == 'NURSE'}">
-                <!-- ═══════ NGHIỆP VỤ Y TẾ ═══════ -->
-                <hr class="sidebar-divider">
-                <div class="sidebar-heading">Nghiệp vụ y tế</div>
-                
-                <li class="nav-item">
-                    <a class="nav-link" href="/Admin/Appointment/Index">
-                        <i class="fas fa-calendar-check"></i>
-                        <span>Lịch khám</span>
-                    </a>
-                </li>
-            </th:block>
-
-            <th:block th:if="${staffRole == 'ADMIN'}">
-                <li class="nav-item">
-                    <a class="nav-link" href="/Admin/MedicalRecord/Index">
-                        <i class="fas fa-file-medical"></i>
-                        <span>Hồ sơ bệnh án</span>
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" href="/Admin/RecordService/Index">
-                        <i class="fas fa-vials"></i>
-                        <span>Chỉ định CLS</span>
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" href="/Admin/Prescription/Index">
-                        <i class="fas fa-prescription-bottle-alt"></i>
-                        <span>Đơn thuốc</span>
-                    </a>
-                </li>
-            </th:block>
-
-            <!-- ═══════ HẬU CẦN & TÀI CHÍNH ═══════ -->
-            <th:block th:if="${staffRole == 'ADMIN' or staffRole == 'PHARMACY' or staffRole == 'RECEPTION'}">
-                <hr class="sidebar-divider">
-                <div class="sidebar-heading">Hậu cần &amp; Tài chính</div>
-            </th:block>
-
-            <th:block th:if="${staffRole == 'ADMIN' or staffRole == 'PHARMACY'}">
-                <li class="nav-item">
-                    <a class="nav-link" href="/Admin/Medicine/Index">
-                        <i class="fas fa-capsules"></i>
-                        <span>Kho thuốc</span>
-                    </a>
-                </li>
-            </th:block>
-
-            <th:block th:if="${staffRole == 'ADMIN'}">
-                <li class="nav-item">
-                    <a class="nav-link" href="/Admin/MedicalSupply/Index">
-                        <i class="fas fa-boxes"></i>
-                        <span>Vật tư y tế</span>
-                    </a>
-                </li>
-            </th:block>
-
-            <th:block th:if="${staffRole == 'ADMIN' or staffRole == 'RECEPTION'}">
-                <li class="nav-item">
-                    <a class="nav-link" href="/Admin/Invoice/Index">
-                        <i class="fas fa-file-invoice-dollar"></i>
-                        <span>Hóa đơn</span>
-                    </a>
-                </li>
-            </th:block>
-
-            <th:block th:if="${staffRole == 'ADMIN'}">
-                <!-- ═══════ ADMIN: NỘI DUNG ═══════ -->
-                <hr class="sidebar-divider">
-                <div class="sidebar-heading">Nội dung &amp; Phản hồi</div>
-
-                <li class="nav-item">
-                    <a class="nav-link" href="/Admin/Article/Index">
-                        <i class="fas fa-newspaper"></i>
-                        <span>Bài viết</span>
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" href="/Admin/Contact/Index">
-                        <i class="fas fa-envelope-open-text"></i>
-                        <span>Liên hệ</span>
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" href="/Admin/WebMenu/Index">
-                        <i class="fas fa-sitemap"></i>
-                        <span>Menu Website</span>
-                    </a>
-                </li>
-            </th:block>
-
-            <!-- Divider -->
-            <hr class="sidebar-divider d-none d-md-block">
-
-            <!-- Sidebar Toggler (Sidebar) -->
-            <div class="text-center d-none d-md-inline">
-                <button class="rounded-circle border-0" id="sidebarToggle"></button>
-            </div>
-
-        </ul>
-        <!-- End of Sidebar -->
-
-        <!-- Content Wrapper -->
+            <button type="button" class="his-mobile his-square" id="closeMenu" aria-label="Đóng menu"><svg class="his-icon" aria-hidden="true"><use href="/assets/his/icons.svg#x"></use></svg></button>
+            <nav aria-label="Chức năng">
+                <ul class="his-menu" th:attr="data-role=${staffRole}">
+                    <li class="nav-item" th:if="${staffRole == 'ADMIN' or staffRole == 'NURSE' or staffRole == 'RECEPTION' or staffRole == 'EMERGENCY'}"
+                        th:classappend="${currentController == 'Home' ? 'active' : ''}">
+                        <a class="nav-link" href="/Admin/Home/Index" title="Tổng quan">
+                            <svg class="his-icon" aria-hidden="true"><use href="/assets/his/icons.svg#layout-dashboard"></use></svg>
+                            <span>Tổng quan</span>
+                        </a>
+                    </li>
+                    <li class="his-group" th:if="${staffRole == 'ADMIN' or staffRole == 'RECEPTION' or staffRole == 'EMERGENCY' or staffRole == 'DOCTOR' or staffRole == 'LAB' or staffRole == 'CASHIER' or staffRole == 'ACCOUNTING' or staffRole == 'PHARMACY'}">
+                        <button class="his-section" type="button" aria-expanded="true" aria-controls="menu-desk">
+                            Bàn làm việc <svg class="his-icon" aria-hidden="true"><use href="/assets/his/icons.svg#chevron-down"></use></svg>
+                        </button>
+                        <div class="his-links" id="menu-desk">
+                            <ul>
+                                <li class="nav-item" th:if="${staffRole == 'ADMIN' or staffRole == 'RECEPTION'}"
+                                    th:classappend="${currentController == 'ReceptionWorkspace' ? 'active' : ''}">
+                                    <a class="nav-link" href="/Admin/ReceptionWorkspace/Index" title="Tiếp đón">
+                                        <svg class="his-icon" aria-hidden="true"><use href="/assets/his/icons.svg#concierge-bell"></use></svg>
+                                        <span>Tiếp đón</span>
+                                    </a>
+                                </li>
+                                <li class="nav-item" th:if="${staffRole == 'ADMIN' or staffRole == 'EMERGENCY'}"
+                                    th:classappend="${currentController == 'EmergencyWorkspace' ? 'active' : ''}">
+                                    <a class="nav-link" href="/Admin/EmergencyWorkspace/Index" title="Cấp cứu">
+                                        <svg class="his-icon" aria-hidden="true"><use href="/assets/his/icons.svg#ambulance"></use></svg>
+                                        <span>Cấp cứu</span>
+                                    </a>
+                                </li>
+                                <li class="nav-item" th:if="${staffRole == 'ADMIN' or staffRole == 'DOCTOR'}"
+                                    th:classappend="${currentController == 'DoctorWorkspace' ? 'active' : ''}">
+                                    <a class="nav-link" href="/Admin/DoctorWorkspace/Index" title="Phòng khám">
+                                        <svg class="his-icon" aria-hidden="true"><use href="/assets/his/icons.svg#stethoscope"></use></svg>
+                                        <span>Phòng khám</span>
+                                    </a>
+                                </li>
+                                <li class="nav-item" th:if="${staffRole == 'ADMIN' or staffRole == 'LAB'}"
+                                    th:classappend="${currentController == 'LabWorkspace' ? 'active' : ''}">
+                                    <a class="nav-link" href="/Admin/LabWorkspace/Index" title="Cận lâm sàng">
+                                        <svg class="his-icon" aria-hidden="true"><use href="/assets/his/icons.svg#microscope"></use></svg>
+                                        <span>Cận lâm sàng</span>
+                                    </a>
+                                </li>
+                                <li class="nav-item" th:if="${staffRole == 'ADMIN' or staffRole == 'CASHIER' or staffRole == 'ACCOUNTING'}"
+                                    th:classappend="${currentController == 'CashierWorkspace' ? 'active' : ''}">
+                                    <a class="nav-link" href="/Admin/CashierWorkspace/Index" title="Thu ngân">
+                                        <svg class="his-icon" aria-hidden="true"><use href="/assets/his/icons.svg#wallet"></use></svg>
+                                        <span>Thu ngân</span>
+                                    </a>
+                                </li>
+                                <li class="nav-item" th:if="${staffRole == 'ADMIN' or staffRole == 'PHARMACY'}"
+                                    th:classappend="${currentController == 'PharmacyWorkspace' ? 'active' : ''}">
+                                    <a class="nav-link" href="/Admin/PharmacyWorkspace/Index" title="Cấp phát thuốc">
+                                        <svg class="his-icon" aria-hidden="true"><use href="/assets/his/icons.svg#pill"></use></svg>
+                                        <span>Cấp phát thuốc</span>
+                                    </a>
+                                </li>
+                            </ul>
+                        </div>
+                    </li>
+                    <li class="his-group" th:if="${staffRole == 'ADMIN' or staffRole == 'DOCTOR' or staffRole == 'RECEPTION' or staffRole == 'NURSE' or staffRole == 'CASHIER' or staffRole == 'ACCOUNTING' or staffRole == 'LAB' or staffRole == 'PHARMACY'}">
+                        <button class="his-section" type="button" aria-expanded="true" aria-controls="menu-care">
+                            Khám chữa bệnh <svg class="his-icon" aria-hidden="true"><use href="/assets/his/icons.svg#chevron-down"></use></svg>
+                        </button>
+                        <div class="his-links" id="menu-care">
+                            <ul>
+                                <li class="nav-item" th:if="${staffRole == 'ADMIN' or staffRole == 'DOCTOR' or staffRole == 'RECEPTION' or staffRole == 'NURSE' or staffRole == 'CASHIER' or staffRole == 'ACCOUNTING'}"
+                                    th:classappend="${currentController == 'Patient' ? 'active' : ''}">
+                                    <a class="nav-link" href="/Admin/Patient/Index" title="Bệnh nhân">
+                                        <svg class="his-icon" aria-hidden="true"><use href="/assets/his/icons.svg#users"></use></svg>
+                                        <span>Bệnh nhân</span>
+                                    </a>
+                                </li>
+                                <li class="nav-item" th:if="${staffRole == 'ADMIN' or staffRole == 'DOCTOR' or staffRole == 'RECEPTION' or staffRole == 'NURSE'}"
+                                    th:classappend="${currentController == 'Appointment' ? 'active' : ''}">
+                                    <a class="nav-link" href="/Admin/Appointment/Index" title="Lịch khám">
+                                        <svg class="his-icon" aria-hidden="true"><use href="/assets/his/icons.svg#calendar-check"></use></svg>
+                                        <span>Lịch khám</span>
+                                    </a>
+                                </li>
+                                <li class="nav-item" th:if="${staffRole == 'ADMIN' or staffRole == 'DOCTOR'}"
+                                    th:classappend="${currentController == 'MedicalRecord' ? 'active' : ''}">
+                                    <a class="nav-link" href="/Admin/MedicalRecord/Index" title="Hồ sơ bệnh án">
+                                        <svg class="his-icon" aria-hidden="true"><use href="/assets/his/icons.svg#clipboard-plus"></use></svg>
+                                        <span>Hồ sơ bệnh án</span>
+                                    </a>
+                                </li>
+                                <li class="nav-item" th:if="${staffRole == 'ADMIN' or staffRole == 'DOCTOR' or staffRole == 'LAB'}"
+                                    th:classappend="${currentController == 'RecordService' ? 'active' : ''}">
+                                    <a class="nav-link" href="/Admin/RecordService/Index" title="Chỉ định dịch vụ">
+                                        <svg class="his-icon" aria-hidden="true"><use href="/assets/his/icons.svg#flask-conical"></use></svg>
+                                        <span>Chỉ định dịch vụ</span>
+                                    </a>
+                                </li>
+                                <li class="nav-item" th:if="${staffRole == 'ADMIN' or staffRole == 'DOCTOR' or staffRole == 'PHARMACY'}"
+                                    th:classappend="${currentController == 'Prescription' ? 'active' : ''}">
+                                    <a class="nav-link" href="/Admin/Prescription/Index" title="Đơn thuốc">
+                                        <svg class="his-icon" aria-hidden="true"><use href="/assets/his/icons.svg#file-pen-line"></use></svg>
+                                        <span>Đơn thuốc</span>
+                                    </a>
+                                </li>
+                            </ul>
+                        </div>
+                    </li>
+                    <li class="his-group" th:if="${staffRole == 'ADMIN' or staffRole == 'RECEPTION' or staffRole == 'DOCTOR'}">
+                        <button class="his-section" type="button" aria-expanded="true" aria-controls="menu-staff">
+                            Nhân sự <svg class="his-icon" aria-hidden="true"><use href="/assets/his/icons.svg#chevron-down"></use></svg>
+                        </button>
+                        <div class="his-links" id="menu-staff">
+                            <ul>
+                                <li class="nav-item" th:if="${staffRole == 'ADMIN'}"
+                                    th:classappend="${currentController == 'Employee' ? 'active' : ''}">
+                                    <a class="nav-link" href="/Admin/Employee/Index" title="Nhân viên">
+                                        <svg class="his-icon" aria-hidden="true"><use href="/assets/his/icons.svg#contact-round"></use></svg>
+                                        <span>Nhân viên</span>
+                                    </a>
+                                </li>
+                                <li class="nav-item" th:if="${staffRole == 'ADMIN' or staffRole == 'RECEPTION'}"
+                                    th:classappend="${currentController == 'DoctorSchedule' ? 'active' : ''}">
+                                    <a class="nav-link" href="/Admin/DoctorSchedule/Index" title="Lịch trực bác sĩ">
+                                        <svg class="his-icon" aria-hidden="true"><use href="/assets/his/icons.svg#calendar-days"></use></svg>
+                                        <span>Lịch trực bác sĩ</span>
+                                    </a>
+                                </li>
+                                <li class="nav-item" th:if="${staffRole == 'DOCTOR'}"
+                                    th:classappend="${currentController == 'DoctorSchedule' ? 'active' : ''}">
+                                    <a class="nav-link" href="/Admin/DoctorSchedule/Personal" title="Lịch trực của tôi">
+                                        <svg class="his-icon" aria-hidden="true"><use href="/assets/his/icons.svg#calendar-days"></use></svg>
+                                        <span>Lịch trực của tôi</span>
+                                    </a>
+                                </li>
+                            </ul>
+                        </div>
+                    </li>
+                    <li class="his-group" th:if="${staffRole == 'ADMIN' or staffRole == 'LAB'}">
+                        <button class="his-section" type="button" aria-expanded="true" aria-controls="menu-facility">
+                            Cơ sở và dịch vụ <svg class="his-icon" aria-hidden="true"><use href="/assets/his/icons.svg#chevron-down"></use></svg>
+                        </button>
+                        <div class="his-links" id="menu-facility">
+                            <ul>
+                                <li class="nav-item" th:if="${staffRole == 'ADMIN'}"
+                                    th:classappend="${currentController == 'Department' ? 'active' : ''}">
+                                    <a class="nav-link" href="/Admin/Department/Index" title="Khoa">
+                                        <svg class="his-icon" aria-hidden="true"><use href="/assets/his/icons.svg#hospital"></use></svg>
+                                        <span>Khoa</span>
+                                    </a>
+                                </li>
+                                <li class="nav-item" th:if="${staffRole == 'ADMIN'}"
+                                    th:classappend="${currentController == 'Room' ? 'active' : ''}">
+                                    <a class="nav-link" href="/Admin/Room/Index" title="Phòng">
+                                        <svg class="his-icon" aria-hidden="true"><use href="/assets/his/icons.svg#door-open"></use></svg>
+                                        <span>Phòng</span>
+                                    </a>
+                                </li>
+                                <li class="nav-item" th:if="${staffRole == 'ADMIN'}"
+                                    th:classappend="${currentController == 'Bed' ? 'active' : ''}">
+                                    <a class="nav-link" href="/Admin/Bed/Index" title="Giường bệnh">
+                                        <svg class="his-icon" aria-hidden="true"><use href="/assets/his/icons.svg#bed"></use></svg>
+                                        <span>Giường bệnh</span>
+                                    </a>
+                                </li>
+                                <li class="nav-item" th:if="${staffRole == 'ADMIN' or staffRole == 'LAB'}"
+                                    th:classappend="${currentController == 'MedicalService' ? 'active' : ''}">
+                                    <a class="nav-link" href="/Admin/MedicalService/Index" title="Dịch vụ y tế">
+                                        <svg class="his-icon" aria-hidden="true"><use href="/assets/his/icons.svg#heart-pulse"></use></svg>
+                                        <span>Dịch vụ y tế</span>
+                                    </a>
+                                </li>
+                                <li class="nav-item" th:if="${staffRole == 'ADMIN'}"
+                                    th:classappend="${currentController == 'IcdDictionary' ? 'active' : ''}">
+                                    <a class="nav-link" href="/Admin/IcdDictionary/Index" title="Từ điển ICD-10">
+                                        <svg class="his-icon" aria-hidden="true"><use href="/assets/his/icons.svg#book-open"></use></svg>
+                                        <span>Từ điển ICD-10</span>
+                                    </a>
+                                </li>
+                            </ul>
+                        </div>
+                    </li>
+                    <li class="his-group" th:if="${staffRole == 'ADMIN' or staffRole == 'PHARMACY'}">
+                        <button class="his-section" type="button" aria-expanded="true" aria-controls="menu-stock">
+                            Dược và vật tư <svg class="his-icon" aria-hidden="true"><use href="/assets/his/icons.svg#chevron-down"></use></svg>
+                        </button>
+                        <div class="his-links" id="menu-stock">
+                            <ul>
+                                <li class="nav-item" th:if="${staffRole == 'ADMIN' or staffRole == 'PHARMACY'}"
+                                    th:classappend="${currentController == 'Medicine' ? 'active' : ''}">
+                                    <a class="nav-link" href="/Admin/Medicine/Index" title="Kho thuốc">
+                                        <svg class="his-icon" aria-hidden="true"><use href="/assets/his/icons.svg#pill-bottle"></use></svg>
+                                        <span>Kho thuốc</span>
+                                    </a>
+                                </li>
+                                <li class="nav-item" th:if="${staffRole == 'ADMIN' or staffRole == 'PHARMACY'}"
+                                    th:classappend="${currentController == 'MedicalSupply' ? 'active' : ''}">
+                                    <a class="nav-link" href="/Admin/MedicalSupply/Index" title="Vật tư y tế">
+                                        <svg class="his-icon" aria-hidden="true"><use href="/assets/his/icons.svg#syringe"></use></svg>
+                                        <span>Vật tư y tế</span>
+                                    </a>
+                                </li>
+                            </ul>
+                        </div>
+                    </li>
+                    <li class="his-group" th:if="${staffRole == 'ADMIN' or staffRole == 'CASHIER' or staffRole == 'ACCOUNTING' or staffRole == 'RECEPTION'}">
+                        <button class="his-section" type="button" aria-expanded="true" aria-controls="menu-finance">
+                            Tài chính <svg class="his-icon" aria-hidden="true"><use href="/assets/his/icons.svg#chevron-down"></use></svg>
+                        </button>
+                        <div class="his-links" id="menu-finance">
+                            <ul>
+                                <li class="nav-item" th:if="${staffRole == 'ADMIN' or staffRole == 'CASHIER' or staffRole == 'ACCOUNTING' or staffRole == 'RECEPTION'}"
+                                    th:classappend="${currentController == 'Invoice' ? 'active' : ''}">
+                                    <a class="nav-link" href="/Admin/Invoice/Index" title="Hóa đơn">
+                                        <svg class="his-icon" aria-hidden="true"><use href="/assets/his/icons.svg#receipt-text"></use></svg>
+                                        <span>Hóa đơn</span>
+                                    </a>
+                                </li>
+                                <li class="nav-item" th:if="${staffRole == 'ADMIN' or staffRole == 'CASHIER' or staffRole == 'ACCOUNTING'}"
+                                    th:classappend="${currentController == 'FinancialReport' ? 'active' : ''}">
+                                    <a class="nav-link" href="/Admin/FinancialReport/Index" title="Báo cáo doanh thu">
+                                        <svg class="his-icon" aria-hidden="true"><use href="/assets/his/icons.svg#chart-no-axes-combined"></use></svg>
+                                        <span>Báo cáo doanh thu</span>
+                                    </a>
+                                </li>
+                            </ul>
+                        </div>
+                    </li>
+                    <li class="his-group" th:if="${staffRole == 'ADMIN'}">
+                        <button class="his-section" type="button" aria-expanded="true" aria-controls="menu-admin">
+                            Quản trị <svg class="his-icon" aria-hidden="true"><use href="/assets/his/icons.svg#chevron-down"></use></svg>
+                        </button>
+                        <div class="his-links" id="menu-admin">
+                            <ul>
+                                <li class="nav-item" th:if="${staffRole == 'ADMIN'}"
+                                    th:classappend="${currentController == 'Account' ? 'active' : ''}">
+                                    <a class="nav-link" href="/Admin/Account/Index" title="Tài khoản nhân viên">
+                                        <svg class="his-icon" aria-hidden="true"><use href="/assets/his/icons.svg#user-round-cog"></use></svg>
+                                        <span>Tài khoản nhân viên</span>
+                                    </a>
+                                </li>
+                                <li class="nav-item" th:if="${staffRole == 'ADMIN'}"
+                                    th:classappend="${currentController == 'Article' ? 'active' : ''}">
+                                    <a class="nav-link" href="/Admin/Article/Index" title="Bài viết">
+                                        <svg class="his-icon" aria-hidden="true"><use href="/assets/his/icons.svg#newspaper"></use></svg>
+                                        <span>Bài viết</span>
+                                    </a>
+                                </li>
+                                <li class="nav-item" th:if="${staffRole == 'ADMIN'}"
+                                    th:classappend="${currentController == 'Contact' ? 'active' : ''}">
+                                    <a class="nav-link" href="/Admin/Contact/Index" title="Liên hệ">
+                                        <svg class="his-icon" aria-hidden="true"><use href="/assets/his/icons.svg#mail"></use></svg>
+                                        <span>Liên hệ</span>
+                                    </a>
+                                </li>
+                                <li class="nav-item" th:if="${staffRole == 'ADMIN'}"
+                                    th:classappend="${currentController == 'WebMenu' ? 'active' : ''}">
+                                    <a class="nav-link" href="/Admin/WebMenu/Index" title="Menu website">
+                                        <svg class="his-icon" aria-hidden="true"><use href="/assets/his/icons.svg#network"></use></svg>
+                                        <span>Menu website</span>
+                                    </a>
+                                </li>
+                            </ul>
+                        </div>
+                    </li>
+                </ul>
+            </nav>
+            <button id="foldMenu" type="button" aria-controls="accordionSidebar" aria-expanded="true" title="Thu gọn menu">
+                <svg class="his-icon" aria-hidden="true"><use href="/assets/his/icons.svg#chevrons-left"></use></svg><span>Thu gọn menu</span>
+            </button>
+            <script src="/admin/js/workspace.js"></script>
+        </aside>
+        <div class="his-mask" hidden></div>
         <div id="content-wrapper" class="d-flex flex-column">
-
-            <!-- Main Content -->
             <div id="content">
-
-                <!-- Topbar -->
-                <nav class="navbar navbar-expand navbar-light bg-white topbar mb-4 static-top shadow">
-
-                    <!-- Sidebar Toggle (Topbar) -->
-                    <button id="sidebarToggleTop" class="btn btn-link d-md-none rounded-circle mr-3">
-                        <i class="fa fa-bars"></i>
+                <header class="his-bar">
+                    <button class="his-mobile his-square" id="openMenu" type="button" aria-label="Mở menu" aria-expanded="false" aria-controls="accordionSidebar"><svg class="his-icon" aria-hidden="true"><use href="/assets/his/icons.svg#menu"></use></svg></button>
+                    <a class="his-brand his-mobile" href="/Admin/Home/Index"><img src="/assets/his/mark.svg" alt="">VinhUni HIS</a>
+                    <button type="button" class="his-find" aria-label="Tìm chức năng" aria-haspopup="dialog">
+                        <svg class="his-icon" aria-hidden="true"><use href="/assets/his/icons.svg#search"></use></svg> <span>Tìm chức năng</span><kbd>Ctrl K</kbd>
                     </button>
-
-                    <!-- Topbar Navbar -->
-                    <ul class="navbar-nav ml-auto">
-
-                        <div class="topbar-divider d-none d-sm-block"></div>
-
-                        <!-- Nav Item - User Information -->
-                        <li class="nav-item dropdown no-arrow">
-                            <a class="nav-link dropdown-toggle" href="#" id="userDropdown" role="button"
-                                data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                                <span class="mr-2 d-none d-lg-inline text-gray-600 small">[[${staffName}]]</span>
-                                <img class="img-profile rounded-circle"
-                                    src="/admin/img/undraw_profile.svg">
-                            </a>
-                            <!-- Dropdown - User Information -->
-                            <div class="dropdown-menu dropdown-menu-right shadow animated--grow-in"
-                                aria-labelledby="userDropdown">
-                                <a class="dropdown-item" href="/Admin/Account/Profile">
-                                    <i class="fas fa-user fa-sm fa-fw mr-2 text-gray-400"></i>
-                                    Hồ sơ cá nhân
-                                </a>
-                                <div class="dropdown-divider"></div>
-                                <a class="dropdown-item" href="#" data-toggle="modal" data-target="#logoutModal">
-                                    <i class="fas fa-sign-out-alt fa-sm fa-fw mr-2 text-gray-400"></i>
-                                    Đăng xuất
-                                </a>
-                            </div>
-                        </li>
-
-                    </ul>
-
-                </nav>
-                <!-- End of Topbar -->
-
-                <!-- Begin Page Content -->
-                <div class="container-fluid">
-                    <th:block th:replace="${content}"/>
-                </div>
-                <!-- /.container-fluid -->
-
-            </div>
-            <!-- End of Main Content -->
-
-            <!-- Footer -->
-            <footer class="sticky-footer bg-white">
-                <div class="container my-auto">
-                    <div class="copyright text-center my-auto">
-                        <span>Copyright &copy; VinhUni HIS 2026</span>
+                    <time class="his-today"><svg class="his-icon" aria-hidden="true"><use href="/assets/his/icons.svg#calendar-days"></use></svg> <span></span></time>
+                    <div class="dropdown">
+                        <button type="button" id="userDropdown" th:attr="aria-label=${staffName + ' · ' + roleName}" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                            <span class="his-initials" aria-hidden="true"><svg class="his-icon" aria-hidden="true"><use href="/assets/his/icons.svg#user-round"></use></svg></span>
+                            <span><strong>[[${staffName}]]</strong><small>[[${roleName}]]</small></span>
+                            <svg class="his-icon" aria-hidden="true"><use href="/assets/his/icons.svg#chevron-down"></use></svg>
+                        </button>
+                        <div class="dropdown-menu dropdown-menu-right" aria-labelledby="userDropdown">
+                            <a class="dropdown-item" href="/Admin/Account/Profile"><svg class="his-icon" aria-hidden="true"><use href="/assets/his/icons.svg#user-round"></use></svg> Hồ sơ cá nhân</a>
+                            <a class="dropdown-item" href="#" data-toggle="modal" data-target="#logoutModal"><svg class="his-icon" aria-hidden="true"><use href="/assets/his/icons.svg#log-out"></use></svg> Đăng xuất</a>
+                        </div>
                     </div>
-                </div>
-            </footer>
-            <!-- End of Footer -->
-
+                </header>
+                <main class="container-fluid his-main">
+                    <div class="his-observer" th:if="${workspaceReadOnly == true and currentController != 'EmergencyWorkspace'}">
+                        <svg class="his-icon" aria-hidden="true"><use href="/assets/his/icons.svg#eye"></use></svg> Chỉ xem
+                    </div>
+                    <th:block th:replace="${content}"/>
+                </main>
+            </div>
+            <footer class="his-footer">VinhUni HIS &nbsp; · &nbsp; Bệnh viện Đại học Vinh</footer>
         </div>
-        <!-- End of Content Wrapper -->
-
     </div>
-    <!-- End of Page Wrapper -->
 
-    <!-- Scroll to Top Button-->
-    <a class="scroll-to-top rounded" href="#page-top">
-        <i class="fas fa-angle-up"></i>
-    </a>
+    <dialog id="hisSearch" aria-label="Tìm chức năng">
+        <div class="his-query"><svg class="his-icon" aria-hidden="true"><use href="/assets/his/icons.svg#search"></use></svg>
+            <input type="search" autofocus autocomplete="off" aria-label="Tên chức năng" placeholder="Tìm chức năng…">
+            <button type="button" class="his-square" aria-label="Đóng tìm kiếm"><svg class="his-icon" aria-hidden="true"><use href="/assets/his/icons.svg#x"></use></svg></button>
+        </div>
+        <nav aria-label="Kết quả tìm kiếm"></nav>
+        <p hidden role="status">Không tìm thấy chức năng phù hợp.</p>
+    </dialog>
 
     <!-- Logout Modal-->
     <div class="modal fade" id="logoutModal" tabindex="-1" role="dialog" aria-labelledby="logoutModalLabel"
@@ -527,7 +377,8 @@
     <script src="/admin/vendor/jquery-easing/jquery.easing.min.js"></script>
 
     <!-- Custom scripts for all pages-->
-    <script src="/admin/js/sb-admin-2.min.js"></script>
+    <script src="/assets/his/gsap.min.js"></script>
+<script defer src="/assets/his/records.js"></script>
     <th:block th:replace="${scripts}"/>
 </body>
 

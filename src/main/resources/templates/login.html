@@ -1,30 +1,59 @@
-<!doctype html>
-<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" th:fragment="portal(patient)">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Đăng nhập · Hệ thống bệnh viện</title>
-    <link rel="stylesheet" th:href="@{/css/access.css}">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="${patient ? 'Đăng nhập bệnh nhân · VinhUni Hospital' : 'Đăng nhập nhân viên · VinhUni HIS'}"></title>
+  <link rel="icon" href="/assets/his/mark.svg">
+  <link rel="stylesheet" href="/assets/his/brand.css">
+  <link rel="stylesheet" href="/assets/his/login.css">
+  <script defer src="/assets/his/gsap.min.js"></script>
+  <script defer src="/assets/his/login.js"></script>
 </head>
 <body>
-<header class="masthead"><span class="cross" aria-hidden="true">✚</span> Hệ thống thông tin bệnh viện</header>
-<main class="card">
-    <h1>Đăng nhập</h1>
-    <nav class="portals" aria-label="Loại tài khoản">
-        <a th:href="@{/login(portal='staff')}" th:attr="aria-current=${!patient ? 'page' : null}">Nhân viên</a>
-        <a th:href="@{/login(portal='patient')}" th:attr="aria-current=${patient ? 'page' : null}">Bệnh nhân</a>
-    </nav>
-    <p role="alert" class="alert" th:if="${param.error}">Đăng nhập chưa thành công. Vui lòng kiểm tra loại tài khoản, thông tin đăng nhập hoặc liên hệ quản trị viên.</p>
-    <p role="status" th:if="${param.logout}">Bạn đã đăng xuất.</p>
-    <form method="post" th:action="@{/login}">
-        <input type="hidden" name="portal" th:value="${patient ? 'patient' : 'staff'}">
-        <label for="username" th:text="${patient ? 'Số điện thoại' : 'Tên đăng nhập'}"></label>
-        <input id="username" name="username" th:type="${patient ? 'tel' : 'text'}" th:maxlength="${patient ? 15 : 50}" autocomplete="username" required>
-        <label for="password">Mật khẩu</label>
-        <input id="password" name="password" type="password" autocomplete="current-password" required>
-        <label class="remember" th:if="${patient}"><input type="checkbox" name="remember"> Ghi nhớ đăng nhập trong 7 ngày</label>
-        <button type="submit">Đăng nhập</button>
-    </form>
-</main>
+  <main class="portal">
+    <section class="campus" aria-label="Bệnh viện Đại học Vinh">
+      <a th:href="${patient} ? @{/Home/Index} : null" class="his-brand"><img src="/assets/his/mark.svg" alt=""><span>VinhUni <b>HIS</b></span></a>
+      <div class="intro">
+        <p>Hệ thống thông tin bệnh viện</p>
+        <h1>Bệnh viện<br><span>Đại học Vinh</span></h1>
+      </div>
+      <img class="campus-art" src="/assets/his/campus.svg" alt="">
+    </section>
+    <section class="sign-in">
+      <a th:if="${patient}" class="back" href="/Home/Index"><svg class="his-icon" aria-hidden="true"><use href="/assets/his/icons.svg#arrow-left"></use></svg> Về trang chủ</a>
+      <div class="auth-card">
+        <h2>Đăng nhập</h2>
+        <p class="hint" th:text="${patient ? 'Truy cập hồ sơ sức khỏe và lịch khám của bạn.' : 'Truy cập không gian làm việc của bạn.'}"></p>
+        <nav th:if="${patient}" class="portals" aria-label="Loại tài khoản">
+          <a href="/Admin/Account/Login"><svg class="his-icon" aria-hidden="true"><use href="/assets/his/icons.svg#stethoscope"></use></svg>Nhân viên</a>
+          <a href="/Account/Login" aria-current="page"><svg class="his-icon" aria-hidden="true"><use href="/assets/his/icons.svg#user-round"></use></svg>Bệnh nhân</a>
+        </nav>
+        <p role="alert" th:if="${param.error}" th:text="${patient ? 'Số điện thoại hoặc mật khẩu không chính xác.' : 'Tên đăng nhập hoặc mật khẩu không đúng.'}"></p>
+        <p role="status" th:if="${registered}">Đăng ký thành công. Bạn có thể đăng nhập ngay.</p>
+        <p role="status" th:if="${param.logout}">Bạn đã đăng xuất.</p>
+        <form method="post" th:action="${patient} ? @{/Account/Login} : @{/Admin/Account/Login}">
+          <input type="hidden" name="returnUrl" th:value="${param.returnUrl}">
+          <label th:for="${patient ? 'PhoneNumber' : 'username'}" th:text="${patient ? 'Số điện thoại' : 'Tên đăng nhập'}"></label>
+          <div class="entry">
+            <svg class="his-icon" aria-hidden="true"><use th:attr="href=${patient ? '/assets/his/icons.svg#phone' : '/assets/his/icons.svg#user-round'}"></use></svg>
+            <input th:if="${patient}" id="PhoneNumber" name="PhoneNumber" type="tel" placeholder="Nhập số điện thoại" inputmode="tel" autocomplete="section-patient tel" aria-describedby="patientSuggestion" required>
+            <input th:unless="${patient}" id="username" name="username" type="text" placeholder="Nhập tên đăng nhập" autocomplete="section-staff username" required>
+          </div>
+          <small th:if="${patient}" id="patientSuggestion">Nếu trình duyệt điền tài khoản nhân viên, hãy chọn lại số điện thoại và mật khẩu của bệnh nhân.</small>
+          <label th:for="${patient ? 'Password' : 'password'}">Mật khẩu</label>
+          <div class="entry">
+            <svg class="his-icon" aria-hidden="true"><use href="/assets/his/icons.svg#lock-keyhole"></use></svg>
+            <input type="password" th:id="${patient ? 'Password' : 'password'}" th:name="${patient ? 'Password' : 'password'}" placeholder="Nhập mật khẩu" required th:autocomplete="${patient ? 'section-patient current-password' : 'section-staff current-password'}">
+            <button type="button" class="toggle-password" aria-label="Hiện mật khẩu" aria-pressed="false"><svg class="his-icon" aria-hidden="true"><use href="/assets/his/icons.svg#eye"></use></svg></button>
+          </div>
+          <label class="remember" th:if="${patient}"><input type="checkbox" id="RememberMe" name="RememberMe" value="true"> Ghi nhớ tôi</label>
+          <button class="btn-login" type="submit">Đăng nhập <svg class="his-icon" aria-hidden="true"><use href="/assets/his/icons.svg#arrow-right"></use></svg></button>
+        </form>
+        <p class="help" th:if="${patient}">Chưa có tài khoản? <a href="/Account/Register">Đăng ký ngay</a></p>
+        <p class="help" th:unless="${patient}"><svg class="his-icon" aria-hidden="true"><use href="/assets/his/icons.svg#shield-check"></use></svg> Dành cho nhân viên bệnh viện</p>
+      </div>
+    </section>
+  </main>
 </body>
 </html>
