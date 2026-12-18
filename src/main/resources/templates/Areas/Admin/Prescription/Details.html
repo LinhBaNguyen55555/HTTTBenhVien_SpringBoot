@@ -75,9 +75,9 @@
                             <table class="table medicine-table mb-0">
                                 <thead>
                                     <tr>
-                                        <th width="5%">#</th>
+                                        <th width="5%" class="text-center">#</th>
                                         <th width="30%">Tên thuốc</th>
-                                        <th width="10%">ĐVT</th>
+                                        <th width="10%" class="text-center">ĐVT</th>
                                         <th width="10%" class="text-center">Số lượng</th>
                                         <th width="12%" class="text-right">Đơn giá</th>
                                         <th width="13%" class="text-right">Thành tiền</th>
@@ -90,7 +90,7 @@
 
 
                                         <tr>
-                                            <td><span class="badge badge-light border">[[${st.count}]]</span></td>
+                                            <td class="text-center"><span class="badge badge-light border">[[${st.count}]]</span></td>
                                             <td>
                                                 <div>
                                                     <strong class="text-dark">[[${d.MedicineName ?: 'N/A'}]]</strong>
@@ -99,7 +99,7 @@
 </th:block>
                                                 </div>
                                             </td>
-                                            <td><span class="badge badge-light border">[[${d.Unit ?: 'N/A'}]]</span></td>
+                                            <td class="text-center"><span class="badge badge-light border">[[${d.Unit ?: 'N/A'}]]</span></td>
                                             <td class="text-center font-weight-bold">[[${d.Quantity}]]</td>
                                             <td class="text-right">[[${#numbers.formatDecimal(d.Price ?: 0,1,'POINT',0,'COMMA')}]]đ</td>
                                             <td class="text-right font-weight-bold" style="color: #a18cd1;">[[${#numbers.formatDecimal(d.amount ?: 0,1,'POINT',0,'COMMA')}]]đ</td>

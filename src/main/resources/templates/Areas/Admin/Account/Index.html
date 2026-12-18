@@ -101,7 +101,7 @@
                     <table class="table table-ajax mb-0">
                         <thead>
                             <tr>
-                                <th width="5%">#</th>
+                                <th width="5%" class="text-center">#</th>
                                 <th width="18%"><i class="fas fa-user mr-1"></i> Nhân viên</th>
                                 <th width="15%"><i class="fas fa-at mr-1"></i> Tên đăng nhập</th>
                                 <th width="12%"><i class="fas fa-building mr-1"></i> Khoa</th>
@@ -114,7 +114,7 @@
                         <tbody>
 <th:block th:each="item : ${rows}">
                                 <tr>
-                                    <td class="text-muted">[[${item.AccountId}]]</td>
+                                    <td class="text-center text-muted">[[${item.AccountId}]]</td>
                                     <td>
                                         <strong class="text-dark">[[${item.FullName ?: 'N/A'}]]</strong>
                                     </td>

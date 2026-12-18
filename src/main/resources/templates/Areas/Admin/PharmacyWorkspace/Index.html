@@ -52,7 +52,7 @@
 
 <div class="container-fluid pharmacy-bg py-4">
     <div class="d-flex justify-content-between align-items-center mb-4">
-        <h3 class="font-weight-bold" style="color: #4338ca !important;">
+        <h3 class="font-weight-bold">
             <i class="fas fa-pills mr-2"></i>Bàn Dược & Quản Lý Vật Tư Y Tế
         </h3>
         <span class="text-muted"><i class="fas fa-clock mr-1"></i> [[${#temporals.format(#temporals.createNow(),'EEEE, dd/MM/yyyy HH:mm')}]]</span>
@@ -166,7 +166,7 @@
                                 <tr>
                                     <th>Mã ĐT</th>
                                     <th>Bệnh nhân</th>
-                                    <th>Thanh toán</th>
+                                    <th class="text-center">Thanh toán</th>
                                     <th>Bác sĩ kê</th>
                                     <th>Ngày kê</th>
                                     <th>Chi tiết thuốc</th>
@@ -186,7 +186,7 @@
                                                 [[${item.patient}]]
                                                 <br><small class="text-muted"><i class="fas fa-phone-alt mr-1"></i>[[${item.Phone}]]</small>
                                             </td>
-                                            <td class="align-middle">
+                                            <td class="text-center align-middle">
                                                 <span th:if="${item.paid == -1}" class="badge badge-warning">Cần đối chiếu hóa đơn</span>
                                                 <th:block th:if="${item.paid == 1}">
                                                     <span class="badge badge-success px-2.5 py-1.5 rounded-pill shadow-sm"><i class="fas fa-check-circle mr-1"></i>Đã thanh toán</span>
@@ -313,16 +313,16 @@
                             <div class="card-body p-0">
                                 <table class="table table-sm table-hover mb-0">
                                     <thead class="bg-light">
-                                        <tr><th>Tên thuốc</th><th>Đơn vị</th><th>Tồn kho</th><th>Hạn dùng</th><th>Trạng thái</th></tr>
+                                        <tr><th>Tên thuốc</th><th class="text-center">Đơn vị</th><th class="text-center">Tồn kho</th><th class="text-center">Hạn dùng</th><th class="text-center">Trạng thái</th></tr>
                                     </thead>
                                     <tbody>
                                         <th:block th:each="med : ${expiredMedicines}">
                                             <tr class="table-danger">
                                                 <td class="font-weight-bold">[[${med.MedicineName}]]</td>
-                                                <td>[[${med.Unit}]]</td>
-                                                <td>[[${med.StockQuantity}]]</td>
-                                                <td>[[${med.expiry}]]</td>
-                                                <td><span class="badge badge-expired px-2 py-1">HẾT HẠN</span></td>
+                                                <td class="text-center">[[${med.Unit}]]</td>
+                                                <td class="text-center">[[${med.StockQuantity}]]</td>
+                                                <td class="text-center">[[${med.expiry}]]</td>
+                                                <td class="text-center"><span class="badge badge-expired px-2 py-1">HẾT HẠN</span></td>
                                             </tr>
                                         </th:block>
                                     </tbody>
@@ -340,16 +340,16 @@
                             <div class="card-body p-0">
                                 <table class="table table-sm table-hover mb-0">
                                     <thead class="bg-light">
-                                        <tr><th>Tên thuốc</th><th>Đơn vị</th><th>Tồn kho</th><th>Hạn dùng</th><th>Còn lại</th></tr>
+                                        <tr><th>Tên thuốc</th><th class="text-center">Đơn vị</th><th class="text-center">Tồn kho</th><th class="text-center">Hạn dùng</th><th>Còn lại</th></tr>
                                     </thead>
                                     <tbody>
                                         <th:block th:each="med : ${expiringMedicines}">
 
                                             <tr th:classappend="${med.daysLeft < 30 ? 'table-warning' : ''}">
                                                 <td class="font-weight-bold">[[${med.MedicineName}]]</td>
-                                                <td>[[${med.Unit}]]</td>
-                                                <td>[[${med.StockQuantity}]]</td>
-                                                <td>[[${med.expiry}]]</td>
+                                                <td class="text-center">[[${med.Unit}]]</td>
+                                                <td class="text-center">[[${med.StockQuantity}]]</td>
+                                                <td class="text-center">[[${med.expiry}]]</td>
                                                 <td>
                                                     <th:block th:if="${med.daysLeft < 0}">
                                                         <span class="badge badge-expired px-2">Đã hết hạn</span>
@@ -375,20 +375,20 @@
                             <div class="card-body p-0">
                                 <table class="table table-sm table-hover mb-0">
                                     <thead class="bg-light">
-                                        <tr><th>Tên thuốc</th><th>Hoạt chất</th><th>Đơn vị</th><th>Tồn kho</th><th>Đơn giá</th></tr>
+                                        <tr><th>Tên thuốc</th><th>Hoạt chất</th><th class="text-center">Đơn vị</th><th class="text-center">Tồn kho</th><th class="text-right">Đơn giá</th></tr>
                                     </thead>
                                     <tbody>
                                         <th:block th:each="med : ${lowStockMedicines}">
                                             <tr th:classappend="${med.StockQuantity <= 10 ? 'table-danger' : 'table-warning'}">
                                                 <td class="font-weight-bold">[[${med.MedicineName}]]</td>
                                                 <td>[[${med.ActiveIngredient}]]</td>
-                                                <td>[[${med.Unit}]]</td>
-                                                <td>
+                                                <td class="text-center">[[${med.Unit}]]</td>
+                                                <td class="text-center">
                                                     <span class="font-weight-bold" th:classappend="${med.StockQuantity <= 10 ? 'text-danger' : 'text-warning'}">
                                                         [[${med.StockQuantity}]]
                                                     </span>
                                                 </td>
-                                                <td>[[${#numbers.formatInteger(med.Price,1,'POINT')}]] đ</td>
+                                                <td class="text-right">[[${#numbers.formatInteger(med.Price,1,'POINT')}]] đ</td>
                                             </tr>
                                         </th:block>
                                     </tbody>
@@ -406,14 +406,14 @@
                             <div class="card-body p-0">
                                 <table class="table table-sm table-hover mb-0">
                                     <thead class="bg-light">
-                                        <tr><th>Tên vật tư</th><th>Đơn vị</th><th>Tồn kho</th><th>Nhà cung cấp</th></tr>
+                                        <tr><th>Tên vật tư</th><th class="text-center">Đơn vị</th><th class="text-center">Tồn kho</th><th>Nhà cung cấp</th></tr>
                                     </thead>
                                     <tbody>
                                         <th:block th:each="sup : ${lowStockSupplies}">
                                             <tr th:classappend="${sup.StockQuantity <= 5 ? 'table-danger' : 'table-warning'}">
                                                 <td class="font-weight-bold">[[${sup.SupplyName}]]</td>
-                                                <td>[[${sup.Unit}]]</td>
-                                                <td class="font-weight-bold text-danger">[[${sup.StockQuantity}]]</td>
+                                                <td class="text-center">[[${sup.Unit}]]</td>
+                                                <td class="text-center font-weight-bold text-danger">[[${sup.StockQuantity}]]</td>
                                                 <td>[[${sup.Supplier}]]</td>
                                             </tr>
                                         </th:block>

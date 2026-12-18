@@ -247,19 +247,19 @@
                     <table class="table table-ajax">
                         <thead>
                             <tr>
-                                <th width="5%"><i class="fas fa-hashtag"></i></th>
+                                <th width="5%" class="text-center"><i class="fas fa-hashtag"></i></th>
                                 <th width="25%"><i class="fas fa-hospital mr-1"></i> Tên khoa</th>
                                 <th width="15%"><i class="fas fa-tag mr-1"></i> Loại khoa</th>
                                 <th width="25%"><i class="fas fa-map-marker-alt mr-1"></i> Vị trí</th>
-                                <th width="10%"><i class="fas fa-users mr-1"></i> NV</th>
-                                <th width="10%"><i class="fas fa-door-open mr-1"></i> Phòng</th>
+                                <th width="10%" class="text-center"><i class="fas fa-users mr-1"></i> NV</th>
+                                <th width="10%" class="text-center"><i class="fas fa-door-open mr-1"></i> Phòng</th>
                                 <th width="15%" class="text-center"><i class="fas fa-cog mr-1"></i> Thao tác</th>
                             </tr>
                         </thead>
                         <tbody>
                             <th:block th:each="item : ${rows}">
                                 <tr>
-                                    <td>
+                                    <td class="text-center">
                                         <span class="icon-circle">
                                             <i class="fas fa-hospital"></i>
                                         </span>
@@ -272,12 +272,12 @@
                                     <td>
                                         <i class="fas fa-map-marker-alt text-danger mr-1"></i>[[${item.Location}]]
                                     </td>
-                                    <td>
+                                    <td class="text-center">
                                         <span class="badge-dept badge-khoa">
                                             <i class="fas fa-user-md"></i> [[${item.employeeCount}]]
                                         </span>
                                     </td>
-                                    <td>
+                                    <td class="text-center">
                                         <span class="badge-dept badge-phong">
                                             <i class="fas fa-door-open"></i> [[${item.roomCount}]]
                                         </span>

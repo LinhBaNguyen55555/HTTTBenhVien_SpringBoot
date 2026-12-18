@@ -225,14 +225,14 @@
                         <table class="table table-hover align-middle mb-0 queue-table">
                             <thead>
                                 <tr>
-                                    <th class="text-center" width="5%">STT</th>
-                                    <th width="15%">Loại khám</th>
-                                    <th width="15%">Giờ / Lượt khám</th>
-                                    <th width="25%">Bệnh nhân</th>
-                                    <th width="10%">Giới tính</th>
-                                    <th width="15%">Lý do khám / Notes</th>
-                                    <th class="text-center" width="15%">Trạng thái</th>
-                                    <th class="text-center" width="10%">Thao tác</th>
+                                    <th class="text-center">STT</th>
+                                    <th>Loại khám</th>
+                                    <th>Giờ / Lượt khám</th>
+                                    <th>Bệnh nhân</th>
+                                    <th class="text-center">Giới tính</th>
+                                    <th>Lý do khám / ghi chú</th>
+                                    <th class="text-center">Trạng thái</th>
+                                    <th class="text-center">Thao tác</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -264,7 +264,7 @@
                                                 <div class="font-weight-bold text-dark">[[${item.PatientName}]]</div>
                                                 <small class="text-muted"><i class="fas fa-phone-alt mr-1"></i>[[${item.Phone}]] | Mã BN: [[${item.PatientId}]]</small>
                                             </td>
-                                            <td>
+                                            <td class="text-center">
                                                 <th:block th:if="${item.Gender == true}">
                                                     <span class="text-info"><i class="fas fa-mars mr-1"></i>Nam</span>
                                                 </th:block>

@@ -55,7 +55,7 @@
                                 <th width="25%"><i class="fas fa-heading mr-1"></i> Tên Menu</th>
                                 <th width="25%"><i class="fas fa-link mr-1"></i> Đường dẫn (URL)</th>
                                 <th width="15%"><i class="fas fa-level-up-alt mr-1"></i> Menu cha</th>
-                                <th width="10%"><i class="fas fa-sort-numeric-down mr-1"></i> Thứ tự</th>
+                                <th width="10%" class="text-center"><i class="fas fa-sort-numeric-down mr-1"></i> Thứ tự</th>
                                 <th width="15%" style="white-space: nowrap;"><i class="fas fa-user-shield mr-1"></i> Quyền truy cập</th>
                                 <th width="10%" class="text-center"><i class="fas fa-cog mr-1"></i> Thao tác</th>
                             </tr>
@@ -80,7 +80,7 @@
                                             <span class="badge badge-primary badge-loai">Menu gốc</span>
 </th:block>
                                     </td>
-                                    <td><span class="font-weight-bold">[[${item.DisplayOrder}]]</span></td>
+                                    <td class="text-center"><span class="font-weight-bold">[[${item.DisplayOrder}]]</span></td>
                                     <td>
 <th:block th:if="${!#strings.isEmpty(item.RoleRequired)}">
                                             <span class="badge badge-dark badge-loai">[[${#strings.equalsIgnoreCase(item.RoleRequired,'all') ? 'Tất cả' : item.RoleRequired}]]</span>

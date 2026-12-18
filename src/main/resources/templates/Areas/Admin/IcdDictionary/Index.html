@@ -102,7 +102,7 @@
             <table class="table table-hover mb-0">
                 <thead class="bg-light">
                     <tr>
-                        <th width="15%" class="pl-4">Mã ICD</th>
+                        <th width="15%" class="text-center pl-4">Mã ICD</th>
                         <th width="35%">Tên bệnh</th>
                         <th width="25%">Chương/Nhóm</th>
                         <th width="15%" class="text-center">Trạng thái</th>
@@ -112,7 +112,7 @@
                 <tbody>
                     <th:block th:each="item : ${rows}">
                         <tr>
-                            <td class="pl-4">
+                            <td class="text-center pl-4">
                                 <span class="icd-code-badge">[[${item.ICD_Code}]]</span>
                             </td>
                             <td>

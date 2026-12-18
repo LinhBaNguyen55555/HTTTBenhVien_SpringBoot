@@ -71,7 +71,7 @@
                     <table class="table table-ajax">
                         <thead>
                             <tr>
-                                <th width="5%"><i class="fas fa-hashtag"></i></th>
+                                <th width="5%" class="text-center"><i class="fas fa-hashtag"></i></th>
                                 <th width="20%"><i class="fas fa-door-closed mr-1"></i> Số phòng</th>
                                 <th width="25%"><i class="fas fa-hospital mr-1"></i> Thuộc khoa</th>
                                 <th width="25%"><i class="fas fa-tag mr-1"></i> Loại phòng</th>
@@ -81,7 +81,7 @@
                         <tbody>
 <th:block th:each="item : ${rows}">
                                 <tr>
-                                    <td><span class="icon-circle"><i class="fas fa-door-open"></i></span></td>
+                                    <td class="text-center"><span class="icon-circle"><i class="fas fa-door-open"></i></span></td>
                                     <td><strong>[[${item.RoomNumber}]]</strong></td>
                                     <td>
                                         <span class="badge badge-primary badge-loai">[[${item.DeptName}]]</span>

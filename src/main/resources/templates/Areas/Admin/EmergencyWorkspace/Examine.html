@@ -324,7 +324,7 @@
                                 <tr>
                                     <th>Dịch vụ</th>
                                     <th>Thời điểm</th>
-                                    <th>Trạng thái</th>
+                                    <th class="text-center">Trạng thái</th>
                                     <th>Kết quả</th>
                                 </tr>
                             </thead>
@@ -339,7 +339,7 @@
                                         <tr>
                                             <td class="font-weight-bold text-dark">[[${rs.ServiceName}]]</td>
                                             <td>[[${rs.emergencyDate}]]</td>
-                                            <td>
+                                            <td class="text-center">
                                                 <th:block th:if="${rs.displayStatus == 'Đã có kết quả'}">
                                                     <span class="badge badge-success">Đã hoàn thành</span>
                                                 </th:block>

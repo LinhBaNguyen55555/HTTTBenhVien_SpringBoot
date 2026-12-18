@@ -86,7 +86,7 @@
                             <table class="table item-table mb-0">
                                 <thead>
                                     <tr>
-                                        <th width="5%">#</th>
+                                        <th width="5%" class="text-center">#</th>
                                         <th width="12%">Loại</th>
                                         <th width="35%">Tên khoản mục</th>
                                         <th width="12%" class="text-center">Số lượng</th>
@@ -99,7 +99,7 @@
                                     <th:block th:each="d, iter : ${lines}">
 
                                         <tr>
-                                            <td><span class="badge badge-light border">[[${iter.count}]]</span></td>
+                                            <td class="text-center"><span class="badge badge-light border">[[${iter.count}]]</span></td>
                                             <td>
                                                 <th:block th:switch="${d.ItemType}">
 <span th:case="'Tiền khám'" class="item-type-badge" style="background: #e8f5e9; color: #2e7d32;">🩺 Tiền khám</span>

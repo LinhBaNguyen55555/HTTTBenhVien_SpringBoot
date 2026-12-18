@@ -92,19 +92,19 @@
                     <table class="table table-ajax">
                         <thead>
                             <tr>
-                                <th width="5%"><i class="fas fa-hashtag"></i></th>
+                                <th width="5%" class="text-center"><i class="fas fa-hashtag"></i></th>
                                 <th width="15%"><i class="fas fa-bed mr-1"></i> Số giường</th>
                                 <th width="20%"><i class="fas fa-door-open mr-1"></i> Thuộc phòng</th>
                                 <th width="20%"><i class="fas fa-hospital mr-1"></i> Thuộc khoa</th>
-                                <th width="15%"><i class="fas fa-money-bill-wave mr-1"></i> Giá/Ngày</th>
-                                <th width="15%"><i class="fas fa-info-circle mr-1"></i> Trạng thái</th>
+                                <th width="15%" class="text-right"><i class="fas fa-money-bill-wave mr-1"></i> Giá/Ngày</th>
+                                <th width="15%" class="text-center"><i class="fas fa-info-circle mr-1"></i> Trạng thái</th>
                                 <th width="10%" class="text-center"><i class="fas fa-cog mr-1"></i> Thao tác</th>
                             </tr>
                         </thead>
                         <tbody>
 <th:block th:each="item : ${rows}">
                                 <tr>
-                                    <td><span class="icon-circle"><i class="fas fa-bed"></i></span></td>
+                                    <td class="text-center"><span class="icon-circle"><i class="fas fa-bed"></i></span></td>
                                     <td><strong>[[${item.BedNumber}]]</strong></td>
                                     <td>
                                         <span class="badge badge-primary badge-loai">Phòng [[${item.RoomNumber}]]</span>
@@ -112,12 +112,12 @@
                                     <td>
                                         <span class="badge badge-info badge-loai">[[${item.DeptName}]]</span>
                                     </td>
-                                    <td>
+                                    <td class="text-right">
                                         <span class="text-success font-weight-bold">
                                             [[${#numbers.formatDecimal(item.PricePerDay ?: 0,1,'POINT',0,'COMMA')}]] VNĐ
                                         </span>
                                     </td>
-                                    <td>
+                                    <td class="text-center">
 <th:block th:if="${item.IsOccupied == true}">
                                             <span class="badge badge-danger badge-loai">Có bệnh nhân</span>
 </th:block>

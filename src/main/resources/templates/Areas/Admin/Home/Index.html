@@ -194,8 +194,8 @@
                             <thead>
                                 <tr>
                                     <th>Bệnh nhân</th>
-                                    <th>Ngày khám</th>
-                                    <th>Trạng thái</th>
+                                    <th class="text-center">Ngày khám</th>
+                                    <th class="text-center">Trạng thái</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -209,8 +209,8 @@
                                                 </div>
                                             </div>
                                         </td>
-                                        <td>[[${app.date}]]</td>
-                                        <td>
+                                        <td class="text-center">[[${app.date}]]</td>
+                                        <td class="text-center">
                                             <th:block th:switch="${app.status}">
 <span th:case="'New'" class="badge badge-info">Mới</span>
                                                 <span th:case="'Confirmed'" class="badge badge-success">Đã xác nhận</span>
@@ -282,15 +282,15 @@
                             <thead>
                                 <tr>
                                     <th>BN</th>
-                                    <th>Số tiền</th>
-                                    <th>Trạng thái</th>
+                                    <th class="text-right">Số tiền</th>
+                                    <th class="text-center">Trạng thái</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 <tr th:each="inv : ${recentInvoices}">
                                         <td class="font-weight-bold">[[${inv.fullName}]]</td>
-                                        <td class="text-primary">[[${inv.total}]]</td>
-                                        <td>
+                                        <td class="text-right text-primary">[[${inv.total}]]</td>
+                                        <td class="text-center">
                                             <span th:if="${inv.status != null and paidStatuses.contains(inv.status)}" class="badge badge-success">Đã thu</span>
                                             <span th:unless="${inv.status != null and paidStatuses.contains(inv.status)}" class="badge badge-warning">Chờ thu</span>
                                         </td>

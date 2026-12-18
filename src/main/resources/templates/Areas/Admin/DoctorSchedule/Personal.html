@@ -25,8 +25,8 @@
                                 <tr>
                                     <th>Ngày làm việc</th>
                                     <th>Ca trực</th>
-                                    <th>Giới hạn ca khám</th>
-                                    <th>Trạng thái</th>
+                                    <th class="text-center">Giới hạn ca khám</th>
+                                    <th class="text-center">Trạng thái</th>
                                     <th>Ghi chú</th>
                                 </tr>
                             </thead>
@@ -43,7 +43,7 @@
                                             <span th:unless="${{'Sáng','Chiều','Tối'}.contains(item.ShiftType)}" class="badge badge-secondary px-3 py-2">[[${item.ShiftType}]]</span>
                                         </td>
                                         <td class="text-center font-weight-bold text-success">[[${item.MaxAppointments}]]</td>
-                                        <td>
+                                        <td class="text-center">
                                             <span th:if="${item.IsAvailable == true}" class="text-success"><i class="fas fa-check-circle"></i> Đang mở</span>
                                             <span th:unless="${item.IsAvailable == true}" class="text-danger"><i class="fas fa-times-circle"></i> Đã đóng</span>
                                         </td>

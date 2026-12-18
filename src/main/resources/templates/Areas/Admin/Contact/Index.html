@@ -90,7 +90,7 @@
                     <table class="table table-ajax mb-0">
                         <thead>
                             <tr>
-                                <th width="3%"></th>
+                                <th width="3%" class="text-center"></th>
                                 <th width="15%"><i class="fas fa-user mr-1"></i> Người gửi</th>
                                 <th width="15%"><i class="fas fa-at mr-1"></i> Liên hệ</th>
                                 <th width="15%"><i class="fas fa-tag mr-1"></i> Chủ đề</th>
@@ -130,8 +130,8 @@
                                     </td>
                                     <td class="text-center">
                                         <div class="btn-group shadow-sm">
-                                            <a th:href="@{/Admin/Contact/Details/{id}(id=${item.ContactID})}" class="btn btn-sm btn-gradient-info btn-sm-gradient text-white" title="Xem & Xử lý"><i class="fas fa-eye"></i></a>
-                                            <a th:href="@{/Admin/Contact/Delete/{id}(id=${item.ContactID})}" class="btn btn-sm btn-gradient-danger btn-sm-gradient text-white" title="Xóa"><i class="fas fa-trash"></i></a>
+                                            <a th:href="@{/Admin/Contact/Details/{id}(id=${item.ContactID})}" class="btn btn-action btn-action-middle" title="Xem & Xử lý"><i class="fas fa-eye"></i></a>
+                                            <a th:href="@{/Admin/Contact/Delete/{id}(id=${item.ContactID})}" class="btn btn-action btn-action-delete" title="Xóa"><i class="fas fa-trash"></i></a>
                                         </div>
                                     </td>
                                 </tr>

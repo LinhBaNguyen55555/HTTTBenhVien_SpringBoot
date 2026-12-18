@@ -94,10 +94,10 @@
                             <tr>
                                 <th width="18%"><i class="fas fa-user-injured mr-1"></i> Bệnh nhân</th>
                                 <th width="15%"><i class="fas fa-user-md mr-1"></i> Bác sĩ</th>
-                                <th width="12%"><i class="fas fa-calendar mr-1"></i> Ngày khám</th>
+                                <th width="12%" class="text-center"><i class="fas fa-calendar mr-1"></i> Ngày khám</th>
                                 <th width="20%"><i class="fas fa-diagnoses mr-1"></i> Chẩn đoán</th>
-                                <th width="10%"><i class="fas fa-book-medical mr-1"></i> Mã ICD</th>
-                                <th width="10%"><i class="fas fa-heartbeat mr-1"></i> Sinh tồn</th>
+                                <th width="10%" class="text-center"><i class="fas fa-book-medical mr-1"></i> Mã ICD</th>
+                                <th width="10%" class="text-center"><i class="fas fa-heartbeat mr-1"></i> Sinh tồn</th>
                                 <th width="15%" class="text-center"><i class="fas fa-cog mr-1"></i> Thao tác</th>
                             </tr>
                         </thead>
@@ -116,7 +116,7 @@
                                     <td>
                                         <span class="text-info font-weight-bold" style="font-size: 0.85rem;">[[${item.doctorName ?: 'N/A'}]]</span>
                                     </td>
-                                    <td>
+                                    <td class="text-center">
                                         <span class="font-weight-bold">[[${item.date ?: 'N/A'}]]</span>
                                     </td>
                                     <td>
@@ -124,7 +124,7 @@
                                             [[${item.Diagnosis ?: 'Chưa có'}]]
                                         </div>
                                     </td>
-                                    <td>
+                                    <td class="text-center">
                                         <th:block th:if="${!#strings.isEmpty(item.IcdCode)}">
                                             <span class="badge badge-loai" style="background: #e8edfc; color: #667eea;" th:title="${item.DiseaseName}">[[${item.IcdCode}]]</span>
                                         </th:block>
@@ -132,7 +132,7 @@
                                             <span class="text-muted">—</span>
                                         </th:block>
                                     </td>
-                                    <td>
+                                    <td class="text-center">
                                         <th:block th:if="${!#strings.isEmpty(item.BloodPressure) or item.PulseRate != null}">
                                             <div style="font-size: 0.75rem; line-height: 1.6;">
                                                 <th:block th:if="${!#strings.isEmpty(item.BloodPressure)}">

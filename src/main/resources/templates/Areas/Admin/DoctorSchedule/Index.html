@@ -1,7 +1,6 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{Areas/Admin/Shared/_Layout :: page(~{::content}, 'Quản lý Lịch làm việc Bác sĩ', ~{::scripts})}">
 <th:block th:fragment="content">
-<link rel="stylesheet" href="/admin/vendor/datatables/dataTables.bootstrap4.min.css">
 <div class="alert alert-danger" th:if="${error != null}" th:text="${error}"></div>
 <div class="d-sm-flex align-items-center justify-content-between mb-4">
     <h1 class="h3 mb-0 text-gray-800">Quản lý Lịch làm việc</h1>
@@ -48,8 +47,8 @@
                         <th>Bác sĩ</th>
                         <th>Ngày làm việc</th>
                         <th>Ca trực</th>
-                        <th>Giới hạn ca khám</th>
-                        <th>Trạng thái</th>
+                        <th class="text-center">Giới hạn ca khám</th>
+                        <th class="text-center">Trạng thái</th>
                         <th:block th:if="${staffRole == 'ADMIN'}">
                             <th class="text-center">Hành động</th>
                         </th:block>
@@ -85,8 +84,8 @@
 </th:block>
 
                             </td>
-                            <td>[[${item.MaxAppointments}]]</td>
-                            <td>
+                            <td class="text-center">[[${item.MaxAppointments}]]</td>
+                            <td class="text-center">
 
 <th:block th:if="${item.IsAvailable == true}">
 <span class="text-success"><i class="fas fa-check-circle"></i> Đang nhận khách</span>
