@@ -1,8 +1,22 @@
 <th:block th:fragment="avatar(doctor)">
-    <img th:if="${doctor.avatar != null}" th:src="${doctor.avatar}" th:alt="${doctor.FullName}"
-         style="width: 200px; height: 200px; object-fit: cover; border-radius: 50%;"
-         onerror="this.hidden=true; this.nextElementSibling.hidden=false">
-    <span role="img" th:attr="aria-label=${doctor.FullName}" th:hidden="${doctor.avatar != null}"
-          style="display: inline-grid; place-items: center; width: 200px; height: 200px; border-radius: 50%; background: #0d8abc; color: white; font: bold 80px Arial, sans-serif"
-          th:text="${doctor.initials}"></span>
+    <span class="physician-photo">
+        <img th:if="${doctor.avatar != null}" th:src="${doctor.avatar}" th:alt="${doctor.FullName}" loading="lazy"
+             onerror="this.hidden=true; this.nextElementSibling.hidden=false">
+        <span role="img" th:attr="aria-label=${doctor.FullName}" th:hidden="${doctor.avatar != null}"
+              th:text="${doctor.initials}"></span>
+    </span>
 </th:block>
+
+<article th:fragment="card(doctor)" class="physician-card" data-result
+         th:data-group="${doctor.DeptName}" th:data-search="|${doctor.FullName} ${doctor.Specialty ?: ''} ${doctor.DeptName ?: ''}|">
+    <th:block th:replace="~{Shared/Components/DoctorAvatar/Default :: avatar(${doctor})}"/>
+    <h3 th:text="${doctor.FullName}"></h3>
+    <p class="physician-field" th:if="${doctor.Specialty}" th:text="${doctor.Specialty}"></p>
+    <p th:if="${doctor.DeptName}"><i class="bi bi-hospital me-2" aria-hidden="true"></i>[[${doctor.DeptName}]]</p>
+    <div class="care-actions">
+        <a class="care-button secondary" th:attr="aria-label=|Xem chi tiết bác sĩ ${doctor.FullName}|" th:href="@{/Doctor/Details(id=${doctor.EmpID})}">Xem chi tiết</a>
+        <a class="care-button" th:attr="aria-label=|Đặt lịch với bác sĩ ${doctor.FullName}|" th:href="@{/Booking/Index(doctorId=${doctor.EmpID})}">
+            <i class="bi bi-calendar2-check" aria-hidden="true"></i>Đặt lịch
+        </a>
+    </div>
+</article>

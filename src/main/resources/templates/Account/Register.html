@@ -1,133 +1,55 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{Shared/_Layout :: page(~{::content}, 'Đăng ký tài khoản')}">
 <th:block th:fragment="content">
-<div class="auth-wrapper">
-    <div class="container">
-        <div class="row justify-content-center align-items-center min-vh-100">
-            <div class="col-md-6">
-                <div class="auth-card" data-aos="fade-up">
-                    <div class="auth-header text-center">
-                        <div class="auth-icon">
-                            <i class="fas fa-user-plus"></i>
-                        </div>
-                        <h3>Tạo tài khoản mới</h3>
-                        <p class="text-muted">Đăng ký để sử dụng các dịch vụ y tế trực tuyến</p>
+<main class="care-page auth-wrapper">
+    <div class="auth-card register-card">
+        <div class="auth-header text-center">
+            <i class="auth-icon bi bi-person-plus" aria-hidden="true"></i>
+            <h1>Tạo tài khoản mới</h1>
+            <p>Đăng ký để sử dụng các dịch vụ y tế trực tuyến.</p>
+        </div>
+        <form th:action="@{/Account/Register}" method="post" class="mt-4">
+            <div th:if="${formError}" role="alert" class="alert alert-danger border-0 shadow-sm small" th:text="${formError}"></div>
+            <div class="form-floating mb-3">
+                <input id="FullName" th:value="${fullName}" name="FullName" autocomplete="name" type="text" class="form-control" placeholder="Họ tên" required />
+                <label for="FullName">Họ và tên</label>
+                <span class="text-danger small" th:if="${fieldErrors != null}" th:text="${fieldErrors['FullName']}"></span>
+            </div>
+            <div class="form-floating mb-3">
+                <input id="PhoneNumber" th:value="${phoneNumber}" name="PhoneNumber" autocomplete="tel" type="tel" class="form-control" placeholder="Số điện thoại" required />
+                <label for="PhoneNumber">Số điện thoại</label>
+                <span class="text-danger small" th:if="${fieldErrors != null}" th:text="${fieldErrors['PhoneNumber']}"></span>
+            </div>
+            <div class="row gx-3">
+                <div class="col-md-6">
+                    <div class="form-floating mb-3">
+                        <input id="Password" name="Password" autocomplete="new-password" type="password" class="form-control" placeholder="Mật khẩu" required />
+                        <label for="Password">Mật khẩu</label>
+                        <span class="text-danger small" th:if="${fieldErrors != null}" th:text="${fieldErrors['Password']}"></span>
                     </div>
-
-                    <form th:action="@{/Account/Register}" method="post" class="mt-4">
-                        <div th:if="${formError}" class="alert alert-danger border-0 shadow-sm small" th:text="${formError}"></div>
-
-                        <div class="form-floating mb-3">
-                            <input id="FullName" th:value="${fullName}" name="FullName" type="text" class="form-control" placeholder="Họ tên" required />
-                            <label for="FullName">Họ và tên</label>
-                            <span class="text-danger small" th:if="${fieldErrors != null}" th:text="${fieldErrors['FullName']}"></span>
-                            
-                        </div>
-
-                        <div class="form-floating mb-3">
-                            <input id="PhoneNumber" th:value="${phoneNumber}" name="PhoneNumber" type="tel" class="form-control" placeholder="Số điện thoại" required />
-                            <label for="PhoneNumber">Số điện thoại</label>
-                            <span class="text-danger small" th:if="${fieldErrors != null}" th:text="${fieldErrors['PhoneNumber']}"></span>
-                            
-                        </div>
-
-                        <div class="row">
-                            <div class="col-md-6">
-                                <div class="form-floating mb-3">
-                                    <input id="Password" name="Password" type="password" class="form-control" placeholder="Mật khẩu" required />
-                                    <label for="Password">Mật khẩu</label>
-                            <span class="text-danger small" th:if="${fieldErrors != null}" th:text="${fieldErrors['Password']}"></span>
-                                    
-                                </div>
-                            </div>
-                            <div class="col-md-6">
-                                <div class="form-floating mb-3">
-                                    <input id="ConfirmPassword" name="ConfirmPassword" type="password" class="form-control" placeholder="Xác nhận" required />
-                                    <label for="ConfirmPassword">Xác nhận mật khẩu</label>
-                            <span class="text-danger small" th:if="${fieldErrors != null}" th:text="${fieldErrors['ConfirmPassword']}"></span>
-                                    
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="form-check mb-4 small">
-                            <input class="form-check-input" type="checkbox" id="terms" required>
-                            <label class="form-check-label text-muted" for="terms">
-                                Tôi đồng ý với các <a href="#" class="text-primary">Điều khoản & Chính sách</a> của bệnh viện.
-                            </label>
-                        </div>
-
-                        <button type="submit" class="btn btn-primary w-100 py-3 fw-bold shadow-sm">
-                            ĐĂNG KÝ TÀI KHOẢN
-                        </button>
-
-                        <div class="auth-footer text-center mt-4">
-                            <p class="mb-0">Đã có tài khoản? <a href="/Account/Login" class="fw-bold">Đăng nhập</a></p>
-                        </div>
-                    </form>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-floating mb-3">
+                        <input id="ConfirmPassword" name="ConfirmPassword" autocomplete="new-password" type="password" class="form-control" placeholder="Xác nhận" required />
+                        <label for="ConfirmPassword">Xác nhận mật khẩu</label>
+                        <span class="text-danger small" th:if="${fieldErrors != null}" th:text="${fieldErrors['ConfirmPassword']}"></span>
+                    </div>
                 </div>
             </div>
-        </div>
+            <div class="form-check mb-4 small">
+                <input class="form-check-input" type="checkbox" id="terms" required>
+                <label class="form-check-label text-muted" for="terms">
+                    Tôi đồng ý với các <a href="/Home/Privacy" target="_blank" rel="noopener" class="text-primary">Điều khoản &amp; Chính sách</a> của bệnh viện.
+                </label>
+            </div>
+            <button type="submit" class="btn btn-primary w-100 py-3 fw-semibold shadow-sm">
+                Đăng ký tài khoản
+            </button>
+            <div class="auth-footer text-center mt-4">
+                <p class="mb-0">Đã có tài khoản? <a href="/Account/Login" class="fw-bold">Đăng nhập</a></p>
+            </div>
+        </form>
     </div>
-</div>
-
-<style>
-    .auth-wrapper {
-        background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
-        min-height: 100vh;
-        margin-top: -80px;
-        padding-top: 80px;
-        padding-bottom: 50px;
-    }
-
-    .auth-card {
-        background: rgba(255, 255, 255, 0.9);
-        backdrop-filter: blur(10px);
-        border-radius: 20px;
-        padding: 40px;
-        box-shadow: 0 15px 35px rgba(0,0,0,0.1);
-        border: 1px solid rgba(255,255,255,0.2);
-    }
-
-    .auth-icon {
-        width: 70px;
-        height: 70px;
-        background: linear-gradient(45deg, #28a745, #11998e);
-        color: white;
-        border-radius: 50%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 30px;
-        margin: 0 auto 20px;
-        box-shadow: 0 10px 20px rgba(40, 167, 69, 0.3);
-    }
-
-    .form-floating > .form-control:focus {
-        border-color: #28a745;
-        box-shadow: 0 0 0 0.25rem rgba(40, 167, 69, 0.1);
-    }
-
-    .btn-primary {
-        background: linear-gradient(45deg, #28a745, #38ef7d);
-        border: none;
-        transition: all 0.3s;
-    }
-
-    .btn-primary:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 10px 20px rgba(40, 167, 69, 0.3);
-    }
-
-    .auth-footer a {
-        color: #28a745;
-        text-decoration: none;
-        transition: color 0.3s;
-    }
-
-    .auth-footer a:hover {
-        color: #1e7e34;
-        text-decoration: underline;
-    }
-</style>
-</th:block></html>
+</main>
+</th:block>
+</html>

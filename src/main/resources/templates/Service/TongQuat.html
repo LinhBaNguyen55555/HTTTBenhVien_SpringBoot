@@ -1,12 +1,12 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{Shared/_Layout :: page(~{::content}, 'Gói khám tổng quát')}">
 <th:block th:fragment="content">
-<main class="main">
-    <section class="packages-section section">
+<main class="main care-page service-page">
+    <section class="packages-section section care-tint">
         <div class="container" data-aos="fade-up">
-            <div class="section-title text-center mb-5">
-                <h2>Gói khám sức khỏe tổng quát</h2>
-                <p class="text-muted mx-auto" style="max-width: 700px;">
+            <div class="care-intro mb-5">
+                <h1>Gói khám sức khỏe tổng quát</h1>
+                <p class="mx-auto">
                     Chủ động bảo vệ sức khỏe bản thân và gia đình với các gói khám được thiết kế khoa học, phù hợp với mọi độ tuổi và nhu cầu.
                 </p>
             </div>
@@ -32,7 +32,7 @@
                             </ul>
                         </div>
                         <div class="package-footer">
-                            <a href="/Booking/Index" class="btn btn-outline-primary rounded-pill w-100 py-2">Đăng ký ngay</a>
+                            <a href="/Booking/Index" class="care-button secondary w-100">Đăng ký ngay</a>
                         </div>
                     </div>
                 </div>
@@ -58,7 +58,7 @@
                             </ul>
                         </div>
                         <div class="package-footer">
-                            <a href="/Booking/Index" class="btn btn-primary rounded-pill w-100 py-2">Đăng ký ngay</a>
+                            <a href="/Booking/Index" class="care-button w-100">Đăng ký ngay</a>
                         </div>
                     </div>
                 </div>
@@ -83,7 +83,7 @@
                             </ul>
                         </div>
                         <div class="package-footer">
-                            <a href="/Booking/Index" class="btn btn-outline-primary rounded-pill w-100 py-2">Đăng ký ngay</a>
+                            <a href="/Booking/Index" class="care-button secondary w-100">Đăng ký ngay</a>
                         </div>
                     </div>
                 </div>
@@ -91,106 +91,4 @@
         </div>
     </section>
 </main>
-
-<style>
-    .packages-section {
-        padding: 140px 0 100px;
-        background-color: #f4f7ff;
-    }
-
-    .package-card {
-        background: #fff;
-        border-radius: 24px;
-        padding: 40px 30px;
-        position: relative;
-        transition: all 0.3s ease;
-        border: 1px solid rgba(0,0,0,0.05);
-        display: flex;
-        flex-direction: column;
-    }
-
-    .package-card:hover {
-        transform: translateY(-10px);
-        box-shadow: 0 20px 40px rgba(0,0,0,0.08);
-    }
-
-    .package-card.featured {
-        border: 2px solid var(--accent-color);
-        transform: scale(1.05);
-        z-index: 1;
-    }
-
-    .featured-badge {
-        position: absolute;
-        top: -15px;
-        left: 50%;
-        transform: translateX(-50%);
-        background: var(--accent-color);
-        color: #fff;
-        padding: 6px 20px;
-        border-radius: 20px;
-        font-size: 0.85rem;
-        font-weight: 600;
-        text-transform: uppercase;
-    }
-
-    .package-header {
-        text-align: center;
-        margin-bottom: 30px;
-    }
-
-    .package-header i {
-        font-size: 3rem;
-        margin-bottom: 15px;
-        display: block;
-    }
-
-    .package-header.basic i { color: #6c757d; }
-    .package-header.standard i { color: var(--accent-color); }
-    .package-header.vip i { color: #ffc107; }
-
-    .package-header h3 {
-        font-size: 1.5rem;
-        font-weight: 700;
-        margin-bottom: 10px;
-    }
-
-    .package-header .price {
-        font-size: 2.5rem;
-        font-weight: 800;
-        color: var(--heading-color);
-    }
-
-    .package-header .price span {
-        font-size: 1rem;
-        font-weight: 600;
-        color: #999;
-    }
-
-    .package-body {
-        flex-grow: 1;
-        margin-bottom: 30px;
-    }
-
-    .package-body ul li {
-        margin-bottom: 12px;
-        color: #555;
-        font-size: 0.95rem;
-        display: flex;
-        align-items: center;
-    }
-
-    .package-body ul li i {
-        color: #28a745;
-        margin-right: 12px;
-        font-size: 1.2rem;
-    }
-
-    @media (max-width: 992px) {
-        .package-card.featured {
-            transform: scale(1);
-            margin: 20px 0;
-        }
-    }
-</style>
 </th:block></html>

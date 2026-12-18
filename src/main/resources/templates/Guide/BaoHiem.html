@@ -1,33 +1,33 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{Shared/_Layout :: page(~{::content}, 'Hướng dẫn bảo hiểm y tế')}">
 <th:block th:fragment="content">
-<main class="main">
-    <section class="insurance-section section">
+<main class="main care-page guide-page">
+    <section class="insurance-section section care-tint">
         <div class="container" data-aos="fade-up">
-            <div class="section-title text-center mb-5">
-                <h2>Hướng dẫn bảo hiểm y tế</h2>
-                <p class="text-muted">Thông tin cần thiết về quyền lợi và thủ tục khi sử dụng thẻ BHYT tại Bệnh viện Đại học Vinh.</p>
+            <div class="care-intro">
+                <h1>Hướng dẫn bảo hiểm y tế</h1>
+                <p>Thông tin cần thiết về quyền lợi và thủ tục khi sử dụng thẻ BHYT tại Bệnh viện Đại học Vinh.</p>
             </div>
 
             <div class="row g-4">
                 <div class="col-lg-6">
-                    <div class="info-card h-100 p-4 rounded-4 shadow-sm bg-white border-top border-primary border-4">
-                        <h3 class="h4 text-primary mb-4"><i class="bi bi-file-earmark-text me-2"></i>Hồ sơ cần chuẩn bị</h3>
+                    <div class="info-card h-100">
+                        <h2><i class="bi bi-file-earmark-text" aria-hidden="true"></i>Hồ sơ cần chuẩn bị</h2>
                         <ul class="list-group list-group-flush">
                             <li class="list-group-item d-flex align-items-center">
-                                <i class="bi bi-check-circle-fill text-success me-3"></i>
+                                <i class="bi bi-check-circle-fill me-3" aria-hidden="true"></i>
                                 Thẻ Bảo hiểm y tế còn giá trị sử dụng.
                             </li>
                             <li class="list-group-item d-flex align-items-center">
-                                <i class="bi bi-check-circle-fill text-success me-3"></i>
+                                <i class="bi bi-check-circle-fill me-3" aria-hidden="true"></i>
                                 Căn cước công dân gắn chíp (hoặc ứng dụng VNeID).
                             </li>
                             <li class="list-group-item d-flex align-items-center">
-                                <i class="bi bi-check-circle-fill text-success me-3"></i>
+                                <i class="bi bi-check-circle-fill me-3" aria-hidden="true"></i>
                                 Giấy chuyển tuyến (nếu khám trái tuyến).
                             </li>
                             <li class="list-group-item d-flex align-items-center">
-                                <i class="bi bi-check-circle-fill text-success me-3"></i>
+                                <i class="bi bi-check-circle-fill me-3" aria-hidden="true"></i>
                                 Giấy hẹn tái khám (nếu có).
                             </li>
                         </ul>
@@ -35,56 +35,56 @@
                 </div>
 
                 <div class="col-lg-6">
-                    <div class="info-card h-100 p-4 rounded-4 shadow-sm bg-white border-top border-success border-4">
-                        <h3 class="h4 text-success mb-4"><i class="bi bi-shield-plus me-2"></i>Mức hưởng bảo hiểm</h3>
-                        <div class="benefit-item mb-3">
-                            <div class="d-flex justify-content-between mb-1">
-                                <span class="fw-bold">Đúng tuyến</span>
-                                <span class="badge bg-success">80% - 100%</span>
+                    <div class="info-card benefits h-100">
+                        <h2><i class="bi bi-shield-plus" aria-hidden="true"></i>Mức hưởng bảo hiểm</h2>
+                        <div class="benefit-item">
+                            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                                <span class="fw-semibold">Đúng tuyến</span>
+                                <span class="badge">80% - 100%</span>
                             </div>
-                            <p class="small text-muted">Áp dụng khi có giấy chuyển viện hoặc thuộc đối tượng ưu tiên.</p>
-                        </div>
-                        <div class="benefit-item mb-3">
-                            <div class="d-flex justify-content-between mb-1">
-                                <span class="fw-bold">Thông tuyến (Nội trú)</span>
-                                <span class="badge bg-primary">100%</span>
-                            </div>
-                            <p class="small text-muted">Hưởng theo mức đúng tuyến khi điều trị nội trú tại bệnh viện tuyến tỉnh/trung ương.</p>
+                            <p>Áp dụng khi có giấy chuyển viện hoặc thuộc đối tượng ưu tiên.</p>
                         </div>
                         <div class="benefit-item">
-                            <div class="d-flex justify-content-between mb-1">
-                                <span class="fw-bold">Trái tuyến (Ngoại trú)</span>
-                                <span class="badge bg-secondary">Tự túc</span>
+                            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                                <span class="fw-semibold">Thông tuyến (Nội trú)</span>
+                                <span class="badge">100%</span>
                             </div>
-                            <p class="small text-muted">Người bệnh tự chi trả chi phí khám bệnh ngoại trú nếu không có giấy chuyển tuyến.</p>
+                            <p>Hưởng theo mức đúng tuyến khi điều trị nội trú tại bệnh viện tuyến tỉnh/trung ương.</p>
+                        </div>
+                        <div class="benefit-item">
+                            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                                <span class="fw-semibold">Trái tuyến (Ngoại trú)</span>
+                                <span class="badge self-pay">Tự túc</span>
+                            </div>
+                            <p>Người bệnh tự chi trả chi phí khám bệnh ngoại trú nếu không có giấy chuyển tuyến.</p>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <div class="mt-5 faq-box p-4 bg-light rounded-4">
-                <h3 class="h5 mb-4 fw-bold">Các câu hỏi thường gặp</h3>
+            <div class="faq-box">
+                <h2>Các câu hỏi thường gặp</h2>
                 <div class="accordion" id="insuranceFaq">
-                    <div class="accordion-item border-0 mb-2 rounded-3 overflow-hidden shadow-sm">
-                        <h2 class="accordion-header">
-                            <button class="accordion-button collapsed fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#faq1">
+                    <div class="accordion-item">
+                        <h3 class="accordion-header">
+                            <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faq1" aria-expanded="false" aria-controls="faq1">
                                 Có cần mang thẻ BHYT giấy khi đã có VNeID không?
                             </button>
-                        </h2>
+                        </h3>
                         <div id="faq1" class="accordion-collapse collapse" data-bs-parent="#insuranceFaq">
-                            <div class="accordion-body bg-white">
+                            <div class="accordion-body">
                                 Không cần. Bệnh viện chấp nhận hình ảnh thẻ BHYT trên ứng dụng VssID hoặc tích hợp trong VNeID mức độ 2.
                             </div>
                         </div>
                     </div>
-                    <div class="accordion-item border-0 rounded-3 overflow-hidden shadow-sm">
-                        <h2 class="accordion-header">
-                            <button class="accordion-button collapsed fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#faq2">
+                    <div class="accordion-item">
+                        <h3 class="accordion-header">
+                            <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faq2" aria-expanded="false" aria-controls="faq2">
                                 Khám BHYT vào thứ 7, Chủ nhật có được không?
                             </button>
-                        </h2>
+                        </h3>
                         <div id="faq2" class="accordion-collapse collapse" data-bs-parent="#insuranceFaq">
-                            <div class="accordion-body bg-white">
+                            <div class="accordion-body">
                                 Có. Bệnh viện Đại học Vinh tổ chức khám BHYT tất cả các ngày trong tuần (bao gồm cả thứ 7 và Chủ nhật) để phục vụ người dân.
                             </div>
                         </div>
@@ -94,28 +94,4 @@
         </div>
     </section>
 </main>
-
-<style>
-    .insurance-section {
-        padding: 140px 0 100px;
-        background-color: #f0f4f8;
-    }
-
-    .info-card {
-        transition: transform 0.3s ease;
-    }
-
-    .info-card:hover {
-        transform: translateY(-5px);
-    }
-
-    .accordion-button:not(.collapsed) {
-        background-color: rgba(23, 92, 221, 0.1);
-        color: var(--accent-color);
-    }
-
-    .accordion-button:focus {
-        box-shadow: none;
-    }
-</style>
 </th:block></html>

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<body>
+<th:block th:fragment="intro(active, title, subtitle)">
+    <div class="about-banner">
+        <div class="container">
+            <div class="hero-label"><i class="bi bi-heart-pulse" aria-hidden="true"></i> Bệnh viện Đại học Vinh</div>
+            <h1 th:text="${title}"></h1>
+            <p th:text="${subtitle}"></p>
+        </div>
+    </div>
+    <nav class="about-nav" aria-label="Giới thiệu bệnh viện">
+        <div class="container">
+            <a href="/About" th:attr="aria-current=${active == 'about' ? 'page' : null}">Tổng quan</a>
+            <a href="/About/LichSu" th:attr="aria-current=${active == 'history' ? 'page' : null}">Lịch sử hình thành</a>
+            <a href="/About/TamNhinSuMenh" th:attr="aria-current=${active == 'vision-mission' ? 'page' : null}">Tầm nhìn &amp; Sứ mệnh</a>
+            <a href="/About/CoSoVatChat" th:attr="aria-current=${active == 'facilities' ? 'page' : null}">Cơ sở vật chất</a>
+        </div>
+    </nav>
+</th:block>
+
+<div th:fragment="purpose" class="about-purpose">
+    <div>
+        <h2><i class="bi bi-eye" aria-hidden="true"></i>Tầm nhìn</h2>
+        <p>Trở thành hệ thống y tế hàng đầu Việt Nam, mang đến dịch vụ chăm sóc sức khỏe toàn diện với chất lượng quốc tế.</p>
+    </div>
+    <div>
+        <h2><i class="bi bi-bullseye" aria-hidden="true"></i>Sứ mệnh</h2>
+        <p>Cung cấp dịch vụ y tế chất lượng cao, an toàn và hiệu quả cho mọi đối tượng. Xây dựng môi trường y tế chuyên nghiệp, thân thiện nơi bệnh nhân được tôn trọng và quan tâm.</p>
+    </div>
+</div>
+
+<div th:fragment="next(title, description, link, label)" class="about-next">
+    <div class="container">
+        <div>
+            <h2 th:text="${title}"></h2>
+            <p th:text="${description}"></p>
+        </div>
+        <a class="care-button secondary" th:href="${link}" th:attr="aria-label=${label == 'Xem thêm' ? label + ' về ' + title : null}">
+            <i th:if="${link == '/Booking/Index'}" class="bi bi-calendar-check" aria-hidden="true"></i>
+            <span th:text="${label}"></span>
+            <i th:unless="${link == '/Booking/Index'}" class="bi bi-arrow-right" aria-hidden="true"></i>
+        </a>
+    </div>
+</div>
+</body>
+</html>

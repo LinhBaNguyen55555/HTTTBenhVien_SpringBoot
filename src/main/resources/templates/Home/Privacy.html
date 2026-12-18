@@ -1,7 +1,17 @@
 <!DOCTYPE html>
-<html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{Shared/_Layout :: page(~{::content}, 'Privacy Policy')}">
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{Shared/_Layout :: page(~{::content}, 'Thông tin bảo mật')}">
 <th:block th:fragment="content">
-<h1>Privacy Policy</h1>
-
-<p>Use this page to detail your site's privacy policy.</p>
-</th:block></html>
+<main class="care-page">
+    <section class="container" aria-label="Privacy Policy">
+        <div class="col-lg-8 mx-auto">
+            <h1 class="h2 mb-4">Thông tin bảo mật</h1>
+            <p>Khi đăng ký, bạn cung cấp họ tên, số điện thoại và mật khẩu để tạo tài khoản bệnh nhân.</p>
+            <p>Sau khi đăng nhập, bạn có thể quản lý hồ sơ, đặt lịch khám và xem lịch sử khám của mình hoặc người thân đã liên kết.</p>
+            <p>Nếu dùng chung thiết bị, hãy bỏ chọn “Ghi nhớ tôi” và đăng xuất sau khi sử dụng.</p>
+            <p>Để hỏi về việc sử dụng thông tin cá nhân hoặc yêu cầu hỗ trợ tài khoản, vui lòng
+                <a href="/Contact/Index">liên hệ bệnh viện</a> hoặc gọi <a href="tel:19001234">1900 1234</a>.</p>
+        </div>
+    </section>
+</main>
+</th:block>
+</html>

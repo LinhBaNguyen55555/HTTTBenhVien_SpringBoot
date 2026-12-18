@@ -163,6 +163,20 @@ class WorkspaceLoginTests {
     }
 
     @Test
+    void patientLoginRestoresDoctorFromSavedBookingRequest() throws Exception {
+        patient(digest(password), true);
+        var visit = mvc.perform(get("/Booking/Index?doctorId=14"))
+                .andExpect(redirectedUrl("/Account/Login")).andReturn();
+        var session = (MockHttpSession) visit.getRequest().getSession(false);
+        var response = mvc.perform(post("/Account/Login").session(session).with(csrf())
+                        .param("PhoneNumber", login).param("Password", password).param("returnUrl", ""))
+                .andExpect(status().is3xxRedirection()).andReturn().getResponse();
+        var target = org.springframework.web.util.UriComponentsBuilder.fromUriString(response.getRedirectedUrl()).build();
+        assertThat(target.getPath()).isEqualTo("/Booking/Index");
+        assertThat(target.getQueryParams().getFirst("doctorId")).isEqualTo("14");
+    }
+
+    @Test
     void originalPatientFormRemembersSessionAndReturnsToBooking() throws Exception {
         patient(digest(password), true);
         String target = "/Booking/Index?doctorId=2";

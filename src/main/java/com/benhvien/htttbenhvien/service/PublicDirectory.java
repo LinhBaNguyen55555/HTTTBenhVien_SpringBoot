@@ -17,6 +17,22 @@ public class PublicDirectory {
     private final JdbcClient db;
     public PublicDirectory(JdbcClient db) { this.db = db; }
 
+    public List<Map<String,Object>> latestNews() {
+        return db.sql("""
+                SELECT TOP (3) Title, Slug, Category, CONVERT(varchar(10),PublishDate,103) AS dateShort
+                FROM dbo.Articles WHERE Status='Published' ORDER BY PublishDate DESC, ArticleID ASC
+                """).query().listOfRows();
+    }
+
+    public Map<String,Object> overview() {
+        return db.sql("""
+                SELECT (SELECT COUNT(*) FROM dbo.Employees WHERE JobTitle LIKE N'%Bác sĩ%') AS doctors,
+                       (SELECT COUNT(*) FROM dbo.Departments d JOIN dbo.DeptTypes t ON t.DeptTypeID=d.DeptTypeID
+                        WHERE TRIM(t.DeptTypeName) IN (N'Lâm sàng',N'Cận lâm sàng',N'Cấp cứu')) AS departments,
+                       (SELECT COUNT(*) FROM dbo.MedicalServices) AS services
+                """).query().singleRow();
+    }
+
     public List<Map<String,Object>> doctors(boolean featured) {
         String sql = (featured ? "SELECT TOP (6) " : "SELECT ") + DOCTORS + " WHERE e.JobTitle LIKE N'%Bác sĩ%' ORDER BY "
                 + (featured ? "e.FullName,e.EmpID" : "d.DeptName,e.FullName,e.EmpID");

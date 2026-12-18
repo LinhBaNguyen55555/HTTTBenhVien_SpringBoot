@@ -12,6 +12,8 @@ public class HomeController {
     @GetMapping({"/","/Home","/Home/Index"})
     String index(Model model) {
         model.addAttribute("doctors",directory.doctors(true));
+        model.addAttribute("latestNews",directory.latestNews());
+        model.addAttribute("overview",directory.overview());
         return "Home/Index";
     }
 

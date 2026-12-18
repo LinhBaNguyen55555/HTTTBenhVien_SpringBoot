@@ -1,26 +1,23 @@
 <th:block th:fragment="widget">
 <!-- ==================== VINHUNI AI ASSISTANT CHATBOT WIDGET ==================== -->
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
 
 <div id="vinhuni-chatbot-container">
-    <!-- Floating Launcher Bubble -->
-    <button id="chatbot-launcher" title="Chat với Trợ lý ảo AI VinhUni">
-        <div class="launcher-pulse"></div>
-        <i class="fas fa-robot"></i>
-        <span class="launcher-tooltip">Hỏi Trợ lý AI! 🩺</span>
+
+    <button id="chatbot-launcher" type="button" aria-controls="chatbot-window" aria-expanded="false" aria-label="Hỏi trợ lý ảo">
+        <i class="bi bi-chat-dots-fill" aria-hidden="true"></i>
+        <span class="launcher-tooltip">Hỏi trợ lý ảo</span>
     </button>
 
-    <!-- Chat Window Container -->
-    <div id="chatbot-window">
+    <div id="chatbot-window" role="dialog" aria-label="Trợ lý ảo VinhUni" inert>
         <!-- Chat Header -->
         <div class="chatbot-header">
             <div class="header-info">
                 <div class="avatar-wrapper">
-                    <i class="fas fa-user-md-chat">🤖</i>
+                    <i class="bi bi-chat-dots-fill" aria-hidden="true"></i>
                     <span class="status-dot"></span>
                 </div>
                 <div class="title-wrapper">
-                    <h5>VinhUni AI Assistant</h5>
+                    <h5>Trợ lý ảo VinhUni</h5>
                     <p><span class="pulsing-online-text"></span> Đang trực tuyến</p>
                 </div>
             </div>
@@ -44,7 +41,7 @@
 
         <!-- Chat Input Form -->
         <div class="chatbot-input-area">
-            <input type="text" id="chatbot-input-field" placeholder="Nhập câu hỏi y tế hoặc dịch vụ..." autocomplete="off" />
+            <input type="text" id="chatbot-input-field" aria-label="Nhập câu hỏi" placeholder="Nhập câu hỏi y tế hoặc dịch vụ..." autocomplete="off" />
             <button id="chatbot-send-btn" title="Gửi câu hỏi">
                 <i class="fas fa-paper-plane"></i>
             </button>
@@ -52,99 +49,57 @@
     </div>
 </div>
 
-<!-- ==================== PREMIUM GLASSMORPHIC CSS STYLES ==================== -->
 <style>
-    /* Absolute reset namespace */
     #vinhuni-chatbot-container {
         position: fixed;
-        bottom: 90px;
-        right: 25px;
-        z-index: 999999;
-        font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        bottom: 18px;
+        right: 18px;
+        z-index: 1031;
     }
 
-    /* Floating Bubble Launcher */
     #chatbot-launcher {
-        position: relative;
-        width: 60px;
-        height: 60px;
-        border-radius: 50%;
-        background: linear-gradient(135deg, #0d6efd 0%, #00d2ff 100%);
-        border: none;
-        color: white;
-        font-size: 26px;
-        cursor: pointer;
-        box-shadow: 0 8px 24px rgba(13, 110, 253, 0.4);
         display: flex;
         align-items: center;
         justify-content: center;
-        transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-        outline: none;
-    }
-
-    #chatbot-launcher:hover {
-        transform: scale(1.1) rotate(12deg);
-        box-shadow: 0 12px 30px rgba(0, 210, 255, 0.6);
-    }
-
-    #chatbot-launcher i {
-        transition: transform 0.3s;
-    }
-
-    #chatbot-launcher:hover i {
-        transform: scale(1.05);
-    }
-
-    /* Launcher Pulse Glow */
-    .launcher-pulse {
-        position: absolute;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 100%;
+        width: 48px;
+        height: 48px;
         border-radius: 50%;
-        border: 2px solid #00d2ff;
-        animation: chatbotGlowPulse 2s infinite;
-        pointer-events: none;
-    }
-
-    /* Launcher Tooltip */
-    .launcher-tooltip {
-        position: absolute;
-        right: 75px;
-        background: rgba(15, 23, 42, 0.9);
+        border: 1px solid white;
         color: white;
-        padding: 8px 14px;
-        border-radius: 8px;
-        font-size: 13px;
-        font-weight: 600;
-        white-space: nowrap;
-        opacity: 0;
-        transform: translateX(10px);
-        transition: all 0.3s;
-        pointer-events: none;
-        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
-        border: 1px solid rgba(255, 255, 255, 0.1);
+        background: var(--accent-color);
+        font-size: 21px;
+        box-shadow: 0 5px 16px rgba(13, 80, 190, .24);
     }
 
-    #chatbot-launcher:hover .launcher-tooltip {
-        opacity: 1;
-        transform: translateX(0);
+    #chatbot-launcher:hover { background: var(--deep-blue); }
+    .launcher-tooltip { display: none; }
+    [data-chat-slot] #vinhuni-chatbot-container { position: static; }
+    [data-chat-slot] #chatbot-launcher {
+        width: 100%;
+        gap: 8px;
+        border: 1px solid #bbd2fb;
+        border-radius: 10px;
+        background: white;
+        color: var(--accent-color);
+        box-shadow: none;
+        padding: 0 16px;
     }
+    [data-chat-slot] .launcher-tooltip { display: inline; font-size: 14px; font-weight: 600; }
+    [data-chat-slot] #chatbot-window { bottom: 18px; }
 
-    /* Chat Window Container - PREMIUM GLASSMORPHISM */
     #chatbot-window {
-        position: absolute;
-        bottom: 75px;
-        right: 0;
+        position: fixed;
+        z-index: 1032;
+        bottom: 78px;
+        right: 18px;
+        max-height: calc(100dvh - 94px);
+        visibility: hidden;
         width: 380px;
         height: 520px;
         border-radius: 16px;
-        background: rgba(18, 28, 45, 0.82);
-        backdrop-filter: blur(25px) saturate(180%);
-        -webkit-backdrop-filter: blur(25px) saturate(180%);
-        border: 1px solid rgba(255, 255, 255, 0.12);
-        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+        background: var(--page-tint);
+        border: 1px solid var(--line);
+        box-shadow: 0 16px 52px rgb(16 42 67 / 20%);
         display: flex;
         flex-direction: column;
         overflow: hidden;
@@ -156,6 +111,7 @@
     }
 
     #chatbot-window.active {
+        visibility: visible;
         opacity: 1;
         transform: translateY(0) scale(1);
         pointer-events: auto;
@@ -164,7 +120,8 @@
     /* Chat Header */
     .chatbot-header {
         padding: 15px 20px;
-        background: linear-gradient(90deg, rgba(13, 110, 253, 0.3) 0%, rgba(0, 210, 255, 0.15) 100%);
+        background: #103c77;
+        color: white;
         border-bottom: 1px solid rgba(255, 255, 255, 0.08);
         display: flex;
         justify-content: space-between;
@@ -212,7 +169,7 @@
 
     .title-wrapper p {
         margin: 2px 0 0 0;
-        color: rgba(255, 255, 255, 0.6);
+        color: #e8f1ff;
         font-size: 11px;
     }
 
@@ -229,7 +186,7 @@
     #chatbot-close {
         background: none;
         border: none;
-        color: rgba(255, 255, 255, 0.6);
+        color: #e8f1ff;
         font-size: 18px;
         cursor: pointer;
         transition: color 0.2s;
@@ -259,7 +216,7 @@
         background: transparent;
     }
     #chatbot-messages::-webkit-scrollbar-thumb {
-        background: rgba(255, 255, 255, 0.15);
+        background: #c0d2e7;
         border-radius: 10px;
     }
 
@@ -276,15 +233,15 @@
 
     .chat-bubble.bot {
         align-self: flex-start;
-        background: rgba(255, 255, 255, 0.06);
-        color: rgba(255, 255, 255, 0.95);
-        border: 1px solid rgba(255, 255, 255, 0.05);
+        background: white;
+        color: var(--heading-color);
+        border: 1px solid var(--line);
         border-top-left-radius: 2px;
     }
 
     .chat-bubble.user {
         align-self: flex-end;
-        background: linear-gradient(135deg, #0d6efd 0%, #0099ff 100%);
+        background: var(--accent-color);
         color: white;
         border-top-right-radius: 2px;
         box-shadow: 0 4px 15px rgba(13, 110, 253, 0.2);
@@ -302,7 +259,7 @@
     .typing-dot {
         width: 7px;
         height: 7px;
-        background-color: rgba(255, 255, 255, 0.6);
+        background-color: var(--accent-color);
         border-radius: 50%;
         animation: chatbotBounce 1.4s infinite ease-in-out both;
     }
@@ -321,7 +278,7 @@
     }
 
     .chat-bubble.bot strong {
-        color: #00ffcc;
+        color: var(--deep-blue);
         font-weight: 600;
     }
 
@@ -339,7 +296,7 @@
         overflow-x: auto;
         white-space: nowrap;
         border-top: 1px solid rgba(255, 255, 255, 0.05);
-        background: rgba(0, 0, 0, 0.1);
+        background: white;
     }
 
     #chatbot-quick-replies::-webkit-scrollbar {
@@ -351,11 +308,11 @@
     }
 
     .quick-reply-btn {
-        background: rgba(255, 255, 255, 0.06);
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        color: rgba(255, 255, 255, 0.85);
+        background: white;
+        border: 1px solid #c4dafb;
+        color: var(--deep-blue);
         padding: 7px 12px;
-        border-radius: 20px;
+        border-radius: var(--care-button-radius);
         font-size: 11px;
         cursor: pointer;
         transition: all 0.25s;
@@ -372,7 +329,7 @@
     /* Input Box Area */
     .chatbot-input-area {
         padding: 12px 15px;
-        background: rgba(15, 23, 42, 0.6);
+        background: white;
         border-top: 1px solid rgba(255, 255, 255, 0.08);
         display: flex;
         align-items: center;
@@ -381,9 +338,10 @@
 
     #chatbot-input-field {
         flex: 1;
-        background: rgba(255, 255, 255, 0.07);
-        border: 1px solid rgba(255, 255, 255, 0.12);
-        color: white;
+        min-width: 0;
+        background: var(--page-tint);
+        border: 1px solid var(--line);
+        color: var(--heading-color);
         padding: 10px 14px;
         border-radius: 25px;
         font-size: 13px;
@@ -398,7 +356,7 @@
     }
 
     #chatbot-input-field::placeholder {
-        color: rgba(255, 255, 255, 0.4);
+        color: var(--default-color);
     }
 
     #chatbot-send-btn {
@@ -422,11 +380,6 @@
     }
 
     /* Keyframes Animations */
-    @keyframes chatbotGlowPulse {
-        0% { transform: scale(0.95); opacity: 0.9; }
-        50% { transform: scale(1.15); opacity: 0; }
-        100% { transform: scale(0.95); opacity: 0; }
-    }
 
     @keyframes chatbotPulseGreen {
         0% { box-shadow: 0 0 0 0 rgba(46, 204, 113, 0.7); }
@@ -444,18 +397,38 @@
         40% { transform: scale(1.0); }
     }
 
-    /* Responsive scaling for mobile devices */
+    .branding #vinhuni-chatbot-container {
+        position: static;
+        margin-left: auto;
+        margin-right: 10px;
+    }
+    .branding #chatbot-launcher {
+        width: 40px;
+        height: 40px;
+        background: var(--soft-blue);
+        color: var(--accent-color);
+        box-shadow: none;
+        font-size: 18px;
+    }
+    .branding #chatbot-window {
+        top: calc(var(--site-header) + 6px);
+        bottom: auto;
+        max-height: calc(100dvh - var(--site-header) - 18px);
+        transform-origin: top right;
+    }
     @media (max-width: 480px) {
-        #vinhuni-chatbot-container {
-            bottom: 15px;
-            right: 15px;
-        }
         #chatbot-window {
-            width: calc(100vw - 30px);
-            height: calc(100vh - 120px);
-            bottom: 65px;
-            right: 0;
+            width: calc(100% - 24px);
+            right: 12px;
         }
+        #chatbot-input-field { font-size: 16px; }
+        #chatbot-input-field::placeholder { font-size: 13px; }
+    }
+    @media (max-width: 359.98px) {
+        .branding #vinhuni-chatbot-container { margin-right: 2px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        #vinhuni-chatbot-container * { animation: none; transition: none; }
     }
 </style>
 
@@ -476,7 +449,7 @@
         // 1. Khôi phục lịch sử chat từ sessionStorage nếu có
         try {
             const savedHistory = sessionStorage.getItem("vinhuni_chatbot_history");
-            
+
             if (savedHistory) {
                 conversationHistory = JSON.parse(savedHistory);
             }
@@ -489,22 +462,42 @@
             loadWelcomeMessage();
         }
 
-        // 2. Trình kích hoạt mở/đóng Khung chat
-        launcher.addEventListener("click", function () {
-            windowContainer.classList.toggle("active");
-            if (windowContainer.classList.contains("active")) {
+        // Trên bảng giá, đặt nút hỗ trợ cạnh ô tìm kiếm để không che đơn giá.
+        const chat = launcher.parentElement;
+        const slot = document.querySelector("[data-chat-slot]");
+        const nav = document.getElementById("navmenu");
+        const compact = window.matchMedia("(max-width: 1199.98px)");
+        function placeChat() {
+            if (slot) slot.append(chat);
+            else if (compact.matches && nav) nav.before(chat);
+            else document.body.append(chat);
+        }
+        placeChat();
+        compact.addEventListener("change", placeChat);
+        function toggleChat(open) {
+            launcher.setAttribute("aria-expanded", String(open));
+            windowContainer.classList.toggle("active", open);
+            const restoreFocus = windowContainer.contains(document.activeElement);
+            windowContainer.inert = !open;
+            if (open) {
                 inputField.focus();
                 messagesArea.scrollTop = messagesArea.scrollHeight;
+            } else if (restoreFocus) {
+                launcher.focus();
             }
+        }
+        launcher.addEventListener("click", () => toggleChat(!windowContainer.classList.contains("active")));
+        closeBtn.addEventListener("click", () => toggleChat(false));
+        nav?.querySelector(".mobile-nav-toggle")?.addEventListener("click", () => {
+            if (windowContainer.classList.contains("active")) toggleChat(false);
         });
-
-        closeBtn.addEventListener("click", function () {
-            windowContainer.classList.remove("active");
+        windowContainer.addEventListener("keydown", event => {
+            if (event.key === "Escape") toggleChat(false);
         });
 
         // 3. Sự kiện bấm gửi tin nhắn
         sendBtn.addEventListener("click", submitUserMessage);
-        
+
         inputField.addEventListener("keypress", function (e) {
             if (e.key === "Enter") {
                 submitUserMessage();
@@ -530,7 +523,7 @@
         function submitUserMessage() {
             const text = inputField.value.trim();
             if (!text) return;
-            
+
             inputField.value = "";
             sendMessageToServer(text);
         }
@@ -570,7 +563,7 @@
                 if (data.success) {
                     // Hiển thị phản hồi từ AI
                     appendMessage("bot", data.reply);
-                    
+
                     // Cập nhật lịch sử hội thoại
                     conversationHistory.push({ role: "user", parts: [{ text: messageText }] });
                     conversationHistory.push({ role: "model", parts: [{ text: data.reply }] });
@@ -578,7 +571,7 @@
                     // Lưu trạng thái vào sessionStorage để không bị mất khi F5
                     try {
                         sessionStorage.setItem("vinhuni_chatbot_history", JSON.stringify(conversationHistory));
-                        
+
                     } catch (e) {}
                 } else {
                     appendMessage("bot", "⚠️ Rất tiếc, đã có sự cố xảy ra khi xử lý phản hồi từ AI: " + data.reply);
@@ -597,14 +590,14 @@
         function appendMessage(sender, text) {
             const bubble = document.createElement("div");
             bubble.classList.add("chat-bubble", sender);
-            
+
             if (sender === "bot") {
                 // Chuyển đổi Markdown sang HTML
                 bubble.innerHTML = parseMarkdown(text);
             } else {
                 bubble.textContent = text;
             }
-            
+
             messagesArea.appendChild(bubble);
         }
 
@@ -614,7 +607,7 @@
             const uniqueId = "typing-" + Date.now();
             typingBubble.id = uniqueId;
             typingBubble.classList.add("chat-bubble", "bot");
-            
+
             typingBubble.innerHTML = `
                 <div class="typing-indicator">
                     <div class="typing-dot"></div>
@@ -634,11 +627,11 @@
         // Bộ chuyển đổi Markdown gọn nhẹ & hiệu năng cao
         function parseMarkdown(text) {
             if (!text) return "";
-            
+
             const safeText = document.createElement("span");
             safeText.textContent = text;
             let html = safeText.innerHTML;
-            
+
             // Xử lý xuống dòng trước
             html = html.replace(/\n/g, "<br>");
 
@@ -649,7 +642,7 @@
             // Xử lý các dòng có dấu gạch ngang đầu dòng
             const lines = html.split("<br>");
             let inList = false;
-            
+
             for (let i = 0; i < lines.length; i++) {
                 let trimmed = lines[i].trim();
                 if (trimmed.startsWith("- ") || trimmed.startsWith("* ")) {
@@ -670,9 +663,9 @@
             if (inList) {
                 lines[lines.length - 1] += "</ul>";
             }
-            
+
             html = lines.join("<br>");
-            
+
             // Dọn dẹp thẻ br thừa xung quanh ul/li
             html = html.replace(/<br><ul>/g, "<ul>");
             html = html.replace(/<\/ul><br>/g, "</ul>");

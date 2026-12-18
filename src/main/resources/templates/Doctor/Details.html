@@ -1,73 +1,59 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{Shared/_Layout :: page(~{::content}, 'Chi tiết bác sĩ')}">
 <th:block th:fragment="content">
-<main class="main">
-
-    <section class="section">
-        <div class="container" data-aos="fade-up">
-            <div class="row">
-                <div class="col-lg-4">
-                    <div class="doctor-profile-card">
-                        <div class="text-center mb-4">
-                                <th:block th:replace="~{Shared/Components/DoctorAvatar/Default :: avatar(${doctor})}"/>
-                        </div>
-                        <h3 class="text-center mb-1">[[${doctor.FullName}]]</h3>
-                        <p class="text-center text-muted mb-1">[[${doctor.Specialty}]]</p>
-                        <p class="text-center"><span class="badge bg-primary">[[${doctor.JobTitle}]]</span></p>
-
-                        <hr>
-                        <div class="doctor-details">
-                            <p><i class="fas fa-hospital text-primary me-2"></i> [[${doctor.DeptName}]]</p>
-                            <p><i class="fas fa-phone text-primary me-2"></i> [[${doctor.Phone}]]</p>
-                            <p><i class="fas fa-envelope text-primary me-2"></i> [[${doctor.Email}]]</p>
-                        </div>
-
-                        <a href="/Booking/Index" class="btn btn-primary w-100 mt-3">
-                            <i class="fas fa-calendar-check me-1"></i> Đặt lịch khám
-                        </a>
+<main class="main care-page provider-detail doctor-detail">
+    <div class="container">
+        <a href="/Doctor" class="care-link back-link"><i class="bi bi-arrow-left" aria-hidden="true"></i>Đội ngũ bác sĩ</a>
+        <div class="profile-layout">
+            <div class="doctor-profile-card">
+                <div class="profile-identity">
+                    <th:block th:replace="~{Shared/Components/DoctorAvatar/Default :: avatar(${doctor})}"/>
+                    <div>
+                        <span class="profile-role" th:text="${doctor.JobTitle}"></span>
+                        <h1 th:text="${doctor.FullName}"></h1>
+                        <p class="physician-field" th:if="${doctor.Specialty}" th:text="${doctor.Specialty}"></p>
                     </div>
                 </div>
+                <ul class="profile-contacts">
+                    <li th:if="${doctor.DeptName}"><i class="bi bi-hospital" aria-hidden="true"></i> [[${doctor.DeptName}]]</li>
+                    <li th:if="${doctor.Phone}"><i class="bi bi-telephone" aria-hidden="true"></i><a th:href="|tel:${doctor.Phone}|">[[${doctor.Phone}]]</a></li>
+                    <li th:if="${doctor.Email}"><i class="bi bi-envelope" aria-hidden="true"></i><a th:href="|mailto:${doctor.Email}|">[[${doctor.Email}]]</a></li>
+                </ul>
+                <a th:href="@{/Booking/Index(doctorId=${doctor.EmpID})}" class="care-button w-100">
+                    <i class="bi bi-calendar2-check" aria-hidden="true"></i>Đặt lịch khám
+                </a>
+            </div>
 
-                <div class="col-lg-8">
-                    <h3>Giới thiệu</h3>
-                    <p>[[${doctor.FullName}]] là [[${#strings.toLowerCase(doctor.JobTitle)}]] chuyên về [[${#strings.toLowerCase(doctor.Specialty)}]] tại [[${doctor.DeptName}]]. Với sự tận tâm và chuyên môn cao, bác sĩ luôn đặt sức khỏe của bệnh nhân lên hàng đầu.</p>
+            <div class="profile-content">
+                <h2>Giới thiệu</h2>
+                <p>[[${doctor.FullName}]] là [[${#strings.toLowerCase(doctor.JobTitle)}]]<th:block th:if="${doctor.Specialty}"> chuyên về [[${#strings.toLowerCase(doctor.Specialty)}]]</th:block><th:block th:if="${doctor.DeptName}"> tại [[${doctor.DeptName}]]</th:block>. Với sự tận tâm và chuyên môn cao, bác sĩ luôn đặt sức khỏe của bệnh nhân lên hàng đầu.</p>
 
-                    <h3 class="mt-4">Chuyên môn</h3>
-                    <ul class="expertise-list">
-                        <li><i class="bi bi-check-circle-fill text-primary me-2"></i> Chuyên [[${doctor.Specialty}]]</li>
-                        <li><i class="bi bi-check-circle-fill text-primary me-2"></i> [[${doctor.JobTitle}]] với nhiều năm kinh nghiệm</li>
-                        <li><i class="bi bi-check-circle-fill text-primary me-2"></i> Tham gia nhiều chương trình đào tạo trong và ngoài nước</li>
-                    </ul>
+                <h2>Chuyên môn</h2>
+                <ul class="expertise-list">
+                    <li th:if="${doctor.Specialty}"><i class="bi bi-check-circle-fill" aria-hidden="true"></i>Chuyên [[${doctor.Specialty}]]</li>
+                    <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i>[[${doctor.JobTitle}]] với nhiều năm kinh nghiệm</li>
+                    <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i>Tham gia nhiều chương trình đào tạo trong và ngoài nước</li>
+                </ul>
 
-                    <h3 class="mt-4">Giờ làm việc</h3>
-                    <table class="table table-bordered">
-                        <thead class="thead-light">
-                            <tr>
-                                <th>Ngày trong tuần</th>
-                                <th>Giờ làm việc</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr><td>Thứ Hai - Thứ Sáu</td><td>07:00 - 17:00</td></tr>
-                            <tr><td>Thứ Bảy</td><td>07:00 - 12:00</td></tr>
-                            <tr><td>Chủ Nhật</td><td>Nghỉ</td></tr>
-                        </tbody>
-                    </table>
+                <h2 id="work-hours">Giờ làm việc</h2>
+                <table class="work-hours" aria-labelledby="work-hours">
+                    <thead>
+                        <tr><th scope="col">Ngày trong tuần</th><th scope="col">Giờ làm việc</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><th scope="row">Thứ Hai – Thứ Sáu</th><td>07:00 – 17:00</td></tr>
+                        <tr><th scope="row">Thứ Bảy</th><td>07:00 – 12:00</td></tr>
+                        <tr><th scope="row">Chủ Nhật</th><td>Nghỉ</td></tr>
+                    </tbody>
+                </table>
 
-                    <div class="alert alert-info mt-4">
-                        <i class="fas fa-info-circle me-2"></i>
-                        <strong>Lưu ý:</strong> Lịch khám có thể thay đổi theo từng tuần. Vui lòng liên hệ hotline <strong>1900 1234</strong> để xác nhận trước khi đến khám.
-                    </div>
+                <div class="schedule-note">
+                    <i class="bi bi-info-circle" aria-hidden="true"></i>
+                    <p>Lịch khám có thể thay đổi theo từng tuần. Vui lòng liên hệ hotline <a href="tel:19001234">1900 1234</a> để xác nhận trước khi đến khám.</p>
                 </div>
             </div>
         </div>
-    </section>
-
+    </div>
 </main>
-
-<style>
-    .section{
-        margin-top: 125px;
-    }
-</style>
-</th:block></html>
+</th:block>
+</html>

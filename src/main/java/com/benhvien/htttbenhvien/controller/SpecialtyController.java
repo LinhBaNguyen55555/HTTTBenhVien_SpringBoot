@@ -56,7 +56,8 @@ public class SpecialtyController {
         model.addAttribute("primaryBtn",clinical ? "btn-primary" : emergency ? "btn-danger" : "btn-success");
         model.addAttribute("hiddenClass",clinical || paraclinical ? "" : "d-none");
         model.addAttribute("doctors",db.sql("""
-                SELECT e.FullName,e.JobTitle,e.Specialty FROM dbo.Employees e WHERE DeptID=:id AND
+                SELECT CASE WHEN e.JobTitle LIKE N'%Bác sĩ%' THEN e.EmpID END AS doctorId,
+                       e.FullName,e.JobTitle,e.Specialty FROM dbo.Employees e WHERE DeptID=:id AND
                 (JobTitle LIKE N'%Bác sĩ%' OR JobTitle LIKE N'%Dược%' OR JobTitle LIKE N'%Kỹ thuật%') ORDER BY FullName
                 """).param("id",key).query().listOfRows());
         String filter=lab ? " WHERE ServiceName LIKE N'%Xét nghiệm%'" : imaging ? """

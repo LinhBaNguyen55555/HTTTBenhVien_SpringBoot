@@ -11,12 +11,6 @@
     <link href="/assets/img/favicon.png" rel="icon">
     <link href="/assets/img/apple-touch-icon.png" rel="apple-touch-icon">
 
-    <link href="https://fonts.googleapis.com" rel="preconnect">
-    <link href="https://fonts.gstatic.com" rel="preconnect" crossorigin>
-    <link
-      href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,100;0,300;0,400;0,500;0,700;0,900;1,100;1,300;1,400;1,500;1,700;1,900&family=Montserrat:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Lato:ital,wght@0,100;0,300;0,400;0,700;0,900;1,100;1,300;1,400;1,700;1,900&display=swap"
-      rel="stylesheet">
-
     <link href="/assets/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
     <link href="/assets/vendor/bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
     <link href="/assets/vendor/aos/aos.css" rel="stylesheet">
@@ -24,8 +18,10 @@
     <link href="/assets/vendor/fontawesome-free/css/all.min.css" rel="stylesheet">
     <link href="/assets/vendor/swiper/swiper-bundle.min.css" rel="stylesheet">
 
+    <link href="/assets/css/typography.css" rel="stylesheet">
     <link href="/assets/css/main.css" rel="stylesheet">
     <link href="/assets/css/_news_article.css" rel="stylesheet">
+    <link href="/assets/css/hospital.css" rel="stylesheet">
     <style>
         /* Styling for Topbar Notification Bell */
         #bellNotificationWrapper {
@@ -102,15 +98,15 @@
 
     <header id="header" class="header fixed-top">
         <div class="topbar d-flex align-items-center dark-background">
-            <div class="container d-flex justify-content-center justify-content-md-between">
+            <div class="container d-flex justify-content-between">
                 <div class="contact-info d-flex align-items-center">
-                    <i class="bi bi-envelope d-flex align-items-center">
+                    <i class="bi bi-envelope d-none d-lg-flex align-items-center">
                         <a href="mailto:benhvien@httt.vn">benhvien@httt.vn</a>
                     </i>
-                    <i class="bi bi-phone d-flex align-items-center ms-4">
-                        <span>Hotline: 1900 1234</span>
+                    <i class="bi bi-phone d-flex align-items-center ms-lg-4">
+                        <a href="tel:19001234"><span class="d-none d-sm-inline">Hotline: </span>1900 1234</a>
                     </i>
-                    <i class="bi bi-clock d-flex align-items-center ms-4">
+                    <i class="bi bi-clock d-none d-md-flex align-items-center ms-4">
                         <span>Giờ làm việc: 7:00 - 17:00</span>
                     </i>
                 </div>
@@ -138,18 +134,18 @@
                         </a>
                         <a href="/Account/Register" class="text-white small">
                             <i class="fas fa-user-plus me-1"></i> Đăng ký</a></th:block>
-                    <div class="social-links d-none d-md-flex align-items-center ms-3 border-start ps-3">
+                    <div class="social-links d-flex align-items-center ms-md-3 ps-md-3">
                         <th:block th:if="${isPatient}">
                             <!-- Patient Notification Bell -->
                             <div class="dropdown me-1 position-relative" id="bellNotificationWrapper" style="line-height: normal;">
-                                <a href="#" class="position-relative d-flex align-items-center" id="bellNotificationBtn" role="button" style="color: #ffffff; padding: 6px; text-decoration: none; line-height: normal !important; margin-left: 0;">
+                                <a href="#" class="position-relative d-flex align-items-center" id="bellNotificationBtn" role="button" aria-label="Thông báo y khoa" style="color: #ffffff; padding: 6px; text-decoration: none; line-height: normal !important; margin-left: 0;">
                                     <i class="fas fa-bell fs-6 animate-bell"></i>
                                     <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger border border-2 border-primary d-none" id="bellNotificationBadge" style="font-size: 0.625rem; padding: 0.25em 0.45em; z-index: 10; line-height: 1;">
                                         0
                                     </span>
                                 </a>
                                 <!-- Dropdown list -->
-                                <div class="dropdown-menu dropdown-menu-end shadow-lg border-0 rounded-4 p-0 d-none" id="bellNotificationDropdown" style="width: 360px; right: 0; top: 130%; z-index: 1100; position: absolute; line-height: normal;">
+                                <div class="dropdown-menu dropdown-menu-end shadow-lg border-0 rounded-4 p-0 d-none" id="bellNotificationDropdown" style="width: min(360px, calc(100vw - 32px)); right: 0; top: 130%; z-index: 1100; position: absolute; line-height: normal;">
                                     <div class="p-3 border-bottom d-flex justify-content-between align-items-center bg-light rounded-top-4" style="line-height: normal;">
                                         <span class="fw-bold text-dark"><i class="fas fa-bell text-primary me-2"></i>Thông báo y khoa</span>
                                         <span class="badge bg-soft-success text-success rounded-pill px-2 py-1" style="font-size: 0.7rem; line-height: 1.2;" id="bellNotificationCountText">0 mới</span>
@@ -165,8 +161,9 @@
                                     </div>
                                 </div>
                             </div>
-                        </th:block><a href="#!" class="facebook"><i class="bi bi-facebook"></i></a>
-                        <a href="#!" class="youtube"><i class="bi bi-youtube"></i></a>
+                        </th:block>
+                        <i class="bi bi-facebook d-none d-md-flex" role="img" aria-label="Facebook"></i>
+                        <i class="bi bi-youtube d-none d-md-flex" role="img" aria-label="YouTube"></i>
                     </div>
                 </div>
             </div>
@@ -175,13 +172,14 @@
         <div class="branding d-flex align-items-center">
             <div class="container position-relative d-flex align-items-center justify-content-between">
                 <a href="/" class="logo d-flex align-items-center">
-                    <i class="fas fa-hospital-alt me-2 text-primary fs-4"></i>
-                    <h1 class="sitename">VinhUniHospital</h1>
+                    <i class="bi bi-plus-lg brand-mark" aria-hidden="true"></i>
+                    <span class="sitename">VinhUni<span>Hospital</span></span>
                 </a>
 
-                <nav id="navmenu" class="navmenu">
+                <nav id="navmenu" class="navmenu" aria-label="Điều hướng chính">
+                    <button type="button" class="mobile-nav-toggle d-xl-none bi bi-list" aria-expanded="false"
+                            aria-label="Menu chính" aria-controls="site-links"></button>
                     <th:block th:replace="~{Shared/Components/MainMenu/Default :: menu}"/>
-                    <i class="mobile-nav-toggle d-xl-none bi bi-list"></i>
                 </nav>
             </div>
         </div>
@@ -191,12 +189,12 @@
 
     <footer id="footer" class="footer-16 footer position-relative">
         <div class="container">
-            <div class="footer-main" data-aos="fade-up" data-aos-delay="100">
+            <div class="footer-main">
                 <div class="row align-items-start">
                     <div class="col-lg-4">
                         <div class="brand-section">
                             <a href="/" class="logo d-flex align-items-center mb-4">
-                                <i class="fas fa-hospital-alt me-2 text-primary"></i>
+                                <i class="bi bi-plus-lg brand-mark me-2" aria-hidden="true"></i>
                                 <span class="sitename">VinhUniHospital</span>
                             </a>
                             <p class="brand-description">
@@ -209,11 +207,11 @@
                                 </div>
                                 <div class="contact-item">
                                     <i class="bi bi-telephone"></i>
-                                    <span>Hotline: 1900 1234</span>
+                                    <a href="tel:19001234">1900 1234</a>
                                 </div>
                                 <div class="contact-item">
                                     <i class="bi bi-envelope"></i>
-                                    <span>benhvien@httt.vn</span>
+                                    <a href="mailto:benhvien@httt.vn">benhvien@httt.vn</a>
                                 </div>
                             </div>
                         </div>
@@ -226,11 +224,11 @@
                                     <div class="nav-column">
                                         <h6>Chuyên khoa</h6>
                                         <nav class="footer-nav">
-                                            <a href="/Specialty/Index">Khoa Nội tổng hợp</a>
-                                            <a href="/Specialty/Index">Khoa Ngoại</a>
-                                            <a href="/Specialty/Index">Khoa Sản</a>
-                                            <a href="/Specialty/Index">Khoa Nhi</a>
-                                            <a href="/Specialty/Index">Khoa Tim mạch</a>
+                                            <a href="/Specialty/Details?id=3">Khoa Nội tổng hợp</a>
+                                            <a href="/Specialty/Details?id=14">Khoa Chấn thương chỉnh hình</a>
+                                            <a href="/Specialty/Details?id=6">Khoa Phụ sản</a>
+                                            <a href="/Specialty/Details?id=5">Khoa Nhi</a>
+                                            <a href="/Specialty/Details?id=11">Khoa Tim mạch</a>
                                         </nav>
                                     </div>
                                 </div>
@@ -240,10 +238,10 @@
                                         <h6>Dịch vụ</h6>
                                         <nav class="footer-nav">
                                             <a href="/Booking/Index">Đặt lịch khám</a>
-                                            <a href="/Specialty/Index">Khám tổng quát</a>
-                                            <a href="/News/Index">Tin tức y khoa</a>
+                                            <a href="/Service/TongQuat">Khám tổng quát</a>
+                                            <a href="/Service/TamSoatUngThu">Tầm soát ung thư</a>
                                             <a href="/Doctor/Index">Đội ngũ bác sĩ</a>
-                                            <a href="/Contact/Index">Liên hệ</a>
+                                            <a href="/Service/BangGia">Bảng giá</a>
                                         </nav>
                                     </div>
                                 </div>
@@ -254,7 +252,7 @@
                                         <nav class="footer-nav">
                                             <a href="/About/Index">Giới thiệu</a>
                                             <a href="/Specialty/Index">Chuyên khoa</a>
-                                            <a href="/Booking/Index">Đặt lịch khám</a>
+                                            <a href="/Guide/QuyTrinh">Quy trình khám bệnh</a>
                                             <a href="/News/Index">Tin tức</a>
                                             <a href="/Contact/Index">Liên hệ</a>
                                         </nav>
@@ -269,11 +267,11 @@
 
         <div class="footer-bottom">
             <div class="container">
-                <div class="bottom-content" data-aos="fade-up" data-aos-delay="300">
+                <div class="bottom-content">
                     <div class="row align-items-center">
                         <div class="col-lg-6">
                             <div class="copyright">
-                                <p>&copy; [[${#dates.year(#dates.createNow())}]] <span class="sitename">VinhuniHIS</span>. Tất cả quyền được bảo lưu.</p>
+                                <p>&copy; [[${#dates.year(#dates.createNow())}]] <span class="sitename">VinhUniHospital</span>. Tất cả quyền được bảo lưu.</p>
                             </div>
                         </div>
                         <div class="col-lg-6">
@@ -288,11 +286,9 @@
         </div>
     </footer>
 
-    <a href="#!" id="scroll-top" class="scroll-top d-flex align-items-center justify-content-center">
+    <a href="#header" aria-label="Lên đầu trang" id="scroll-top" class="scroll-top d-flex align-items-center justify-content-center">
         <i class="bi bi-arrow-up-short"></i>
     </a>
-
-    <div id="preloader"></div>
 
     <!-- Beautiful Notification Details Modal -->
     <div class="modal fade" id="notiDetailsModal" tabindex="-1" aria-labelledby="notiDetailsModalLabel" aria-hidden="true">
@@ -335,7 +331,7 @@
                     </div>
                 </div>
                 <div class="p-3 border-top bg-light text-center">
-                    <button type="button" class="btn btn-primary rounded-pill px-4" data-bs-dismiss="modal">Tôi đã hiểu</button>
+                    <button type="button" class="btn btn-primary px-4" data-bs-dismiss="modal">Tôi đã hiểu</button>
                 </div>
             </div>
         </div>

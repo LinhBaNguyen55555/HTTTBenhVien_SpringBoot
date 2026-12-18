@@ -1,42 +1,41 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{Shared/_Layout :: page(~{::content}, 'Đội ngũ bác sĩ')}">
 <th:block th:fragment="content">
-<main class="main">
-
-    <section class="doctors section">
-        <div class="container" data-aos="fade-up">
-            <div class="section-title">
-                <h2>Đội ngũ chuyên gia</h2>
-                <p>Đội ngũ bác sĩ chuyên khoa giỏi, tận tâm với nghề</p>
+<main class="main care-page directory provider-directory" data-directory>
+    <div class="container">
+        <div class="care-intro">
+            <div>
+                <h1>Đội ngũ bác sĩ</h1>
+                <p>Tìm bác sĩ theo tên, chuyên môn hoặc khoa khám.</p>
             </div>
-
-            <div class="row g-4 justify-content-center">
-                <div th:each="doctor : ${doctors}" class="col-lg-4 col-md-6">
-                            <div class="doctor-card">
-                                <div class="doctor-avatar">
-                                        <th:block th:replace="~{Shared/Components/DoctorAvatar/Default :: avatar(${doctor})}"/>
-                                    <div class="status-dot"></div>
-                                </div>
-                                <div class="doctor-info">
-                                    <h4>[[${doctor.FullName}]]</h4>
-                                    <p class="specialty">[[${doctor.Specialty}]]</p>
-                                    <p class="department"><i class="fas fa-hospital me-1"></i> [[${doctor.DeptName}]]</p>
-                                    <div class="doctor-actions">
-                                        <a href="/Doctor/Details" th:href="@{/Doctor/Details(id=${doctor.EmpID})}" class="btn btn-sm btn-primary">Xem chi tiết</a>
-                                        <a href="/Booking/Index" class="btn btn-sm btn-outline-primary">Đặt lịch</a>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-</div>
+            <a class="care-link" href="/Specialty">Chuyên khoa <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
         </div>
-    </section>
-
+        <div class="care-filters" hidden>
+            <label class="care-search">
+                <i class="bi bi-search" aria-hidden="true"></i>
+                <input type="search" placeholder="Tên bác sĩ hoặc chuyên môn" aria-label="Tên bác sĩ hoặc chuyên môn">
+            </label>
+            <select class="form-select" aria-label="Chọn chuyên khoa">
+                <option value="">Tất cả chuyên khoa</option>
+            </select>
+        </div>
+        <div class="result-line" hidden>
+            <span role="status"></span>
+            <button type="button" data-clear hidden><i class="bi bi-x-circle" aria-hidden="true"></i> Xóa bộ lọc</button>
+        </div>
+        <h2 class="visually-hidden">Danh sách bác sĩ</h2>
+        <div class="care-grid">
+            <th:block th:each="doctor : ${doctors}">
+                <th:block th:replace="~{Shared/Components/DoctorAvatar/Default :: card(${doctor})}"/>
+            </th:block>
+        </div>
+        <div class="care-empty" hidden>
+            <i class="bi bi-search" aria-hidden="true"></i>
+            <p>Không tìm thấy bác sĩ phù hợp</p>
+            Hãy thử từ khóa khác hoặc xóa bộ lọc.
+        </div>
+        <div class="directory-help">Bạn cần hỗ trợ chọn khoa khám? <a href="tel:19001234"><i class="bi bi-telephone" aria-hidden="true"></i> 1900 1234</a></div>
+    </div>
 </main>
-
-<style>
-    .section-title h2 {
-        margin-top: 70px;
-    }
-</style>
-</th:block></html>
+</th:block>
+</html>

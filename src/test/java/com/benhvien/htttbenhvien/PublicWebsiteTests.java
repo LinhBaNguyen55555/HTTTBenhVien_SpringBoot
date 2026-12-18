@@ -66,7 +66,10 @@ class PublicWebsiteTests {
             mvc.perform(get(route)).andExpect(status().isOk()).andExpect(view().name("Home/Index"))
                     .andExpect(content().string(org.hamcrest.Matchers.startsWith("<!DOCTYPE html>")))
                     .andExpect(content().string(containsString("staff-10.webp")))
-                    .andExpect(content().string(containsString("Chăm sóc sức khỏe")))
+                    .andExpect(content().string(containsString("Trí - Đức - Chuyên - Tâm<br>Vươn tầm <span>Thế giới</span>")))
+                    .andExpect(content().string(containsString("href=\"/Service/TongQuat\">Tìm hiểu dịch vụ")))
+                    .andExpect(content().string(containsString("href=\"/Service/BangGia\"")))
+                    .andExpect(model().attributeExists("latestNews","overview"))
                     .andExpect(content().string(containsString(sample)));
         }
         mvc.perform(get("/Home/Privacy")).andExpect(status().isOk()).andExpect(view().name("Home/Privacy"))
@@ -137,6 +140,45 @@ class PublicWebsiteTests {
         assertThat(db.queryForObject("SELECT ViewCount FROM dbo.Articles WHERE Slug=?",Integer.class,sample)).isOne();
     }
 
+    @Test void newsCombinesPublishedCategoriesWithSearchAndKeepsPageContext() throws Exception {
+        int dept=db.queryForObject("INSERT dbo.Departments(DeptName) OUTPUT inserted.DeptID VALUES(?)",Integer.class,sample);
+        int author=db.queryForObject("INSERT dbo.Employees(DeptID,FullName,JobTitle) OUTPUT inserted.EmpID VALUES(?,?,N'Biên tập viên')",Integer.class,dept,sample);
+        String category = "Cẩm nang & tin " + sample;
+        for (int i=0; i<14; i++) {
+            db.update("""
+                    INSERT dbo.Articles(Title,Slug,Content,Category,AuthorID,Status,PublishDate)
+                    VALUES(?,?,N'<p>Nội dung...</p>',?,?,?,'2026-04-24')
+                    """, (i==11?"Khác":sample)+" "+i,sample+"-"+i,
+                    i==12 ? sample+" khác" : i==13 ? sample+" nháp" : category,author,i==13?"Draft":"Published");
+        }
+        var result=mvc.perform(get("/News/Index").param("category",category).param("search"," "+sample+" ").param("page","9"))
+                .andExpect(status().isOk()).andExpect(model().attribute("page",2))
+                .andExpect(model().attribute("first",11)).andExpect(model().attribute("last",11))
+                .andExpect(model().attribute("total",11)).andExpect(model().attributeDoesNotExist("lead"))
+                .andReturn();
+        var page=org.jsoup.Jsoup.parse(result.getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8));
+        assertThat(page.select(".filter-tab.active").text()).isEqualTo(category);
+        assertThat(page.select(".filter-tab").eachText()).contains(sample+" khác").doesNotContain(sample+" nháp");
+        assertThat(page.select(".filter-tab").eachAttr("href")).allMatch(url -> url.contains("search="+sample));
+        assertThat(page.select("form.filter-search input[name=category]").val()).isEqualTo(category);
+        assertThat(page.select(".article-card")).hasSize(1);
+        assertThat(page.select(".article-meta-small").text()).contains("24/04/2026");
+        assertThat(page.select(".pagination-info").text()).contains("11–11");
+        String href=page.select(".news-card-link").attr("href");
+        assertThat(href).contains("/tin-tuc/"+sample+"-10","search="+sample,"page=2");
+        var detail=mvc.perform(get(java.net.URI.create(href))).andExpect(status().isOk())
+                .andExpect(model().attribute("pending",true)).andReturn();
+        var article=org.jsoup.Jsoup.parse(detail.getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8));
+        assertThat(article.select(".article-detail-body").text()).contains("đang được cập nhật").doesNotContain("Nội dung...");
+        assertThat(article.select(".meta-stats-detail").text()).doesNotContain("phút đọc");
+        String back=article.select(".btn-back-articles").attr("href");
+        mvc.perform(get(java.net.URI.create(back))).andExpect(status().isOk())
+                .andExpect(model().attribute("category",category)).andExpect(model().attribute("page",2))
+                .andExpect(model().attribute("search",sample));
+        mvc.perform(get("/News").param("search",sample+"-absent")).andExpect(status().isOk())
+                .andExpect(model().attribute("total",0)).andExpect(content().string(containsString("Không tìm thấy bài viết")));
+    }
+
     @Test void invalidRegistrationPreservesContactFieldsAndShowsEachError() throws Exception {
         String path = "/Account/Register";
         mvc.perform(post(path).with(csrf()).param("FullName",sample).param("PhoneNumber","bad-phone")
@@ -162,6 +204,19 @@ class PublicWebsiteTests {
         int doctor=db.queryForObject("INSERT dbo.Employees(DeptID,FullName,JobTitle) OUTPUT inserted.EmpID VALUES(?,?,N'Bác sĩ')",Integer.class,dept,sample);
         var principal=new HospitalPrincipal(1,null,patient,sample,Workspace.PATIENT);
         var session=authentication(UsernamePasswordAuthenticationToken.authenticated(principal,null,AuthorityUtils.createAuthorityList("ROLE_PATIENT")));
+        String departmentLink="/Booking/Index?khoa="+dept;
+        for (String route : List.of("/Specialty", "/Specialty/Details?id="+dept)) {
+            mvc.perform(get(route)).andExpect(status().isOk()).andExpect(content().string(containsString(departmentLink)));
+        }
+        mvc.perform(get(departmentLink).with(session)).andExpect(status().isOk())
+                .andExpect(model().attribute("selectedDept",dept));
+
+        String bookingLink="/Booking/Index?doctorId="+doctor;
+        for (String route : List.of("/Doctor", "/Doctor/Details?id="+doctor, "/Specialty/Details?id="+dept)) {
+            mvc.perform(get(route)).andExpect(status().isOk()).andExpect(content().string(containsString(bookingLink)));
+        }
+        mvc.perform(get(bookingLink).with(session)).andExpect(status().isOk())
+                .andExpect(model().attribute("selectedDoctor",doctor)).andExpect(model().attribute("selectedDept",dept));
         mvc.perform(get("/Booking")).andExpect(status().is3xxRedirection());
         mvc.perform(get("/Booking").with(session)).andExpect(status().isOk()).andExpect(content().string(containsString(phone)));
         mvc.perform(post("/Booking/Index").with(session).with(csrf()).param("BookingType","relative")

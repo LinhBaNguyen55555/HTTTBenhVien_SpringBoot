@@ -1,1 +1,17 @@
-<ul th:fragment="menu" class="navmenu"><li th:each="menu : ${menus}" th:class="${menu.children.empty ? null : 'dropdown'}"><a th:href="${menu.url}" th:class="${menu.children.empty ? null : 'dropdown-toggle'}" th:attr="data-bs-toggle=${menu.children.empty ? null : 'dropdown'}"><span th:text="${menu.label}"></span><span th:unless="${menu.children.empty}" class="dropdown-indicator"></span></a><ul th:unless="${menu.children.empty}" class="dropdown-menu"><li th:each="child : ${menu.children}"><a th:href="${child.url}" th:text="${child.label}"></a></li></ul></li></ul>
+<ul th:fragment="menu" id="site-links" class="site-links">
+    <li th:each="menu : ${menus}">
+        <a th:href="${menu.url}" th:classappend="${menu.url == '/Booking' or menu.url == '/Booking/Index'} ? 'book-link'">
+            <i th:if="${menu.url == '/Booking' or menu.url == '/Booking/Index'}" class="bi bi-calendar2-check" aria-hidden="true"></i>
+            <span th:text="${menu.label == 'Đội ngũ chuyên gia' ? 'Đội ngũ bác sĩ' : (menu.label == 'Hướng dẫn khách hàng' ? 'Hướng dẫn' : menu.label)}"></span>
+        </a>
+        <th:block th:unless="${menu.children.empty}">
+            <button type="button" class="submenu-toggle" aria-expanded="false"
+                    th:aria-controls="|submenu-${menu.id}|" th:aria-label="|Mở rộng ${menu.label}|">
+                <i class="bi bi-chevron-down" aria-hidden="true"></i>
+            </button>
+            <ul class="site-submenu" th:id="|submenu-${menu.id}|">
+                <li th:each="child : ${menu.children}"><a th:href="${child.url}" th:text="${child.label}"></a></li>
+            </ul>
+        </th:block>
+    </li>
+</ul>

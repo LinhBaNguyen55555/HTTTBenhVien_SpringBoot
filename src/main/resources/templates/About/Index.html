@@ -1,105 +1,69 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{Shared/_Layout :: page(~{::content}, 'Giới thiệu')}">
 <th:block th:fragment="content">
-<main class="main">
+<main id="about" class="main care-page about-page">
+    <th:block th:replace="~{About/_About :: intro('about', 'Giới thiệu về VinhuniHIS', 'Hơn 15 năm chăm sóc sức khỏe cộng đồng')}"></th:block>
 
-    <section id="about" class="about section">
+    <div class="container about-content" data-aos="fade-up">
+        <dl class="about-stats">
+            <div>
+                <dt>Năm hoạt động</dt>
+                <dd><i class="fas fa-hospital-alt" aria-hidden="true"></i><span class="purecounter" data-purecounter-start="0" data-purecounter-end="15" data-purecounter-duration="1">15</span>+</dd>
+            </div>
+            <div>
+                <dt>Bác sĩ chuyên khoa</dt>
+                <dd><i class="fas fa-user-md" aria-hidden="true"></i><span class="purecounter" data-purecounter-start="0" data-purecounter-end="50" data-purecounter-duration="1">50</span>+</dd>
+            </div>
+            <div>
+                <dt>Giường bệnh</dt>
+                <dd><i class="fas fa-procedures" aria-hidden="true"></i><span class="purecounter" data-purecounter-start="0" data-purecounter-end="200" data-purecounter-duration="1">200</span>+</dd>
+            </div>
+            <div>
+                <dt>Bệnh nhân</dt>
+                <dd><i class="fas fa-users" aria-hidden="true"></i><span class="purecounter" data-purecounter-start="0" data-purecounter-end="50000" data-purecounter-separator="." data-purecounter-duration="1">50.000</span>+</dd>
+            </div>
+        </dl>
+
+        <div class="about-overview">
+            <div th:replace="~{About/_About :: purpose}"></div>
+            <div>
+                <h2>Giá trị cốt lõi</h2>
+                <ul class="about-list">
+                    <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i><span><strong>An toàn bệnh nhân</strong> – Luôn đặt sự an toàn và lợi ích của bệnh nhân lên hàng đầu</span></li>
+                    <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i><span><strong>Chất lượng</strong> – Không ngừng nâng cao chất lượng dịch vụ y tế</span></li>
+                    <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i><span><strong>Tận tâm</strong> – Đội ngũ y bác sĩ tận tâm với nghề, yêu thương bệnh nhân</span></li>
+                    <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i><span><strong>Chính trực</strong> – Hành xử trung thực, minh bạch trong mọi hoàn cảnh</span></li>
+                    <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i><span><strong>Hợp tác</strong> – Làm việc theo tinh thần đồng đội, phối hợp liên khoa hiệu quả</span></li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <section id="departments" class="care-tint">
         <div class="container" data-aos="fade-up">
-            <div class="section-title">
-                <h2>Giới thiệu về VinhuniHIS</h2>
-                <p>Hơn 15 năm chăm sóc sức khỏe cộng đồng</p>
+            <div class="care-heading">
+                <div>
+                    <h2>Hệ thống chuyên khoa</h2>
+                    <p>Thông tin và vị trí một số khoa lâm sàng</p>
+                </div>
+                <a class="care-link" href="/Specialty">Xem tất cả chuyên khoa <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
             </div>
-
-            <div class="row align-items-center mb-5">
-                <div class="col-lg-6">
-                    <h3>Tầm nhìn</h3>
-                    <p class="lead">Trở thành hệ thống y tế hàng đầu Việt Nam, mang đến dịch vụ chăm sóc sức khỏe toàn diện với chất lượng quốc tế.</p>
-                    <h3 class="mt-4">Sứ mệnh</h3>
-                    <p>Cung cấp dịch vụ y tế chất lượng cao, an toàn và hiệu quả cho mọi đối tượng. Xây dựng môi trường y tế chuyên nghiệp, thân thiện nơi bệnh nhân được tôn trọng và quan tâm.</p>
-                </div>
-                <div class="col-lg-6">
-                    <h3>Giá trị cốt lõi</h3>
-                    <ul class="values-list">
-                        <li><i class="bi bi-check-circle-fill text-primary me-2"></i> <strong>An toàn bệnh nhân</strong> - Luôn đặt sự an toàn và lợi ích của bệnh nhân lên hàng đầu</li>
-                        <li><i class="bi bi-check-circle-fill text-primary me-2"></i> <strong>Chất lượng</strong> - Không ngừng nâng cao chất lượng dịch vụ y tế</li>
-                        <li><i class="bi bi-check-circle-fill text-primary me-2"></i> <strong>Tận tâm</strong> - Đội ngũ y bác sĩ tận tâm với nghề, yêu thương bệnh nhân</li>
-                        <li><i class="bi bi-check-circle-fill text-primary me-2"></i> <strong>Chính trực</strong> - Hành xử trung thực, minh bạch trong mọi hoàn cảnh</li>
-                        <li><i class="bi bi-check-circle-fill text-primary me-2"></i> <strong>Hợp tác</strong> - Làm việc theo tinh thần đồng đội, phối hợp liên khoa hiệu quả</li>
-                    </ul>
-                </div>
+            <div class="about-departments">
+                <article th:each="dept : ${departments}">
+                    <span class="about-type"><i class="fas fa-stethoscope" aria-hidden="true"></i> [[${dept.DeptTypeName}]]</span>
+                    <h3>[[${dept.DeptName}]]</h3>
+                    <p th:if="${!#strings.isEmpty(dept.Location)}"><i class="bi bi-geo-alt" aria-hidden="true"></i> [[${dept.Location}]]</p>
+                    <a th:href="@{/Specialty/Details(id=${dept.DeptID})}" class="care-link">
+                        Xem chi tiết <span class="visually-hidden" th:text="${dept.DeptName}"></span>
+                        <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                    </a>
+                </article>
             </div>
         </div>
     </section>
 
-    <section class="stats-section">
-        <div class="container">
-            <div class="row text-center">
-                <div class="col-lg-3 col-md-6 mb-4">
-                    <div class="stat-box">
-                        <i class="fas fa-hospital-alt fa-2x mb-3"></i>
-                        <h2><span class="purecounter" data-purecounter-start="0" data-purecounter-end="15" data-purecounter-duration="1">15</span>+</h2>
-                        <p>Năm hoạt động</p>
-                    </div>
-                </div>
-                <div class="col-lg-3 col-md-6 mb-4">
-                    <div class="stat-box">
-                        <i class="fas fa-user-md fa-2x mb-3"></i>
-                        <h2><span class="purecounter" data-purecounter-start="0" data-purecounter-end="50" data-purecounter-duration="1">50</span>+</h2>
-                        <p>Bác sĩ chuyên khoa</p>
-                    </div>
-                </div>
-                <div class="col-lg-3 col-md-6 mb-4">
-                    <div class="stat-box">
-                        <i class="fas fa-procedures fa-2x mb-3"></i>
-                        <h2><span class="purecounter" data-purecounter-start="0" data-purecounter-end="200" data-purecounter-duration="1">200</span>+</h2>
-                        <p>Giường bệnh</p>
-                    </div>
-                </div>
-                <div class="col-lg-3 col-md-6 mb-4">
-                    <div class="stat-box">
-                        <i class="fas fa-users fa-2x mb-3"></i>
-                        <h2><span class="purecounter" data-purecounter-start="0" data-purecounter-end="50000" data-purecounter-duration="1">50000</span>+</h2>
-                        <p>Bệnh nhân</p>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <section id="departments" class="departments section">
-        <div class="container" data-aos="fade-up">
-            <div class="section-title">
-                <h2>Hệ thống chuyên khoa</h2>
-                <p>12 khoa lâm sàng và cận lâm sàng</p>
-            </div>
-
-            <div class="row g-4">
-                <div class="col-lg-4 col-md-6" th:each="dept : ${departments}">
-                                <div class="dept-card">
-                                    <i class="fas fa-stethoscope mb-3"></i>
-                                    <h4>[[${dept.DeptName}]]</h4>
-                                    <p>[[${dept.Location}]]</p>
-                                    <span class="badge bg-primary">[[${dept.DeptTypeName}]]</span>
-                                    <a th:href="@{/Specialty/Details(id=${dept.DeptID})}" class="mt-3 d-inline-block">Xem chi tiết <i class="bi bi-arrow-right"></i></a>
-                                </div>
-                            </div>
-</div>
-        </div>
-    </section>
-
-    <section class="cta-section">
-        <div class="container">
-            <div class="row align-items-center">
-                <div class="col-lg-8">
-                    <h3>Bạn cần đặt lịch khám?</h3>
-                    <p>Đặt lịch khám trực tuyến dễ dàng, nhanh chóng. Đội ngũ bác sĩ sẵn sàng tư vấn và khám cho bạn.</p>
-                </div>
-                <div class="col-lg-4 text-lg-end">
-                    <a href="/Booking/Index" class="btn btn-light btn-lg">Đặt lịch khám ngay</a>
-                </div>
-            </div>
-        </div>
-    </section>
-
+    <th:block th:replace="~{About/_About :: next('Bạn cần đặt lịch khám?',
+        'Đặt lịch khám trực tuyến dễ dàng, nhanh chóng. Đội ngũ bác sĩ sẵn sàng tư vấn và khám cho bạn.',
+        '/Booking/Index', 'Đặt lịch khám ngay')}"></th:block>
 </main>
 </th:block></html>
