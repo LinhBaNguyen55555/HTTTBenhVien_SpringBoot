@@ -121,7 +121,7 @@
   #page-top .page-item.active .page-link { background: var(--his-blue); border-color: var(--his-blue); }
   #page-top .page-item:not(.disabled, .active) .page-link { color: var(--his-blue); }
 
-  /* Preserve explicit alignment for numbers, statuses and actions. Text reads from the left. */
+  /* Shared grid and centered column headings. */
   #page-top .table-responsive, .catalog .table-wrap { overflow-x: auto; }
   #page-top .table, .catalog table {
     width: 100%;
@@ -134,12 +134,12 @@
   }
   #page-top .table > :is(thead, tbody, tfoot) > tr > :is(th, td),
   .catalog table :is(th, td) {
-    border: 0;
-    border-bottom: 1px solid var(--his-grid);
+    border: 1px solid var(--his-grid);
     vertical-align: middle;
     padding: .74rem .9rem;
   }
   #page-top .table > thead > tr > th, .catalog thead th {
+    text-align: center !important;
     background: #edf4f7 !important;
     color: #29495e !important;
     font-weight: 700;
@@ -156,8 +156,24 @@
   #page-top .table.dataTable thead th[class*="sorting"]:not(.sorting_disabled) { padding-inline: 1.8rem; }
   #page-top .table > thead > tr > th:is(.pl-4, .pr-4),
   #page-top .table > tbody > tr > td:is(.pl-4, .pr-4) { padding-inline: .95rem !important; }
-  #page-top .table tbody td.text-center > .d-flex:not(.flex-column, .justify-content-between) { justify-content:center; }
-  #page-top .table tbody td.text-center > .d-flex.flex-column { align-items:center; }
+  /* records.js marks wrapped text for justification in brand.css. */
+  #page-top .table tbody td:not(.his-wrapped),
+  #page-top .table tbody td :is(.text-left, .text-right):not(.his-wrapped),
+  .catalog table tbody td:not(.his-wrapped) { text-align: center !important; }
+  #page-top .table tbody td > .d-flex:not(.flex-column, .justify-content-between) { justify-content: center !important; }
+  #page-top .table tbody td > .d-flex.flex-column { align-items: center; }
+  #page-top .table td.his-staff-label {
+    min-width: 9rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  /* Keep the justified lines together in a centered block, not across a wide cell. */
+  #page-top .table td.his-staff-label > span {
+    display: block;
+    margin-inline: auto;
+    max-inline-size: var(--label-width, 100%);
+  }
+  #page-top .table tbody td .his-staff-contact { margin-inline: auto; }
   #page-top .table tbody td > .d-flex > div { min-width:0; }
   #page-top .table tbody td ul { display:inline-block; max-width:100%; padding-inline-start:1.15rem; margin-bottom:0; }
   #page-top .table.dataTable th.text-right[class*="sorting"]::before { left: .5rem; right: auto; }
@@ -176,7 +192,7 @@
     white-space: normal;
     overflow-wrap: anywhere;
     text-overflow: clip;
-    margin-inline: 0;
+    margin-inline: auto;
   }
   #page-top .table-ajax code { overflow-wrap: anywhere; }
   #page-top .table-ajax :is(.fa-pills, .fa-medkit) { color: var(--his-blue) !important; }
