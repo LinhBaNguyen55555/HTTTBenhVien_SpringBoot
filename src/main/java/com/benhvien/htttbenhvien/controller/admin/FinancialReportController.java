@@ -45,9 +45,7 @@ public class FinancialReportController {
         model.addAllAttributes(db.sql("SELECT COALESCE(SUM("+RECEIVED+"),0) totalRevenue, COUNT(*) totalTransactions, "+
                 "COALESCE(SUM(COALESCE(i.BhytAmount,0)+COALESCE(i.DiscountAmount,0)),0) totalDiscount "+filter)
                 .params(params).query().singleRow());
-        model.addAttribute("totalUnpaid",db.sql("""
-                SELECT COALESCE(SUM(TotalAmount),0) FROM dbo.Invoices WHERE Status IN ('ChuaThanhToan',N'Chưa thanh toán','Pending',N'Mới','New','Unpaid')
-                """).query(BigDecimal.class).single());
+        model.addAttribute("totalUnpaid",revenue.outstanding(db));
         String part=all?"YEAR":yearly?"MONTH":"DAY";
         Map<Integer,BigDecimal> amounts=new TreeMap<>();
         db.sql("SELECT "+part+"(i.PaymentDate) bucket,SUM("+RECEIVED+") amount "+filter+" GROUP BY "+part+"(i.PaymentDate)")
@@ -64,8 +62,8 @@ public class FinancialReportController {
         model.addAttribute("topTransactions",db.sql("""
                 SELECT TOP(5) i.InvoiceID, FORMAT(i.PaymentDate,'dd/MM/yyyy HH:mm') paymentDate,
                     (SELECT p.FullName FROM dbo.Patients p WHERE p.PatientID=i.PatientID) fullName,
-                    i.PaymentMethod, i.PatientAmount
-                """+filter+" ORDER BY i.PatientAmount DESC,i.InvoiceID DESC").params(params).query().listOfRows());
+                    i.PaymentMethod, %s AS patientAmount
+                """.formatted(RECEIVED)+filter+" ORDER BY "+RECEIVED+" DESC,i.InvoiceID DESC").params(params).query().listOfRows());
         return "Areas/Admin/FinancialReport/Index";
     }
 }

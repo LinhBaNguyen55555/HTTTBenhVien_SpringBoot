@@ -23,15 +23,25 @@ import org.springframework.transaction.annotation.Transactional;
 public class VnPayService {
     private final JdbcClient db;
     private final String merchant,secret,gateway,callback;
+    private final PaymentLedger ledger;
     public VnPayService(JdbcClient db,@Value("${VNPAY_TMN_CODE:}") String merchant,@Value("${VNPAY_HASH_SECRET:}") String secret,
                         @Value("${VNPAY_URL:https://sandbox.vnpayment.vn/paymentv2/vpcpay.html}") String gateway,
                         @Value("${VNPAY_RETURN_URL:http://localhost:8081/Admin/CashierWorkspace/PaymentCallbackVnpay}") String callback) {
-        this.db=db; this.merchant=merchant; this.secret=secret; this.gateway=gateway; this.callback=callback;
+        this(db,merchant,secret,gateway,callback,new PaymentLedger(db,null,false));
     }
 
+    @org.springframework.beans.factory.annotation.Autowired
+    public VnPayService(JdbcClient db,@Value("${VNPAY_TMN_CODE:}") String merchant,@Value("${VNPAY_HASH_SECRET:}") String secret,
+                        @Value("${VNPAY_URL:https://sandbox.vnpayment.vn/paymentv2/vpcpay.html}") String gateway,
+                        @Value("${VNPAY_RETURN_URL:http://localhost:8081/Admin/CashierWorkspace/PaymentCallbackVnpay}") String callback,
+                        PaymentLedger ledger) {
+        this.db=db;this.merchant=merchant;this.secret=secret;this.gateway=gateway;this.callback=callback;this.ledger=ledger;
+    }
+
+    @Transactional
     public Map<String,Object> doctorQr(int doctor,int invoice,String ip) {
         var rows=db.sql("""
-                SELECT i.Status,CASE WHEN COALESCE(i.PatientAmount,0)>0 THEN i.PatientAmount
+                SELECT i.Status,COALESCE(i.BhytAmount,0) insurance,COALESCE(i.DiscountAmount,0) discount,CASE WHEN COALESCE(i.PatientAmount,0)>0 THEN i.PatientAmount
                 ELSE COALESCE(i.TotalAmount,0)-COALESCE(i.BhytAmount,0)-COALESCE(i.DiscountAmount,0) END due
                 FROM dbo.Invoices i JOIN dbo.MedicalRecords r ON r.RecordID=i.RecordID WHERE i.InvoiceID=? AND r.DoctorID=?
                 """).param(invoice).param(doctor).query().listOfRows();
@@ -41,7 +51,9 @@ public class VnPayService {
         if(merchant.isBlank() || secret.isBlank()) return Map.of("success",false,"message","Chưa cấu hình tài khoản VNPay của bệnh viện.");
         if(amount==null || amount.signum()<=0) return Map.of("success",false,"message","Hóa đơn không còn số tiền cần thu.");
         if(!validAmount(amount)) return Map.of("success",false,"message","Số tiền VNPay phải là số nguyên từ 1 đến 9.999.999.999 đồng.");
-        String url=paymentUrl(invoice,amount,ip,reference(invoice));
+        String ref=reference(invoice);
+        String url=paymentUrl(invoice,amount,ip,ref);
+        ledger.openInvoice(ref,invoice,amount,(BigDecimal)rows.getFirst().get("insurance"),(BigDecimal)rows.getFirst().get("discount"));
         try {
             var matrix=new QRCodeWriter().encode(url,BarcodeFormat.QR_CODE,370,370);
             var image=new BufferedImage(matrix.getWidth(),matrix.getHeight(),BufferedImage.TYPE_BYTE_BINARY);
@@ -60,8 +72,21 @@ public class VnPayService {
         if (merchant.isBlank() || secret.isBlank()) throw new IllegalArgumentException("Chưa cấu hình tài khoản VNPay của bệnh viện.");
         if (amount==null || amount.signum()<=0) throw new IllegalArgumentException("Hóa đơn không còn số tiền cần thu qua VNPay.");
         String ref=reference(invoice)+"B"+insurance.movePointRight(2).toBigIntegerExact()+"D"+discount.movePointRight(2).toBigIntegerExact();
-        return paymentUrl(invoice,amount,ip,ref);
+        String url=paymentUrl(invoice,amount,ip,ref);
+        ledger.openInvoice(ref,invoice,amount,insurance,discount);
+        return url;
     }
+
+    @Transactional
+    public String prescriptionUrl(int rx,BigDecimal expected,int employee,String ip) {
+        if(merchant.isBlank() || secret.isBlank()) throw new IllegalArgumentException("Chưa cấu hình tài khoản VNPay của bệnh viện.");
+        if(expected==null || !validAmount(expected)) throw new IllegalArgumentException("Số tiền VNPay phải là số nguyên từ 1 đến 9.999.999.999 đồng.");
+        String ref="RX"+rx+"X"+UUID.randomUUID().toString().replace("-","");
+        var order=ledger.openPrescription(ref,rx,expected,employee);
+        return paymentUrl(order.invoice(),order.amount(),ip,ref);
+    }
+
+    public boolean prescriptionPaymentsAvailable(){return ledger.enabled() && !merchant.isBlank() && !secret.isBlank();}
 
     private static boolean validAmount(BigDecimal value) {
         return value.signum()>0 && value.stripTrailingZeros().scale()<=0 && value.compareTo(BigDecimal.TEN.pow(10))<0;
@@ -108,6 +133,7 @@ public class VnPayService {
         String hash=fields.remove("vnp_SecureHash");fields.remove("vnp_SecureHashType");
         if(hash==null || !hash.matches("(?i)[0-9a-f]{128}") || !MessageDigest.isEqual(HexFormat.of().parseHex(hash),HexFormat.of().parseHex(sign(encode(fields)))) ||
                 !merchant.equals(fields.get("vnp_TmnCode"))) return reply("97","Sai chữ ký thanh toán");
+        if(ledger.enabled()) return ledger.settle(fields);
         String reference=fields.getOrDefault("vnp_TxnRef","");
         if(!reference.matches("BV[1-9][0-9]{0,9}X[0-9a-f]{32}(B[0-9]{1,18}D[0-9]{1,18})?")) return reply("01","Không tìm thấy giao dịch");
         long id=Long.parseLong(reference.substring(2,reference.indexOf('X')));
@@ -127,6 +153,10 @@ public class VnPayService {
             discount=new BigDecimal(amounts[1]).movePointLeft(2);
             due=((BigDecimal)row.get("total")).subtract(insurance).subtract(discount);
         }
+        try {
+            CashierBilling.amountDue((BigDecimal)row.get("total"),
+                    insurance==null?BigDecimal.ZERO:insurance,discount==null?BigDecimal.ZERO:discount);
+        } catch (IllegalArgumentException ex) { return reply("04",ex.getMessage()); }
         if(!validAmount(due) || !due.movePointRight(2).toBigIntegerExact().toString().equals(fields.get("vnp_Amount"))) return reply("04","Số tiền không khớp hóa đơn");
         if(!"00".equals(fields.get("vnp_ResponseCode")) || !"00".equals(fields.get("vnp_TransactionStatus"))) return reply("99","Giao dịch bị hủy hoặc chưa thành công");
         String status=Objects.toString(row.get("Status"),"");

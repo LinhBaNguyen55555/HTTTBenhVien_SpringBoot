@@ -43,12 +43,9 @@ class PrescriptionSqlTests {
     @BeforeEach void setUp() throws Exception {
         assertThat(db.queryForObject("SELECT DB_NAME()",String.class)).isEqualTo("HTTTBENHVIEN_SPRING_TEST");
         assertThat(org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive()).isTrue();
-        // Exercise the deployed SQL constraints within the test transaction only.
-        if(number("SELECT COUNT(*) FROM sys.tables WHERE object_id=OBJECT_ID('dbo.PrescriptionPayments')")==0) {
-            String migration=java.nio.file.Files.readString(java.nio.file.Path.of("docs/sql/PrescriptionPayments.sql"));
-            String ddl=migration.substring(migration.indexOf("CREATE TABLE dbo.PrescriptionPayments"),migration.indexOf("IF COL_LENGTH"));
-            db.execute(ddl);
-        }
+        // Test setup must never install or alter a database schema.
+        assertThat(number("SELECT COUNT(*) FROM sys.tables WHERE object_id IN (OBJECT_ID('dbo.PrescriptionPayments'),OBJECT_ID('dbo.PrescriptionPaymentDetails'))"))
+                .as("CSDL test cần có sẵn hai bảng phiếu thu thuốc; không tự tạo cấu trúc.").isEqualTo(2);
         patient=number("INSERT dbo.Patients(FullName,DOB,Gender) OUTPUT inserted.PatientID VALUES(?,'19800101',1)",name);
         dept=number("INSERT dbo.Departments(DeptName) OUTPUT inserted.DeptID VALUES(?)",name);
         doctor=number("INSERT dbo.Employees(FullName,DeptID,JobTitle) OUTPUT inserted.EmpID VALUES(?,?,N'Bác sĩ')",name,dept);
@@ -127,4 +124,20 @@ class PrescriptionSqlTests {
            .andExpect(content().string(containsString("Hóa đơn gốc #"+invoice)));
         unchanged();
     }
+    @Test void expiredSupplementCannotCollectOrAlterOriginalLabInvoice() throws Exception {
+        paidLab();
+        int id=prescribe();
+        db.update("UPDATE dbo.Medicines SET ExpiryDate=DATEADD(day,-1,CONVERT(date,GETDATE())) WHERE MedicineID=?",med);
+        var clerk=authentication(UsernamePasswordAuthenticationToken.authenticated(new HospitalPrincipal(2,doctor,null,name,Workspace.PHARMACY),
+                null,AuthorityUtils.createAuthorityList("ROLE_PHARMACY")));
+        mvc.perform(post("/Admin/PharmacyWorkspace/PayAndDispensePrescription").with(clerk).with(csrf())
+                .param("prescriptionId",""+id).param("expectedAmount","25000"))
+                .andExpect(flash().attribute("error","Không thể cấp phát thuốc đã hết hạn: "+name+"."));
+        assertThat(number("SELECT StockQuantity FROM dbo.Medicines WHERE MedicineID=?",med)).isEqualTo(10);
+        assertThat(number("SELECT COUNT(*) FROM dbo.PrescriptionPayments WHERE PrescriptionID=? AND PaymentDate IS NULL",id)).isOne();
+        assertThat(number("SELECT COUNT(*) FROM dbo.PrescriptionPaymentDetails WHERE PrescriptionID=?",id)).isZero();
+        assertThat(db.queryForObject("SELECT Status FROM dbo.Prescriptions WHERE PrescriptionID=?",String.class,id)).isEqualTo("ChoCapPhat");
+        unchanged();
+    }
+
 }

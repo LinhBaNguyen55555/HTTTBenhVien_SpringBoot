@@ -9,12 +9,18 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class CashierBilling {
     static final String EMERGENCY = "CapCuu_ChuaThanhToan";
+    public static final Set<String> DEBT_STATUSES = java.util.stream.Stream.concat(
+            DoctorBilling.UNPAID.stream(),java.util.stream.Stream.of(EMERGENCY))
+            .collect(java.util.stream.Collectors.toUnmodifiableSet());
+    static final String EXCESS_REDUCTION = "Tổng tiền BHYT và giảm giá không được vượt quá tổng giá trị hóa đơn.";
     private final JdbcClient db;
     private final VnPayService vnPay;
 
-    public CashierBilling(JdbcClient db, VnPayService vnPay) {
+    private final PaymentLedger ledger;
+    public CashierBilling(JdbcClient db, VnPayService vnPay,PaymentLedger ledger) {
         this.db = db;
         this.vnPay = vnPay;
+        this.ledger = ledger;
     }
 
     public Map<String,Object> dashboard() {
@@ -72,7 +78,8 @@ public class CashierBilling {
         if (!collectible(status)) throw new IllegalArgumentException("Hóa đơn chưa ở trạng thái chờ thanh toán.");
         if (!validAmount(insurance) || !validAmount(discount)) throw new IllegalArgumentException("Vui lòng kiểm tra số tiền BHYT và giảm giá.");
         if (!Set.of("Tiền mặt","Chuyển khoản","Thẻ tín dụng","VNPay").contains(method)) throw new IllegalArgumentException("Phương thức thanh toán không hợp lệ.");
-        var due = ((BigDecimal)invoice.get("total")).subtract(insurance).subtract(discount).max(BigDecimal.ZERO);
+        ledger.requireNoReview(id,null);
+        var due = amountDue((BigDecimal)invoice.get("total"),insurance,discount);
         if (method.equals("VNPay")) return vnPay.cashierUrl(id,due,insurance,discount,ip);
         db.sql("""
                UPDATE dbo.Invoices SET BhytAmount=?,DiscountAmount=?,PatientAmount=?,Status='DaThanhToan',
@@ -82,7 +89,14 @@ public class CashierBilling {
     }
 
     static boolean collectible(String status) {
-        return DoctorBilling.UNPAID.contains(status) || EMERGENCY.equals(status);
+        return DEBT_STATUSES.contains(status);
+    }
+
+    static BigDecimal amountDue(BigDecimal total,BigDecimal insurance,BigDecimal discount) {
+        if (!validAmount(total) || !validAmount(insurance) || !validAmount(discount))
+            throw new IllegalArgumentException("Vui lòng kiểm tra số tiền hóa đơn, BHYT và giảm giá.");
+        if (insurance.add(discount).compareTo(total)>0) throw new IllegalArgumentException(EXCESS_REDUCTION);
+        return total.subtract(insurance).subtract(discount);
     }
 
     private static boolean validAmount(BigDecimal value) {

@@ -10,12 +10,15 @@ import org.springframework.util.MultiValueMap;
 @Service
 public class InvoiceService {
     private final JdbcClient db;
+    @org.springframework.beans.factory.annotation.Value("${hospital.payment-ledger-enabled:false}")
+    private boolean ledgerEnabled;
     private static final String SELECT = """
             SELECT i.*, p.FullName,
                    CASE WHEN i.Status IN (:paid) THEN 'DaThanhToan'
                         WHEN i.Status IN (:unpaid) THEN 'ChuaThanhToan'
-                        ELSE i.Status END displayStatus, FORMAT(i.PaymentDate,'dd/MM/yyyy HH:mm') date,
-                   CONVERT(char(10),i.PaymentDate,103) shortDate
+                        ELSE i.Status END displayStatus,
+                   CASE WHEN i.Status IN (:paid) THEN FORMAT(i.PaymentDate,'dd/MM/yyyy HH:mm') END date,
+                   CASE WHEN i.Status IN (:paid) THEN CONVERT(char(10),i.PaymentDate,103) END shortDate
             FROM dbo.Invoices i LEFT JOIN dbo.Patients p ON p.PatientID=i.PatientID
             """;
 
@@ -60,13 +63,17 @@ public class InvoiceService {
     }
 
     private boolean lock(int id) {
-        boolean found=!db.sql("SELECT InvoiceID FROM dbo.Invoices WITH(UPDLOCK,HOLDLOCK) WHERE InvoiceID=?")
-                  .param(id).query(Integer.class).list().isEmpty();
-        if(found && payments.linked(id))
+        var rows=db.sql("SELECT InvoiceID,Status FROM dbo.Invoices WITH(UPDLOCK,HOLDLOCK) WHERE InvoiceID=?")
+                  .param(id).query().listOfRows();
+        if(rows.isEmpty()) return false;
+        if(payments.linked(id))
             throw new IllegalArgumentException("Hóa đơn đã liên kết với phiếu thu thuốc phát sinh. Vui lòng giữ nguyên hóa đơn gốc.");
-        return found;
+        if(DoctorBilling.PAID.contains(Objects.toString(rows.getFirst().get("Status"),"")))
+            throw new IllegalArgumentException("Hóa đơn đã thanh toán không được sửa hoặc xóa. Vui lòng đối soát với thu ngân.");
+        if(ledgerEnabled && db.sql("SELECT COUNT(*) FROM dbo.PaymentTransactions WHERE InvoiceID=?").param(id).query(Integer.class).single()>0)
+            throw new IllegalArgumentException("Hóa đơn có lịch sử giao dịch VNPay. Vui lòng đối soát, không sửa hoặc xóa trực tiếp.");
+        return true;
     }
-
     private static String at(List<String> values,int idx,String fallback) {
         return idx<values.size() && !values.get(idx).isBlank() ? values.get(idx) : fallback;
     }
@@ -93,6 +100,27 @@ public class InvoiceService {
         var discount=money(form.getFirst("DiscountAmount"));
         String method=at(form.getOrDefault("PaymentMethod",List.of()),0,"Tiền mặt");
         String status=at(form.getOrDefault("Status",List.of()),0,"ChuaThanhToan");
+        List<String> names=form.getOrDefault("ItemNames",List.of());
+        List<String> quantities=form.getOrDefault("ItemQuantities",List.of()), prices=form.getOrDefault("ItemPrices",List.of());
+        if (!Set.of("ChuaThanhToan","DaThanhToan","Huy","ChuaChot","CapCuu_ChuaThanhToan").contains(status))
+            throw new IllegalArgumentException("Trạng thái hóa đơn không hợp lệ.");
+        if (!Set.of("Tiền mặt","Thẻ","Chuyển khoản").contains(method))
+            throw new IllegalArgumentException("Vui lòng thực hiện thanh toán trực tuyến tại quầy thu ngân.");
+        List<String> lineIds=form.getOrDefault("DetailIds",List.of());
+        List<String> lineTypes=form.getOrDefault("ItemTypes",List.of());
+        if (names.isEmpty() || quantities.size()!=names.size() || prices.size()!=names.size()
+                || (!lineTypes.isEmpty() && lineTypes.size()!=names.size())
+                || (id!=null && lineIds.size()!=names.size()))
+            throw new IllegalArgumentException("Vui lòng kiểm tra các dòng chi tiết hóa đơn.");
+        var total=BigDecimal.ZERO;
+        for (int i=0;i<names.size();i++) {
+            if (names.get(i).isBlank() || quantities.get(i).isBlank() || prices.get(i).isBlank())
+                throw new IllegalArgumentException("Cần nhập đủ tên, số lượng và đơn giá.");
+            int qty=Integer.parseInt(at(quantities,i,"1"));
+            if (qty<=0) throw new IllegalArgumentException("Số lượng phải lớn hơn 0.");
+            total=total.add(money(at(prices,i,"0")).multiply(BigDecimal.valueOf(qty)));
+        }
+        var due=CashierBilling.amountDue(total,insurance,discount);
         var data=new HashMap<String,Object>();
         data.put("patient",patient);data.put("record",record);data.put("insurance",insurance);data.put("discount",discount);
         data.put("method",method);data.put("status",status);data.put("notes",form.getFirst("Notes"));
@@ -100,27 +128,24 @@ public class InvoiceService {
         if (id==null) {
             id=db.sql("""
                     INSERT dbo.Invoices(PatientID,RecordID,BhytAmount,DiscountAmount,PaymentMethod,Status,Notes,PaymentDate)
-                    OUTPUT inserted.InvoiceID VALUES(:patient,:record,:insurance,:discount,:method,:status,:notes,GETDATE())
+                    OUTPUT inserted.InvoiceID VALUES(:patient,:record,:insurance,:discount,:method,:status,:notes,CASE WHEN :status='DaThanhToan' THEN GETDATE() END)
                     """).params(data).query(Integer.class).single();
         } else {
             db.sql("""
                    UPDATE dbo.Invoices SET PatientID=:patient,RecordID=:record,BhytAmount=:insurance,DiscountAmount=:discount,
                    PaymentMethod=:method,Status=:status,Notes=:notes,
-                   PaymentDate=CASE WHEN PaymentDate IS NULL AND :status='DaThanhToan' THEN GETDATE() ELSE PaymentDate END
+                   PaymentDate=CASE WHEN :status='DaThanhToan' THEN GETDATE() END
                    WHERE InvoiceID=:id
                    """).params(data).param("id",id).update();
             previous.addAll(db.sql("SELECT InvDetailID FROM dbo.InvoiceDetails WHERE InvoiceID=?").param(id).query(Integer.class).list());
         }
-        List<String> names=form.getOrDefault("ItemNames",List.of()), ids=form.getOrDefault("DetailIds",List.of());
-        List<String> types=form.getOrDefault("ItemTypes",List.of()), quantities=form.getOrDefault("ItemQuantities",List.of()), prices=form.getOrDefault("ItemPrices",List.of());
-        var total=BigDecimal.ZERO;
+
         for (int i=0;i<names.size();i++) {
-            if (names.get(i).isBlank()) continue;
-            String type=at(types,i,"Khác"),lineId=at(ids,i,"");
+            String type=at(lineTypes,i,"Khác"),lineId=at(lineIds,i,"");
             int qty=Integer.parseInt(at(quantities,i,"1"));
             if (qty<=0) throw new IllegalArgumentException("Số lượng phải lớn hơn 0.");
             var price=money(at(prices,i,"0"));
-            total=total.add(price.multiply(BigDecimal.valueOf(qty)));
+
             if (lineId.isEmpty()) {
                 db.sql("INSERT dbo.InvoiceDetails(InvoiceID,ItemType,ItemName,Quantity,UnitPrice) VALUES(?,?,?,?,?)")
                   .param(id).param(type).param(names.get(i)).param(qty).param(price).update();
@@ -134,7 +159,7 @@ public class InvoiceService {
         if (!previous.isEmpty()) db.sql("DELETE dbo.InvoiceDetails WHERE InvoiceID=:id AND InvDetailID IN (:lines)")
                                    .param("id",id).param("lines",previous).update();
         db.sql("UPDATE dbo.Invoices SET TotalAmount=?,PatientAmount=? WHERE InvoiceID=?")
-          .param(total).param(total.subtract(insurance).subtract(discount).max(BigDecimal.ZERO)).param(id).update();
+          .param(total).param(due).param(id).update();
         return id;
     }
 

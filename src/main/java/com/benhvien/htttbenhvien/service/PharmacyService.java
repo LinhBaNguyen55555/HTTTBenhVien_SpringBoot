@@ -38,12 +38,16 @@ public class PharmacyService {
             """.formatted(COVERAGE);
     private static final String LINE_COLUMNS="""
             SELECT d.PrescriptionID,d.MedicineID,d.Quantity,d.Dosage,m.MedicineName,m.Price,m.Unit,m.StockQuantity,
+                   CAST(CASE WHEN m.ExpiryDate<CONVERT(date,GETDATE()) THEN 1 ELSE 0 END AS bit) expired,
                    COALESCE(d.Quantity,0)*m.Price lineTotal FROM dbo.PrescriptionDetails d JOIN dbo.Medicines m
             """;
     private static final String LINES=LINE_COLUMNS+" ON m.MedicineID=d.MedicineID ";
     private final JdbcClient db;
     private final PrescriptionPayments payments;
-    public PharmacyService(JdbcClient db,PrescriptionPayments payments) { this.db=db; this.payments=payments; }
+    private final PaymentLedger ledger;
+    public PharmacyService(JdbcClient db,PrescriptionPayments payments) {this(db,payments,new PaymentLedger(db,payments,false));}
+    @org.springframework.beans.factory.annotation.Autowired
+    public PharmacyService(JdbcClient db,PrescriptionPayments payments,PaymentLedger ledger) {this.db=db;this.payments=payments;this.ledger=ledger;}
 
     @Transactional(readOnly=true)
     public Map<String,Object> dashboard() {
@@ -61,7 +65,7 @@ public class PharmacyService {
         String meds="SELECT MedicineName,ActiveIngredient,Unit,StockQuantity,Price,CONVERT(varchar(10),ExpiryDate,103) expiry, DATEDIFF_BIG(second,GETDATE(),CAST(ExpiryDate AS datetime2))/86400 daysLeft FROM dbo.Medicines WHERE ";
         var low=db.sql(meds+"StockQuantity<=50 ORDER BY MedicineID").query().listOfRows();
         var expiring=db.sql(meds+"ExpiryDate<=DATEADD(day,90,GETDATE()) ORDER BY MedicineID").query().listOfRows();
-        var expired=db.sql(meds+"ExpiryDate<GETDATE() ORDER BY MedicineID").query().listOfRows();
+        var expired=db.sql(meds+"ExpiryDate<CONVERT(date,GETDATE()) ORDER BY MedicineID").query().listOfRows();
         var supplies=db.sql("SELECT SupplyName,Unit,StockQuantity,Supplier FROM dbo.MedicalSupplies WHERE StockQuantity<=20 ORDER BY SupplyID").query().listOfRows();
         model.put("lowStockMedicines",low); model.put("lowStockCount",low.size());
         model.put("expiringMedicines",expiring); model.put("expiringCount",expiring.size());
@@ -73,7 +77,8 @@ public class PharmacyService {
 
     @Transactional(readOnly=true)
     public Map<String,Object> print(int id,Integer doctor,boolean emergency) {
-        var heads=db.sql("SELECT "+HEADER+" WHERE p.PrescriptionID=:id AND (:doctor IS NULL OR p.DoctorID=:doctor) AND (:emergency=0 OR r.IsEmergency=1)")
+        var heads=db.sql("SELECT CASE WHEN p.Status IN "+DISPENSED+" THEN 1 ELSE 0 END dispensed, p.Status rxStatus, "+HEADER+
+                " WHERE p.PrescriptionID=:id AND (:doctor IS NULL OR p.DoctorID=:doctor) AND (:emergency=0 OR r.IsEmergency=1)")
                 .param("paidStatuses", DoctorBilling.PAID).param("id",id).param("emergency",emergency?1:0).param("doctor",doctor,java.sql.Types.INTEGER).query().listOfRows();
         if(heads.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         payments.decorate(heads);
@@ -98,19 +103,35 @@ public class PharmacyService {
                 WHERE p.PrescriptionID=:id AND i.RecordID=:record
                 """.formatted(COVERAGE)).param("id",id).param("patient",order.get("PatientID")).param("record",order.get("RecordID")).query().listOfRows();
         var bill=bills.isEmpty()?null:bills.getFirst();
-        boolean supplement=payments.pending(id,bill==null?-1:(int)bill.get("InvoiceID"));
+        boolean prepaid=payments.collected(id,bill==null?-1:(int)bill.get("InvoiceID"));
+        boolean supplement=prepaid || payments.pending(id,bill==null?-1:(int)bill.get("InvoiceID"));
         if(supplement && (bill==null || !order.get("PatientID").equals(bill.get("PatientID")) ||
-                !DoctorBilling.PAID.contains(Objects.toString(bill.get("Status"),"")) || employee==null))
+                !DoctorBilling.PAID.contains(Objects.toString(bill.get("Status"),"")) || (collect && employee==null)))
             throw PrescriptionPayments.mismatch();
         boolean matches=bill!=null && Integer.valueOf(1).equals(bill.get("matches"));
         if(!supplement && bill!=null && (!matches || bill.get("Status")==null || "Huy".equals(bill.get("Status"))))
             throw new IllegalArgumentException("Vui lòng đối chiếu đơn thuốc và hóa đơn tại quầy thu ngân.");
-        boolean paid=!supplement && matches && DoctorBilling.PAID.contains(Objects.toString(bill.get("Status"), ""));
+        boolean paid=prepaid || (!supplement && matches && DoctorBilling.PAID.contains(Objects.toString(bill.get("Status"), "")));
         if(!collect && !paid) throw new IllegalArgumentException("Đơn thuốc này chưa được thanh toán! Vui lòng chọn 'Thu tiền & Cấp phát'.");
         if(collect && paid) throw new IllegalArgumentException("Đơn đã thanh toán. Vui lòng chọn cấp phát nhanh.");
+        if(collect && bill!=null) ledger.requireNoReview((int)bill.get("InvoiceID"),supplement?id:null);
+        if(prepaid) {
+            var saved=payments.receiptLines(id);
+            var byMedicine=new HashMap<Object,Map<String,Object>>();
+            for(var line:saved) byMedicine.put(line.get("MedicineID"),line);
+            if(saved.size()!=lines.size()) throw PrescriptionPayments.mismatch();
+            for(var line:lines) {
+                var paidLine=byMedicine.get(line.get("MedicineID"));
+                if(paidLine==null || !Objects.equals(paidLine.get("Quantity"),line.get("Quantity"))) throw PrescriptionPayments.mismatch();
+                line.put("Price",paidLine.get("Price"));
+                line.put("lineTotal",paidLine.get("lineTotal"));
+            }
+        }
         List<String> insufficientItems = new ArrayList<>();
         BigDecimal total=BigDecimal.ZERO;
         for(var line:lines) {
+            if (Boolean.TRUE.equals(line.get("expired")))
+                throw new IllegalArgumentException("Không thể cấp phát thuốc đã hết hạn: " + line.get("MedicineName") + ".");
             Integer qty=(Integer)line.get("Quantity");
             if(qty==null || qty<=0) throw new IllegalArgumentException("Số lượng kê đơn không hợp lệ.");
             if(!(line.get("Price") instanceof BigDecimal price) || price.signum()<0)
@@ -124,12 +145,12 @@ public class PharmacyService {
         if (!insufficientItems.isEmpty()) {
             throw new IllegalArgumentException("Không đủ tồn kho: " + String.join(", ", insufficientItems));
         }
-        if(supplement && (expected==null || total.compareTo(expected)!=0))
+        if(supplement && collect && (expected==null || total.compareTo(expected)!=0))
             throw new IllegalArgumentException("Số tiền thuốc đã thay đổi. Vui lòng tải lại đơn trước khi thu.");
         int issued=db.sql("UPDATE m SET StockQuantity=m.StockQuantity-d.Quantity FROM dbo.Medicines m JOIN dbo.PrescriptionDetails d ON d.MedicineID=m.MedicineID WHERE d.PrescriptionID=? AND m.StockQuantity>=d.Quantity")
                 .param(id).update();
         if(issued!=lines.size()) throw new IllegalArgumentException("Tồn kho đã thay đổi. Vui lòng kiểm tra lại đơn.");
-        if(supplement) {
+        if(supplement && !prepaid) {
             payments.settle(id,(int)bill.get("InvoiceID"),employee,total,lines);
         } else if(collect && bill==null) {
             int invoice=db.sql("""

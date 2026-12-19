@@ -51,6 +51,7 @@
 </style>
 
 <div class="container-fluid pharmacy-bg py-4">
+    <div class="text-right mb-3"><a class="btn btn-outline-primary btn-sm" th:href="@{/Admin/PharmacyWorkspace/Transactions}"><i class="fas fa-history mr-1"></i>Lịch sử giao dịch VNPay</a></div>
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h3 class="font-weight-bold">
             <i class="fas fa-pills mr-2"></i>Bàn Dược & Quản Lý Vật Tư Y Tế
@@ -226,7 +227,12 @@
                                                     </form>
                                                 </th:block>
                                                 <th:block th:if="${item.paid == 0}">
-                                                    <form th:action="@{/Admin/PharmacyWorkspace/PayAndDispensePrescription}" method="post" style="display:inline;">
+                                                    <form th:if="${item['supplement'] == true}" th:action="@{/Admin/PharmacyWorkspace/CreateVnpayPayment}" method="post" class="mb-2">
+  <input type="hidden" name="prescriptionId" th:value="${item.id}">
+  <input type="hidden" name="expectedAmount" th:value="${item.amount}">
+  <button type="submit" class="btn btn-sm btn-primary" th:disabled="${!vnpayEnabled}"><i class="fas fa-qrcode mr-1"></i>Thanh toán VNPay</button>
+  <small th:unless="${vnpayEnabled}" class="d-block text-muted">VNPay chưa được cấu hình</small>
+</form><form th:action="@{/Admin/PharmacyWorkspace/PayAndDispensePrescription}" method="post" style="display:inline;">
                                                         <input type="hidden" name="expectedAmount" th:value="${item.amount}" />
                                                         
                                                         <input type="hidden" name="prescriptionId" th:value="${item.id}" />

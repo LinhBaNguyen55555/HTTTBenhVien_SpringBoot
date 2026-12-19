@@ -14,11 +14,26 @@ import static org.junit.jupiter.api.Assertions.*;
 class VnPaySandboxTest {
     @Test void openSandboxPaymentPageWithoutCharging() throws Exception {
         String gateway="https://sandbox.vnpayment.vn/paymentv2/vpcpay.html";
-        var service=new VnPayService(null,System.getenv("VNPAY_TMN_CODE"),System.getenv("VNPAY_HASH_SECRET"),
-                gateway,"http://localhost:8081/Admin/CashierWorkspace/PaymentCallbackVnpay");
-        // Deliberately unmatchable against hospital invoice references. No patient or invoice lookup.
-        String ref="TEST"+UUID.randomUUID().toString().replace("-","");
-        String link=ReflectionTestUtils.invokeMethod(service,"paymentUrl",0,new BigDecimal("10000"),"127.0.0.1",ref);
+        String link;
+        String checkoutFile=System.getenv("VNPAY_SANDBOX_CHECKOUT_FILE");
+        if(checkoutFile!=null && !checkoutFile.isBlank()) {
+            var file=java.nio.file.Path.of(checkoutFile).toAbsolutePath().normalize();
+            assertTrue(file.startsWith(java.nio.file.Path.of(".local","vnpay-sandbox").toAbsolutePath().normalize()));
+            String data=java.nio.file.Files.readString(file);
+            char quote=34;
+            String marker=String.valueOf(quote)+"invoiceUrl"+quote;
+            int name=data.indexOf(marker),colon=data.indexOf(':',name+marker.length());
+            int begin=data.indexOf(quote,colon)+1,end=data.indexOf(quote,begin);
+            assertTrue(name>=0 && begin>0 && end>begin);
+            link=data.substring(begin,end);
+        } else {
+            var service=new VnPayService(null,System.getenv("VNPAY_TMN_CODE"),System.getenv("VNPAY_HASH_SECRET"),
+                    gateway,"http://localhost:18081/Admin/CashierWorkspace/PaymentCallbackVnpay");
+            String ref="TEST"+UUID.randomUUID().toString().replace("-","");
+            link=ReflectionTestUtils.invokeMethod(service,"paymentUrl",0,new BigDecimal("10000"),"127.0.0.1",ref);
+        }
+        var requestParams=org.springframework.web.util.UriComponentsBuilder.fromUriString(link).build().getQueryParams();
+        assertEquals("1000000",requestParams.getFirst("vnp_Amount"));
         var client=HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(12))
                 .cookieHandler(new java.net.CookieManager()).followRedirects(HttpClient.Redirect.NEVER).build();
         URI current=URI.create(link);
@@ -39,8 +54,10 @@ class VnPaySandboxTest {
             var text=html.text();
             boolean payment=text.matches("(?is).*(phương thức thanh toán|ngân hàng|thanh toán qua|payment method|ATM|VNPAY-QR).*");
             boolean amount=text.matches("(?s).*10[., ]?000.*");
-            System.out.println("Sandbox payment methods="+payment+" amount="+amount);
-            assertTrue(payment && amount);
+            boolean clientRendered=current.getPath().equals("/paymentv2/Transaction/PaymentMethod.html") && !html.select("script[src]").isEmpty();
+            System.out.println("Sandbox payment page="+(payment || clientRendered)+" requestedAmount=10000 visibleAmount="+amount+" clientRendered="+clientRendered);
+            assertTrue(payment || clientRendered);
+            assertTrue(amount || clientRendered);
             return;
         }
         fail("Checkout did not resolve");

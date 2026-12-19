@@ -18,6 +18,8 @@ public class CashierWorkspaceController {
     private final JdbcClient db;
     private final VnPayService vnPay;
     private final CashierBilling cashier;
+    @org.springframework.beans.factory.annotation.Autowired(required=false)
+    private SandboxPaymentAudit sandboxAudit;
     private static final String DESK = "redirect:/Admin/CashierWorkspace/Index";
 
     public CashierWorkspaceController(JdbcClient db,VnPayService vnPay,CashierBilling cashier) {
@@ -65,10 +67,19 @@ public class CashierWorkspaceController {
         return "Areas/Admin/CashierWorkspace/PrintInvoice";
     }
     @GetMapping("/PaymentNotificationVnpay") @ResponseBody
-    Map<String,String> notification(HttpServletRequest request) { return vnPay.settle(request.getParameterMap()); }
+    Map<String,String> notification(HttpServletRequest request) {
+        var result=vnPay.settle(request.getParameterMap());
+        if(sandboxAudit!=null)sandboxAudit.record("ipn",request.getParameter("vnp_TxnRef"),result);
+        return result;
+    }
     @GetMapping("/PaymentCallbackVnpay")
     String callback(HttpServletRequest request,Model model,@AuthenticationPrincipal HospitalPrincipal user,RedirectAttributes flash) {
         var result=vnPay.settle(request.getParameterMap());
+        if(sandboxAudit!=null)sandboxAudit.record("callback",request.getParameter("vnp_TxnRef"),result);
+        if(user!=null && user.role()==Workspace.PHARMACY) {
+            flash.addFlashAttribute(Set.of("00","02").contains(result.get("RspCode"))?"success":"error",result.get("Message"));
+            return "redirect:/Admin/PharmacyWorkspace/Index";
+        }
         if (user!=null && Set.of(Workspace.CASHIER,Workspace.ADMIN,Workspace.ACCOUNTING).contains(user.role())) {
             boolean ok=Set.of("00","02").contains(result.get("RspCode"));
             flash.addFlashAttribute(ok?"success":"error",result.get("Message"));

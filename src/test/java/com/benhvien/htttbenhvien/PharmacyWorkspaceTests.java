@@ -125,12 +125,49 @@ class PharmacyWorkspaceTests {
         if(alreadyPaid) mvc.perform(post(BASE+"/PayAndDispensePrescription").with(staff).with(csrf()).param("prescriptionId",""+prescription))
                 .andExpect(flash().attributeExists("error"));
         String route=BASE+(alreadyPaid?"/DispensePrescription":"/PayAndDispensePrescription");
+        mvc.perform(get(BASE+"/PrintPrescription/"+prescription).with(staff)).andExpect(status().isOk())
+                .andExpect(content().string(containsString("ĐƠN THUỐC")))
+                .andExpect(content().string(containsString("Chưa xác nhận cấp phát")));
         mvc.perform(post(route).with(staff).with(csrf()).param("prescriptionId",""+prescription)).andExpect(flash().attributeExists("success"));
+        mvc.perform(get(BASE+"/PrintPrescription/"+prescription).with(staff))
+                .andExpect(content().string(containsString("PHIẾU XUẤT THUỐC")));
         mvc.perform(post(route).with(staff).with(csrf()).param("prescriptionId",""+prescription)).andExpect(flash().attributeExists("error"));
         assertThat(id("SELECT StockQuantity FROM dbo.Medicines WHERE MedicineID=?",medicine)).isEqualTo(6);
         assertThat(id("SELECT COUNT(*) FROM dbo.Invoices WHERE RecordID=? AND Status=?",record,paidStatus)).isOne();
         assertThat(id("SELECT CONVERT(int,PatientAmount) FROM dbo.Invoices WHERE RecordID=?",record)).isEqualTo(billing.equals("cash")?25000:21000);
         mvc.perform(get(BASE+"/Index").with(staff)).andExpect(content().string(containsString(BASE+"/PrintPrescription/"+prescription)));
         mvc.perform(get(BASE+"/PrintPrescription/"+prescription).with(staff)).andExpect(status().isOk()).andExpect(content().string(containsString(label)));
+    }
+    @ParameterizedTest
+    @ValueSource(strings={"cash","paid"})
+    void expiredSecondMedicineRejectsWholePrescriptionWithoutBillingOrStockChanges(String billing) throws Exception {
+        int expired=id("INSERT dbo.Medicines(MedicineName,Price,StockQuantity,ExpiryDate) OUTPUT inserted.MedicineID VALUES(?,1000,5,DATEADD(day,-1,CONVERT(date,GETDATE())))",label+" hết hạn");
+        db.update("INSERT dbo.PrescriptionDetails(PrescriptionID,MedicineID,Quantity) VALUES(?,?,1)",prescription,expired);
+        Integer invoice=null;
+        if(billing.equals("paid")) {
+            invoice=id("INSERT dbo.Invoices(RecordID,PatientID,TotalAmount,PatientAmount,Status) OUTPUT inserted.InvoiceID VALUES(?,?,26000,26000,'Paid')",record,patient);
+            db.update("INSERT dbo.InvoiceDetails(InvoiceID,ItemType,ItemID,Quantity,UnitPrice) VALUES(?,N'Thuốc',?,2,12500),(?,N'Thuốc',?,1,1000)",invoice,medicine,invoice,expired);
+        }
+        var clerk=authentication(UsernamePasswordAuthenticationToken.authenticated(new HospitalPrincipal(1,doctor,null,label,Workspace.PHARMACY),
+                null,AuthorityUtils.createAuthorityList("ROLE_PHARMACY")));
+        String route=billing.equals("paid")?"/DispensePrescription":"/PayAndDispensePrescription";
+        mvc.perform(post(BASE+route).with(clerk).with(csrf()).param("prescriptionId",""+prescription))
+                .andExpect(flash().attribute("error","Không thể cấp phát thuốc đã hết hạn: "+label+" hết hạn."));
+        assertThat(id("SELECT StockQuantity FROM dbo.Medicines WHERE MedicineID=?",medicine)).isEqualTo(8);
+        assertThat(id("SELECT StockQuantity FROM dbo.Medicines WHERE MedicineID=?",expired)).isEqualTo(5);
+        assertThat(db.queryForObject("SELECT Status FROM dbo.Prescriptions WHERE PrescriptionID=?",String.class,prescription)).isEqualTo("ChoCapPhat");
+        assertThat(id("SELECT COUNT(*) FROM dbo.Invoices WHERE RecordID=?",record)).isEqualTo(invoice==null?0:1);
+        if(invoice!=null) assertThat(db.queryForObject("SELECT Status FROM dbo.Invoices WHERE InvoiceID=?",String.class,invoice)).isEqualTo("Paid");
+    }
+
+    @ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(ints={0,1})
+    void medicineRemainsUsableThroughPrintedExpiryDay(int days) throws Exception {
+        db.update("UPDATE dbo.Medicines SET ExpiryDate=DATEADD(day,?,CONVERT(date,GETDATE())) WHERE MedicineID=?",days,medicine);
+        var clerk=authentication(UsernamePasswordAuthenticationToken.authenticated(new HospitalPrincipal(1,doctor,null,label,Workspace.PHARMACY),
+                null,AuthorityUtils.createAuthorityList("ROLE_PHARMACY")));
+        mvc.perform(post(BASE+"/PayAndDispensePrescription").with(clerk).with(csrf()).param("prescriptionId",""+prescription))
+                .andExpect(flash().attributeExists("success"));
+        assertThat(id("SELECT StockQuantity FROM dbo.Medicines WHERE MedicineID=?",medicine)).isEqualTo(6);
     }
 }

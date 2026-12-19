@@ -68,7 +68,7 @@ public class CatalogStore {
             conditions.add(switch (filter) {
                 case "low" -> "t.StockQuantity BETWEEN 1 AND 20";
                 case "out" -> "t.StockQuantity = 0";
-                case "expired" -> "t.ExpiryDate < GETDATE()";
+                case "expired" -> "t.ExpiryDate < CONVERT(date,GETDATE())";
                 default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
             });
         } else if (c == Catalog.ICD && !filter.isEmpty()) {
