@@ -53,6 +53,20 @@ class HtttbenhvienApplicationTests {
             mappedTables.add("PrescriptionPayments");
             mappedTables.add("PrescriptionPaymentDetails");
         }
+        if (tables.contains("PaymentTransactions") || tables.contains("PaymentTransactionLines")) {
+            jdbc.queryForList("""
+                    SELECT TOP (0) TransactionID, TxnRef, Kind, InvoiceID, PrescriptionID, TargetPrescriptionID,
+                           CollectedBy, Amount, BhytAmount, DiscountAmount, Status, CreatedAt, ExpiresAt,
+                           CompletedAt, ResponseCode, ProviderTransactionNo, Message
+                    FROM dbo.PaymentTransactions
+                    """);
+            jdbc.queryForList("""
+                    SELECT TOP (0) TransactionID, MedicineID, MedicineName, Quantity, UnitPrice, Dosage
+                    FROM dbo.PaymentTransactionLines
+                    """);
+            mappedTables.add("PaymentTransactions");
+            mappedTables.add("PaymentTransactionLines");
+        }
         assertThat(mappedTables).containsExactlyInAnyOrderElementsOf(tables);
     }
 

@@ -196,4 +196,153 @@ class CashierWorkspaceTests {
         mac.init(new SecretKeySpec("integration-test-only".getBytes(StandardCharsets.UTF_8),"HmacSHA512"));
         return request.param("vnp_SecureHash",HexFormat.of().formatHex(mac.doFinal(query.toString().getBytes(StandardCharsets.UTF_8))));
     }
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings={"Tiền mặt","VNPay"})
+    void rejectsCombinedReductionsAboveTotalBeforeCollection(String method) throws Exception {
+        int id=invoice("Pending");
+        String message="Tổng tiền BHYT và giảm giá không được vượt quá tổng giá trị hóa đơn.";
+        mvc.perform(post(BASE+"ProcessPayment").with(cashier).with(csrf()).param("invoiceId",""+id)
+                .param("paymentMethod",method).param("bhytAmount","200000").param("discountAmount","50001"))
+                .andExpect(flash().attribute("error",message));
+        assertThat(db.queryForObject("SELECT Status FROM dbo.Invoices WHERE InvoiceID=?",String.class,id)).isEqualTo("Pending");
+        assertThat(db.queryForObject("SELECT PaymentDate FROM dbo.Invoices WHERE InvoiceID=?",java.sql.Timestamp.class,id)).isNull();
+        mvc.perform(get(BASE+"Index").with(cashier).flashAttr("error",message))
+                .andExpect(status().isOk()).andExpect(content().string(containsString(message)));
+    }
+
+    @Test void invoiceEditRejectsExcessReductionBeforeChangingHeaderOrLines() throws Exception {
+        int id=invoice("Pending");
+        int record=db.queryForObject("SELECT RecordID FROM dbo.Invoices WHERE InvoiceID=?",Integer.class,id);
+        int line=db.queryForObject("INSERT dbo.InvoiceDetails(InvoiceID,ItemType,ItemName,Quantity,UnitPrice) OUTPUT inserted.InvDetailID VALUES(?,N'Dịch vụ',N'Gốc',1,250000)",Integer.class,id);
+        mvc.perform(post("/Admin/Invoice/Edit/"+id).with(cashier).with(csrf())
+                .param("PatientId",""+patient).param("RecordId",""+record).param("Status","DaThanhToan")
+                .param("BhytAmount","200000").param("DiscountAmount","50001").param("DetailIds",""+line)
+                .param("ItemNames","Đã sửa").param("ItemQuantities","1").param("ItemPrices","250000"))
+                .andExpect(flash().attribute("error","Tổng tiền BHYT và giảm giá không được vượt quá tổng giá trị hóa đơn."));
+        assertThat(db.queryForObject("SELECT Status FROM dbo.Invoices WHERE InvoiceID=?",String.class,id)).isEqualTo("Pending");
+        assertThat(db.queryForObject("SELECT ItemName FROM dbo.InvoiceDetails WHERE InvDetailID=?",String.class,line)).isEqualTo("Gốc");
+        assertThat(db.queryForObject("SELECT TotalAmount FROM dbo.Invoices WHERE InvoiceID=?",java.math.BigDecimal.class,id))
+                .isEqualByComparingTo("250000");
+    }
+
+    @Test void reportIncludesEmergencyAndEveryCollectibleLegacyDebtButExcludesDraftPaidCancelled() throws Exception {
+        var admin=staff(Workspace.ADMIN);
+        java.util.function.Supplier<java.math.BigDecimal> debt=()->{
+            try { return (java.math.BigDecimal)mvc.perform(get("/Admin/FinancialReport").with(admin))
+                    .andExpect(status().isOk()).andReturn().getModelAndView().getModel().get("totalUnpaid"); }
+            catch(Exception ex) { throw new AssertionError(ex); }
+        };
+        var expected=debt.get();
+        for(String state:com.benhvien.htttbenhvien.service.CashierBilling.DEBT_STATUSES) {
+            int id=invoice(state);
+            db.update("UPDATE dbo.Invoices SET BhytAmount=50000,DiscountAmount=10000 WHERE InvoiceID=?",id);
+            expected=expected.add(new java.math.BigDecimal("190000"));
+            assertThat(debt.get()).isEqualByComparingTo(expected);
+        }
+        for(String state:List.of("ChuaChot","Paid","DaThanhToan","Huy")) invoice(state);
+        assertThat(debt.get()).isEqualByComparingTo(expected);
+    }
+
+    @Test void legacyReceiptWithNullPatientAmountIsRankedByReceivedAmount() throws Exception {
+        int id=invoice("Paid");
+        db.update("UPDATE dbo.Invoices SET PaymentDate='19990110',PatientAmount=NULL WHERE InvoiceID=?",id);
+        int smaller=invoice("Paid");
+        db.update("UPDATE dbo.Invoices SET PaymentDate='19990111',PatientAmount=10000 WHERE InvoiceID=?",smaller);
+        var report=mvc.perform(get("/Admin/FinancialReport").with(staff(Workspace.ADMIN))
+                .param("timeRange","custom_month").param("year","1999").param("month","1"))
+                .andExpect(status().isOk()).andReturn().getModelAndView().getModel();
+        var first=(Map<?,?>)((List<?>)report.get("topTransactions")).getFirst();
+        assertThat(first.get("InvoiceID")).isEqualTo(id);
+        assertThat((java.math.BigDecimal)first.get("patientAmount")).isEqualByComparingTo("250000");
+        assertThat((java.math.BigDecimal)report.get("totalRevenue")).isEqualByComparingTo("260000");
+    }
+
+    @Test void paidInvoiceCannotBeReopenedOrDeletedToAllowAnotherCollection() throws Exception {
+        int id=invoice("Paid");
+        int record=db.queryForObject("SELECT RecordID FROM dbo.Invoices WHERE InvoiceID=?",Integer.class,id);
+        mvc.perform(post("/Admin/Invoice/Edit/"+id).with(cashier).with(csrf())
+                .param("RecordId",""+record).param("PatientId",""+patient).param("Status","ChuaThanhToan"))
+                .andExpect(flash().attributeExists("error"));
+        mvc.perform(post("/Admin/Invoice/Delete/"+id).with(cashier).with(csrf()))
+                .andExpect(flash().attributeExists("error"));
+        mvc.perform(payment(id,"Tiền mặt")).andExpect(flash().attributeExists("error"));
+        assertThat(db.queryForObject("SELECT Status FROM dbo.Invoices WHERE InvoiceID=?",String.class,id)).isEqualTo("Paid");
+    }
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({
+        "ChuaThanhToan,Tiền khám,Khám nội tổng quát",
+        "ChuaThanhToan,Dịch vụ,Xét nghiệm huyết học",
+        "CapCuu_ChuaThanhToan,Dịch vụ,Dịch vụ cấp cứu"
+    })
+    void collectClinicalLineOnceAndPrint(String state,String type,String label) throws Exception {
+        int id=invoice(state);
+        db.update("INSERT dbo.InvoiceDetails(InvoiceID,ItemType,ItemName,Quantity,UnitPrice) VALUES(?,?,?,1,250000)",id,type,label);
+        mvc.perform(get(BASE+"PrintInvoice").with(cashier).param("id",""+id))
+                .andExpect(content().string(containsString("Phiếu báo thu")))
+                .andExpect(content().string(containsString(label)));
+        if(state.equals("CapCuu_ChuaThanhToan")) {
+            String page=mvc.perform(get("/Admin/Invoice/Edit/"+id).with(cashier))
+                    .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+            assertThat(org.jsoup.Jsoup.parse(page).select("select[name=Status] option[selected]").val()).isEqualTo(state);
+        }
+        mvc.perform(payment(id,"Tiền mặt")).andExpect(flash().attributeExists("success"));
+        mvc.perform(payment(id,"Tiền mặt")).andExpect(flash().attributeExists("error"));
+        assertThat(db.queryForObject("""
+                SELECT COUNT(*) FROM dbo.Invoices i JOIN dbo.InvoiceDetails d ON i.InvoiceID=d.InvoiceID
+                WHERE i.InvoiceID=? AND i.Status='DaThanhToan' AND i.PaymentDate IS NOT NULL
+                AND i.PatientAmount=190000 AND i.PaymentMethod=N'Tiền mặt' AND d.ItemType=? AND d.ItemName=?
+                """,Integer.class,id,type,label)).isOne();
+        mvc.perform(get(BASE+"PrintInvoice").with(cashier).param("id",""+id))
+                .andExpect(content().string(containsString("Biên lai thu tiền")))
+                .andExpect(content().string(containsString(label)))
+                .andExpect(content().string(containsString("190.000")));
+    }
+
+    @Test void unpaidInvoiceHasNoCollectionDateAndPartialEditPreservesLines() throws Exception {
+        int setup=invoice("ChuaChot");
+        int record=db.queryForObject("SELECT RecordID FROM dbo.Invoices WHERE InvoiceID=?",Integer.class,setup);
+        db.update("DELETE dbo.Invoices WHERE InvoiceID=?",setup);
+        mvc.perform(post("/Admin/Invoice/Create").with(cashier).with(csrf())
+                .param("PatientId",""+patient).param("RecordId",""+record).param("ItemNames","Khám")
+                .param("ItemTypes","Tiền khám").param("ItemPrices","12500").param("ItemQuantities","2"))
+                .andExpect(flash().attributeExists("success"));
+        int id=db.queryForObject("SELECT InvoiceID FROM dbo.Invoices WHERE RecordID=? AND PaymentDate IS NULL",Integer.class,record);
+        int line=db.queryForObject("SELECT InvDetailID FROM dbo.InvoiceDetails WHERE InvoiceID=?",Integer.class,id);
+        for(String title:List.of("  ","Khám")) {
+            var request=post("/Admin/Invoice/Edit/"+id).with(cashier).with(csrf())
+                    .param("PatientId",""+patient).param("RecordId",""+record).param("DetailIds",""+line)
+                    .param("ItemNames",title).param("ItemQuantities","2");
+            if(title.isBlank()) request.param("ItemPrices","12500");
+            mvc.perform(request).andExpect(flash().attributeExists("error"));
+        }
+        assertThat(db.queryForObject("SELECT Quantity*UnitPrice FROM dbo.InvoiceDetails WHERE InvDetailID=?",Integer.class,line)).isEqualTo(25000);
+        db.update("UPDATE dbo.Invoices SET PaymentDate='19990101' WHERE InvoiceID=?",id);
+        mvc.perform(post("/Admin/Invoice/Edit/"+id).with(cashier).with(csrf()).param("PatientId",""+patient)
+                .param("RecordId",""+record).param("Status","DaThanhToan").param("DetailIds",""+line)
+                .param("ItemTypes","Tiền khám").param("ItemNames","Khám").param("ItemQuantities","2").param("ItemPrices","12500"))
+                .andExpect(flash().attributeExists("success"));
+        assertThat(db.queryForObject("SELECT COUNT(*) FROM dbo.Invoices WHERE InvoiceID=? AND PatientAmount=25000 AND PaymentDate>=DATEADD(minute,-1,GETDATE())",Integer.class,id)).isOne();
+    }
+
+    @Test void reportSeriesAndMethodsMatchSqlByPeriod() throws Exception {
+        for(int day:new int[]{1,29}){
+            int id=invoice("Paid");
+            db.update("UPDATE dbo.Invoices SET PaymentDate=DATEFROMPARTS(2000,2,?), PaymentMethod=?,PatientAmount=? WHERE InvoiceID=?",
+                    day,day==1?"Tiền mặt":"Thẻ",day*1000,id);
+        }
+        var report=mvc.perform(get("/Admin/FinancialReport").with(staff(Workspace.ACCOUNTING))
+                .param("timeRange","custom_month").param("year","2000").param("month","2"))
+                .andExpect(status().isOk()).andReturn().getModelAndView().getModel();
+        var data=(List<?>)report.get("chartData");
+        assertThat(data).hasSize(29);
+        for(int day=1;day<=29;day++)
+            assertThat(((Number)data.get(day-1)).intValue()).isEqualTo(day==1||day==29?day*1000:0);
+        var labels=(List<?>)report.get("pieLabels");
+        var amounts=(List<?>)report.get("pieData");
+        assertThat(labels).hasSize(2);
+        assertThat(((Number)amounts.get(labels.indexOf("Tiền mặt"))).intValue()).isEqualTo(1000);
+        assertThat(((Number)amounts.get(labels.indexOf("Thẻ"))).intValue()).isEqualTo(29000);
+        assertThat(((Number)report.get("totalRevenue")).intValue()).isEqualTo(30000);
+        assertThat(report.get("totalTransactions")).isEqualTo(2);
+    }
 }

@@ -2,7 +2,7 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="utf-8" />
-    <title>Phiếu Xuất Thuốc #[[${order.id}]]</title>
+    <title>[[${order.dispensed == 1 ? 'Phiếu xuất thuốc' : 'Đơn thuốc'}]] #[[${order.id}]]</title>
     <link href="/assets/css/typography.css" rel="stylesheet">
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -53,13 +53,14 @@
         <div class="header">
             <h2>🏥 BỆNH VIỆN VINHUNI HIS</h2>
             <p>Địa chỉ: 123 Nguyễn Văn Linh, TP. Vinh, Nghệ An | ĐT: 0238.123.4567</p>
-            <h3>PHIẾU XUẤT THUỐC</h3>
+            <h3 th:text="${order.dispensed == 1 ? 'PHIẾU XUẤT THUỐC' : 'ĐƠN THUỐC'}"></h3>
+            <p th:if="${order.dispensed != 1}">Chưa xác nhận cấp phát · Trạng thái: [[${order.rxStatus}]]</p>
             <p th:if="${order['supplement'] == true}" class="text-center">
                 Thuốc phát sinh · Hóa đơn gốc #[[${order.InvoiceID}]]
                 <span th:if="${order.paid == 1}"> · Đã thu [[${#dates.format(order.receiptDate,'dd/MM/yyyy HH:mm')}]]</span>
                 <span th:unless="${order.paid == 1}"> · Chưa thu</span>
             </p>
-            <p>Số: <strong>#[[${order.id}]]</strong> | Ngày xuất: <strong>[[${#temporals.format(#temporals.createNow(),'dd/MM/yyyy HH:mm')}]]</strong></p>
+            <p>Số: <strong>#[[${order.id}]]</strong> | Ngày in: <strong>[[${#temporals.format(#temporals.createNow(),'dd/MM/yyyy HH:mm')}]]</strong></p>
         </div>
 
         <div class="info-section">
@@ -114,11 +115,11 @@
                 <p>Bác sĩ kê đơn</p>
                 <p>(Ký, ghi rõ họ tên)</p>
             </div>
-            <div class="sig">
+            <div class="sig" th:if="${order.dispensed == 1}">
                 <p>Dược sĩ cấp phát</p>
                 <p>(Ký, ghi rõ họ tên)</p>
             </div>
-            <div class="sig">
+            <div class="sig" th:if="${order.dispensed == 1}">
                 <p>Người nhận thuốc</p>
                 <p>(Ký, ghi rõ họ tên)</p>
             </div>

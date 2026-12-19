@@ -62,6 +62,8 @@
         <h3 class="text-gray-800 font-weight-bold">
             <i class="fas fa-cash-register mr-2"></i>Thanh toán &amp; quản lý doanh thu
         </h3>
+        <a th:if="${!workspaceReadOnly and paymentLedgerEnabled}" class="btn btn-outline-primary btn-sm"
+           th:href="@{/Admin/CashierWorkspace/Transactions}"><i class="fas fa-history mr-1"></i>Lịch sử giao dịch VNPay</a>
     </div>
 
     <th:block th:if="${success != null}">
@@ -321,6 +323,7 @@
                     </button>
                 </div>
                 <div class="modal-body p-4">
+                    <div id="paymentReductionError" class="alert alert-danger" role="alert" style="display:none;">Tổng tiền BHYT và giảm giá không được vượt quá tổng giá trị hóa đơn.</div>
                     <input type="hidden" id="payInvoiceId" name="invoiceId" />
                     <input type="hidden" id="payTotalAmountHidden" />
                     
@@ -392,16 +395,22 @@
     <script th:inline="none">
         $(function() { setupWorkspaceTables('.dataTable','desc'); });
     </script>
-<script th:unless="${workspaceReadOnly}" th:inline="none">
+<script id="cashier-payment" th:unless="${workspaceReadOnly}" th:inline="none">
         $('#modalPayment form').on('submit', function(event) {
+            calculateFinalAmount();
             if ($('#btnSubmitPayment').prop('disabled')) {
                 event.preventDefault();
                 return;
             }
+            $('#modalPayment form').data('submitting', true);
             $('#btnSubmitPayment').prop('disabled', true);
         });
-        $(window).on('pageshow', function() { $('#btnSubmitPayment').prop('disabled', false); });
+        $(window).on('pageshow', function() {
+            $('#modalPayment form').data('submitting', false);
+            calculateFinalAmount();
+        });
         function openPaymentModal(id, name, totalAmount, bhytAmount, discountAmount) {
+            $('#modalPayment form').data('submitting', false);
             $('#btnSubmitPayment').prop('disabled', false);
             $('#paymentMethodSelect').val('Tiền mặt');
             $('#vnpayNotice').stop(true,true);
@@ -431,7 +440,13 @@
             var discount = parseFloat($('#payDiscountAmount').val()) || 0;
             
             var finalAmount = total - bhyt - discount;
-            if(finalAmount < 0) finalAmount = 0;
+            var invalid = bhyt < 0 || discount < 0 || finalAmount < 0;
+            $('#paymentReductionError').toggle(invalid);
+            $('#btnSubmitPayment').prop('disabled', invalid || $('#modalPayment form').data('submitting') === true);
+            if (invalid) {
+                $('#payFinalAmountDisplay').text('Số tiền không hợp lệ');
+                return;
+            }
             
             $('#payFinalAmountDisplay').text(new Intl.NumberFormat('vi-VN').format(finalAmount) + ' đ');
         }

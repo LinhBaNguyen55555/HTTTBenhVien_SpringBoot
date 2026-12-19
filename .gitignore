@@ -32,3 +32,29 @@ build/
 
 ### VS Code ###
 .vscode/
+
+# Local credentials, database backups, patient exports and test output
+.env
+.env.*
+!.env.example
+*.log
+*.log.*
+*.dpapi
+*.pem
+*.pfx
+*.p12
+*.jks
+*.key
+*.bacpac
+*.bak
+*.mdf
+*.ldf
+*.trn
+application-local.*
+application-secrets.*
+ngrok.yml
+ngrok.yaml
+/patient-exports/
+/exports/
+/backups/
+run-log*.txt

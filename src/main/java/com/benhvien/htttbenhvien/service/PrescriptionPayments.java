@@ -44,12 +44,30 @@ public class PrescriptionPayments {
     }
 
     @Transactional(propagation=Propagation.MANDATORY)
+    public boolean collected(int rx,int invoice) {
+        if(!enabled) return false;
+        var rows=db.sql("SELECT InvoiceID,PaymentDate FROM dbo.PrescriptionPayments WITH(UPDLOCK,HOLDLOCK) WHERE PrescriptionID=?")
+                .param(rx).query().listOfRows();
+        if(rows.isEmpty()) return false;
+        if(!Integer.valueOf(invoice).equals(rows.getFirst().get("InvoiceID"))) throw mismatch();
+        return rows.getFirst().get("PaymentDate")!=null;
+    }
+    @Transactional(propagation=Propagation.MANDATORY)
     public void settle(int rx,int invoice,int employee,BigDecimal amount,List<Map<String,Object>> lines) {
+        settleReceipt(rx,invoice,employee,amount,lines,"Tiền mặt tại nhà thuốc");
+    }
+
+    @Transactional(propagation=Propagation.MANDATORY)
+    public void settleVnpay(int rx,int invoice,int employee,BigDecimal amount,List<Map<String,Object>> lines) {
+        settleReceipt(rx,invoice,employee,amount,lines,"VNPay");
+    }
+
+    private void settleReceipt(int rx,int invoice,int employee,BigDecimal amount,List<Map<String,Object>> lines,String method) {
         if(!enabled || lines.isEmpty() || amount.signum()<0 || amount.precision()-amount.scale()>16) throw mismatch();
         int changed=db.sql("""
-            UPDATE dbo.PrescriptionPayments SET PaymentDate=SYSDATETIME(),PaymentMethod=N'Tiền mặt tại nhà thuốc',
+            UPDATE dbo.PrescriptionPayments SET PaymentDate=SYSDATETIME(),PaymentMethod=?,
                 CollectedBy=?,TotalAmount=? WHERE PrescriptionID=? AND InvoiceID=? AND PaymentDate IS NULL
-            """).param(employee).param(amount).param(rx).param(invoice).update();
+            """).param(method).param(employee).param(amount).param(rx).param(invoice).update();
         if(changed!=1) throw mismatch();
         for(var line:lines) {
             if(db.sql("""

@@ -28,6 +28,10 @@ class BrowserFixtures implements MockMvcBuilderCustomizer {
             String name=mv.getViewName().replace('/','_');
             var file=dir.resolve(name+".html");
             String html=doc.outerHtml();
+            if (name.endsWith("CashierWorkspace_PrintInvoice") || name.endsWith("PharmacyWorkspace_PrintPrescription")) {
+                boolean done=doc.title().startsWith("Biên lai") || doc.title().startsWith("Phiếu xuất");
+                Files.writeString(dir.resolve(name+(done ? "_done" : "_open")+".html"),html);
+            }
             boolean report=name.endsWith("FinancialReport_Index");
             boolean populated=report && !html.contains("var pieData = []");
             if(rendered.add(name) || !Files.exists(file) || populated || (!report && Files.size(file)<html.getBytes(StandardCharsets.UTF_8).length))

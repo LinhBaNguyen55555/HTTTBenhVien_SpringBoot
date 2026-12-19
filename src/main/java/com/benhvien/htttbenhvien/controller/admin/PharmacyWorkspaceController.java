@@ -12,10 +12,12 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @RequestMapping("/Admin/PharmacyWorkspace")
 public class PharmacyWorkspaceController {
     private final PharmacyService service;
-    public PharmacyWorkspaceController(PharmacyService service) {this.service=service;}
+    private final com.benhvien.htttbenhvien.service.VnPayService vnPay;
+    public PharmacyWorkspaceController(PharmacyService service,com.benhvien.htttbenhvien.service.VnPayService vnPay) {this.service=service;this.vnPay=vnPay;}
     @GetMapping({"","/Index"})
     String index(Model model) {
         model.addAllAttributes(service.dashboard());
+        model.addAttribute("vnpayEnabled",vnPay.prescriptionPaymentsAvailable());
         return "Areas/Admin/PharmacyWorkspace/Index";
     }
     @GetMapping({"/PrintPrescription","/PrintPrescription/{prescriptionId}"})
@@ -35,6 +37,14 @@ public class PharmacyWorkspaceController {
                    RedirectAttributes flash) {
         return submit(prescriptionId,true,user.employeeId(),expectedAmount,flash);
     }
+    @PostMapping("/CreateVnpayPayment")
+    String vnPay(@RequestParam int prescriptionId,@RequestParam java.math.BigDecimal expectedAmount,
+                 @org.springframework.security.core.annotation.AuthenticationPrincipal com.benhvien.htttbenhvien.security.HospitalPrincipal user,
+                 jakarta.servlet.http.HttpServletRequest request,RedirectAttributes flash) {
+        try { return "redirect:"+vnPay.prescriptionUrl(prescriptionId,expectedAmount,user.employeeId(),request.getRemoteAddr()); }
+        catch(IllegalArgumentException ex) { flash.addFlashAttribute("error",ex.getMessage());return "redirect:/Admin/PharmacyWorkspace/Index"; }
+    }
+
     private String submit(int id,boolean collect,Integer employee,java.math.BigDecimal expected,RedirectAttributes flash) {
         try {
             service.dispense(id,collect,employee,expected);

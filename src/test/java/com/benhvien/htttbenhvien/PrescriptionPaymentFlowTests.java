@@ -82,6 +82,8 @@ class PrescriptionPaymentFlowTests {
              UNION ALL SELECT %d,2,12500,NULL,NULL) pp
             """.formatted(invoice,invoice));
         doReturn(source).when(revenue).transactions();
+        // This fixture supplies receipts only. PaymentLedgerTests covers outstanding debt with real tables.
+        doReturn(BigDecimal.ZERO).when(revenue).outstanding(any(org.springframework.jdbc.core.simple.JdbcClient.class));
         assertThat(monthly.apply(1)).isEqualByComparingTo(january);
         assertThat(monthly.apply(2)).isEqualByComparingTo(february.add(new BigDecimal("37500")));
         mvc.perform(get("/Admin/Home/Index").with(admin)).andExpect(status().isOk());

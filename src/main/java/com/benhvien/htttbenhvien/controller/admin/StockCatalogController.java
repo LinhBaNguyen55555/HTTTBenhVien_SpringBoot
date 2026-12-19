@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.*;
 abstract class StockCatalogController extends CatalogCrudController {
     protected final JdbcClient db;
     private final Catalog catalog;
-    private static final String EXPIRY="CONVERT(char(10),ExpiryDate,103) expiryText,CAST(CASE WHEN ExpiryDate<GETDATE() THEN 1 ELSE 0 END AS bit) expired";
+    private static final String EXPIRY="CONVERT(char(10),ExpiryDate,103) expiryText,CAST(CASE WHEN ExpiryDate<CONVERT(date,GETDATE()) THEN 1 ELSE 0 END AS bit) expired";
 
     StockCatalogController(Catalog catalog,String screen,CatalogStore store,JdbcClient db) {
         super(catalog,store,screen);
@@ -23,7 +23,7 @@ abstract class StockCatalogController extends CatalogCrudController {
         String filter=switch(stockFilter){
             case "low" -> " AND StockQuantity BETWEEN 1 AND 20";
             case "out" -> " AND StockQuantity=0";
-            case "expired" -> " AND ExpiryDate<GETDATE()";
+            case "expired" -> " AND ExpiryDate<CONVERT(date,GETDATE())";
             default -> "";
         };
         String search=catalog.search.stream().map(field->"CHARINDEX(:q,"+field+")>0").collect(Collectors.joining(" OR "));

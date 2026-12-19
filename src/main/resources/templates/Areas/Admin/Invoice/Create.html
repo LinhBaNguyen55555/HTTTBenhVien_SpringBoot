@@ -56,13 +56,13 @@
                     <div class="col-md-3">
                         <div class="form-group mb-3">
                             <label class="font-weight-bold">BHYT chi trả (VNĐ)</label>
-                            <input type="number" name="BhytAmount" class="form-control" min="0" step="1000" value="0" />
+                            <input type="number" name="BhytAmount" class="form-control" min="0" step="0.01" value="0" />
                         </div>
                     </div>
                     <div class="col-md-3">
                         <div class="form-group mb-3">
                             <label class="font-weight-bold">Chiết khấu (VNĐ)</label>
-                            <input type="number" name="DiscountAmount" class="form-control" min="0" step="1000" value="0" />
+                            <input type="number" name="DiscountAmount" class="form-control" min="0" step="0.01" value="0" />
                         </div>
                     </div>
                     <div class="col-md-3">
@@ -103,7 +103,7 @@
                             <input type="number" name="ItemQuantities" class="form-control" placeholder="SL" min="1" value="1" required />
                         </div>
                         <div style="flex: 2;">
-                            <input type="number" name="ItemPrices" class="form-control" placeholder="Đơn giá" min="0" step="1000" value="0" required />
+                            <input type="number" name="ItemPrices" class="form-control" placeholder="Đơn giá" min="0" step="0.01" value="0" required />
                         </div>
                         <button type="button" class="btn-remove-row" onclick="removeRow(this)"><i class="fas fa-times"></i></button>
                     </div>
@@ -136,7 +136,7 @@
                 <div style="flex: 2;"><select name="ItemTypes" class="form-control"><option value="Tiền khám">Tiền khám</option><option value="Dịch vụ">Dịch vụ</option><option value="Thuốc">Thuốc</option><option value="Giường">Giường</option><option value="Khác">Khác</option></select></div>
                 <div style="flex: 4;"><input type="text" name="ItemNames" class="form-control" placeholder="Tên khoản mục" required /></div>
                 <div style="flex: 1;"><input type="number" name="ItemQuantities" class="form-control" placeholder="SL" min="1" value="1" required /></div>
-                <div style="flex: 2;"><input type="number" name="ItemPrices" class="form-control" placeholder="Đơn giá" min="0" step="1000" value="0" required /></div>
+                <div style="flex: 2;"><input type="number" name="ItemPrices" class="form-control" placeholder="Đơn giá" min="0" step="0.01" value="0" required /></div>
                 <button type="button" class="btn-remove-row" onclick="removeRow(this)"><i class="fas fa-times"></i></button>
             </div>`;
             document.getElementById('detailRows').insertAdjacentHTML('beforeend', html);
