@@ -5,7 +5,6 @@
 <link href="/admin/vendor/select2/select2.min.css" rel="stylesheet" />
 
 <style>
-    .emr-container { font-family: 'Inter', sans-serif; }
     .panel-header {
         background-color: #4e73df;
         color: white;
@@ -48,6 +47,10 @@
     </th:block>
 
     <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
+    <div class="patient-context">
+        <i class="fas fa-user-injured"></i> <b>[[${r.PatientName}]]</b>
+        <span>Mã BN [[${r.PatientId}]]</span><span>Ngày sinh [[${r.DobText ?: '—'}]]</span>
+    </div>
     <form th:action="@{/Admin/DoctorWorkspace/SaveRecord}" method="post">
         
         <input type="hidden" id="RecordId" name="RecordId" th:value="${r.RecordId}" />

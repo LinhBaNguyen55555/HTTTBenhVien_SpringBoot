@@ -116,7 +116,7 @@
                                         </div>
                                     </td>
                                     <td>
-                                        <span class="font-weight-bold">[[${item.CitizenId ?: 'N/A'}]]</span>
+                                        <span class="font-weight-bold">[[${staffPrivacy.mask(item.CitizenId)}]]</span>
                                     </td>
                                     <td>
                                         <div style="font-size: 0.85rem;">
@@ -133,7 +133,7 @@
                                     </td>
                                     <td>
                                         <div style="font-size: 0.85rem;">
-                                            <div><i class="fas fa-phone-alt text-success mr-1"></i> [[${item.Phone ?: 'N/A'}]]</div>
+                                            <div><i class="fas fa-phone-alt text-success mr-1"></i> [[${staffPrivacy.mask(item.Phone)}]]</div>
                                             <div class="text-truncate" style="max-width: 200px;" th:title="${item.Address}"><i class="fas fa-map-marker-alt text-danger mr-1"></i> [[${item.Address ?: 'N/A'}]]</div>
                                         </div>
                                     </td>

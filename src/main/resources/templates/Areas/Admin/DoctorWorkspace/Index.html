@@ -95,7 +95,7 @@
 </style>
 
 <div class="container-fluid doctor-dashboard">
-    <div class="d-sm-flex align-items-center justify-content-between mb-4 mt-2">
+    <div class="his-heading d-sm-flex align-items-center justify-content-between mb-4 mt-2">
         <h1 class="h3 mb-0 text-gray-800 font-weight-bold"><i class="fas fa-stethoscope text-primary mr-2"></i> [[${workspaceReadOnly ? 'Phòng khám trong ngày' : 'Bàn khám của tôi'}]]</h1>
         <div class="text-muted bg-white px-3 py-2 rounded shadow-sm border-left-primary">
             Ngày làm việc: <strong>[[${#temporals.format(#temporals.createToday(),'dd/MM/yyyy')}]]</strong>

@@ -24,16 +24,17 @@
     .bg-soft-warning { background: #fffaf0; color: #d69e2e; }
 
     .quick-action-btn {
-        border-radius: 0.75rem; padding: 1.25rem 1rem; text-align: center; transition: all 0.3s;
-        border: 1px solid #edf2f7; background: white; color: #4a5568; font-weight: 700;
-        display: flex; flex-direction: column; align-items: center; gap: 0.75rem; text-decoration: none;
-        box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        text-align: center; gap: 9px; height: 100%; min-height: 86px; padding: 12px 8px;
+        background: #f6fafb; border: 1px solid #dce9ed; border-radius: 12px;
+        color: var(--his-ink); font-size: 14px; font-weight: 700;
+        transition: background-color .15s, border-color .15s;
     }
-    .quick-action-btn:hover {
-        background: white; transform: translateY(-3px); color: #4e73df; border-color: #4e73df; 
-        text-decoration: none; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
-    }
+    .quick-action-btn:hover { text-decoration: none; }
+    .quick-action-btn:focus-visible { outline: 3px solid var(--his-blue); outline-offset: 2px; }
     .quick-action-btn i { font-size: 1.5rem; }
+    .dashboard-container .quick-actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+    .quick-actions > div:only-child, .quick-actions > div:first-child:nth-last-child(odd) { grid-column: 1 / -1; }
 
     .card-header-premium {
         background: white; border-bottom: 1px solid #edf2f7; padding: 1.25rem 1.5rem;
@@ -47,7 +48,12 @@
     }
     .table-modern tbody td { padding: 1.25rem 1.5rem; border-color: #edf2f7; vertical-align: middle; color: #4a5568; }
     .avatar-sm { width: 36px; height: 36px; border-radius: 10px; background: #edf2f7; display: flex; align-items: center; justify-content: center; font-weight: 700; color: #4a5568; }
-     .card-body canvas { max-width: 100%; }
+    .card-body canvas { max-width: 100%; }
+    .dashboard-container .chart-area { position: relative; }
+    .chart-note { margin: 0; color: var(--his-muted); text-align: center; font-size: 14px; }
+    .chart-area .chart-note { position: absolute; inset: 40% 0 auto; pointer-events: none; }
+    .card-body > .chart-note { padding: 3rem 0; }
+    .card-body > .chart-note + canvas { display: none !important; }
 </style>
 
 
@@ -111,11 +117,12 @@
         <div class="col-xl-8 col-lg-7">
             <div class="card shadow mb-4 stat-card">
                 <div class="card-header-premium">
-                    <h6><i class="fas fa-chart-line mr-2 text-primary"></i>Xu hướng khám bệnh (7 ngày qua)</h6>
+                    <h6><i class="fas fa-chart-line mr-2 text-primary"></i>Lịch khám trong 7 ngày qua</h6>
                 </div>
                 <div class="card-body">
                     <div class="chart-area">
-                        <canvas id="appointmentChart" style="height: 300px;"></canvas>
+                        <p class="chart-note" th:if="${#aggregates.sum(chartData) == 0}">Chưa có lịch khám trong 7 ngày qua</p>
+                        <canvas id="appointmentChart" role="img" aria-label="Số lịch khám trong 7 ngày qua"></canvas>
                     </div>
                 </div>
             </div>
@@ -128,6 +135,7 @@
                             <h6><i class="fas fa-chart-pie mr-2 text-success"></i>Trạng thái lịch khám</h6>
                         </div>
                         <div class="card-body d-flex justify-content-center align-items-center">
+                            <p class="chart-note" th:if="${#lists.isEmpty(pieData)}">Chưa có dữ liệu</p>
                             <canvas id="pieChart" style="max-height: 250px;"></canvas>
                         </div>
                     </div>
@@ -135,9 +143,10 @@
                 <div class="col-md-4">
                     <div class="card shadow stat-card h-100">
                         <div class="card-header-premium">
-                            <h6><i class="fas fa-chart-pie mr-2 text-warning"></i>Doanh thu theo PT thanh toán</h6>
+                            <h6><i class="fas fa-chart-pie mr-2 text-warning"></i>Doanh thu theo phương thức thanh toán</h6>
                         </div>
                         <div class="card-body d-flex justify-content-center align-items-center">
+                            <p class="chart-note" th:if="${#lists.isEmpty(doughnutData)}">Chưa có dữ liệu</p>
                             <canvas id="doughnutChart" style="max-height: 250px;"></canvas>
                         </div>
                     </div>
@@ -145,9 +154,10 @@
                 <div class="col-md-4">
                     <div class="card shadow stat-card h-100">
                         <div class="card-header-premium">
-                            <h6><i class="fas fa-hospital mr-2 text-danger"></i>Top 5 Khoa hoạt động sôi nổi</h6>
+                            <h6><i class="fas fa-hospital mr-2 text-danger"></i>5 khoa có nhiều lịch khám nhất</h6>
                         </div>
                         <div class="card-body d-flex justify-content-center align-items-center">
+                            <p class="chart-note" th:if="${#lists.isEmpty(radarData)}">Chưa có dữ liệu</p>
                             <canvas id="radarChart" style="max-height: 250px;"></canvas>
                         </div>
                     </div>
@@ -177,7 +187,7 @@
                                                 <div class="avatar-sm mr-2 text-info">[[${app.initial}]]</div>
                                                 <div>
                                                     <div class="font-weight-bold">[[${app.fullName}]]</div>
-                                                    <div class="small text-muted">[[${app.phone}]]</div>
+                                                    <div class="small text-muted">[[${staffPrivacy.mask(app.phone)}]]</div>
                                                 </div>
                                             </div>
                                         </td>
@@ -207,35 +217,35 @@
                     <h6><i class="fas fa-bolt mr-2 text-warning"></i>Thao tác nhanh</h6>
                 </div>
                 <div class="card-body">
-                    <div class="row g-3">
-                        <div th:if="${staffRole == 'EMERGENCY'}" class="col-12 mb-3">
+                    <div class="quick-actions">
+                        <div th:if="${staffRole == 'EMERGENCY'}">
                             <a href="/Admin/EmergencyWorkspace/Index" class="quick-action-btn">
                                 <i class="fas fa-ambulance text-danger"></i>
                                 <span>Bàn cấp cứu &amp; Triage</span>
                             </a>
                         </div>
-                        <div th:if="${staffRole == 'ADMIN' or staffRole == 'DOCTOR' or staffRole == 'NURSE' or staffRole == 'RECEPTION' or staffRole == 'CASHIER' or staffRole == 'ACCOUNTING'}" class="col-6 mb-3">
+                        <div th:if="${staffRole == 'ADMIN' or staffRole == 'DOCTOR' or staffRole == 'NURSE' or staffRole == 'RECEPTION' or staffRole == 'CASHIER' or staffRole == 'ACCOUNTING'}">
                             <a href="/Admin/Patient/Create" class="quick-action-btn">
                                 <i class="fas fa-user-plus text-primary"></i>
-                                <span>Thêm BN</span>
+                                <span>Thêm bệnh nhân</span>
                             </a>
                         </div>
-                        <div th:if="${staffRole == 'ADMIN' or staffRole == 'DOCTOR' or staffRole == 'NURSE' or staffRole == 'RECEPTION'}" class="col-6 mb-3">
+                        <div th:if="${staffRole == 'ADMIN' or staffRole == 'DOCTOR' or staffRole == 'NURSE' or staffRole == 'RECEPTION'}">
                             <a href="/Admin/Appointment/Create" class="quick-action-btn">
                                 <i class="fas fa-calendar-plus text-success"></i>
-                                <span>Đặt lịch</span>
+                                <span>Đặt lịch khám</span>
                             </a>
                         </div>
-                        <div th:if="${staffRole == 'ADMIN' or staffRole == 'DOCTOR' or staffRole == 'PHARMACY'}" class="col-6 mb-3">
+                        <div th:if="${staffRole == 'ADMIN' or staffRole == 'DOCTOR' or staffRole == 'PHARMACY'}">
                             <a href="/Admin/Prescription/Create" class="quick-action-btn">
                                 <i class="fas fa-file-medical text-info"></i>
-                                <span>Kê đơn</span>
+                                <span>Kê đơn thuốc</span>
                             </a>
                         </div>
-                        <div th:if="${staffRole == 'ADMIN' or staffRole == 'CASHIER' or staffRole == 'ACCOUNTING'}" class="col-6 mb-3">
+                        <div th:if="${staffRole == 'ADMIN' or staffRole == 'CASHIER' or staffRole == 'ACCOUNTING'}">
                             <a href="/Admin/Invoice/Create" class="quick-action-btn">
                                 <i class="fas fa-file-invoice-dollar text-warning"></i>
-                                <span>Hóa đơn</span>
+                                <span>Lập hóa đơn</span>
                             </a>
                         </div>
                     </div>
@@ -285,7 +295,7 @@
                                     <div class="avatar-sm mr-3 bg-light text-primary"><i class="fas fa-user"></i></div>
                                     <div>
                                         <div class="font-weight-bold">[[${p.fullName}]]</div>
-                                        <div class="small text-muted">[[${p.phone}]]</div>
+                                        <div class="small text-muted">[[${staffPrivacy.mask(p.phone)}]]</div>
                                     </div>
                                 </div>
                                 <a th:if="${staffRole == 'ADMIN' or staffRole == 'DOCTOR' or staffRole == 'NURSE' or staffRole == 'RECEPTION' or staffRole == 'CASHIER' or staffRole == 'ACCOUNTING'}" th:href="@{/Admin/Patient/Details/{id}(id=${p.patientId})}" class="btn btn-sm btn-light rounded-circle"><i class="fas fa-chevron-right"></i></a>
@@ -301,13 +311,14 @@
 <script src="/admin/vendor/chart.js/Chart.min.js"></script>
     <script th:inline="javascript">
         var ctx = document.getElementById('appointmentChart').getContext('2d');
+        Chart.defaults.global.defaultFontColor = '#466175';
         Chart.defaults.global.defaultFontFamily = getComputedStyle(document.body).fontFamily;
         var myChart = new Chart(ctx, {
             type: 'line',
             data: {
                 labels: /*[[${chartLabels}]]*/ [],
                 datasets: [{
-                    label: 'Số ca khám',
+                    label: 'Số lịch khám',
                     data: /*[[${chartData}]]*/ [],
                     backgroundColor: 'rgba(0, 128, 124, 0.05)',
                     borderColor: 'rgba(0, 128, 124, 1)',
@@ -327,7 +338,7 @@
                 maintainAspectRatio: false,
                 scales: {
                     xAxes: [{ gridLines: { display: false, drawBorder: false } }],
-                    yAxes: [{ticks: {beginAtZero: true, stepSize: 1}, gridLines: { color: 'rgb(234, 236, 244)', drawBorder: false, borderDash: [2], zeroLineColor: 'rgb(234, 236, 244)' }}]
+                    yAxes: [{ticks: {beginAtZero: true, precision: 0, maxTicksLimit: 6}, gridLines: { color: 'rgb(234, 236, 244)', drawBorder: false, borderDash: [2], zeroLineColor: 'rgb(234, 236, 244)' }}]
                 },
                 legend: { display: false }
             }
@@ -392,7 +403,7 @@
             data: {
                 labels: /*[[${radarLabels}]]*/ [],
                 datasets: [{
-                    label: 'Chỉ số hiện tại',
+                    label: 'Số lịch khám',
                     data: /*[[${radarData}]]*/ [],
                     fill: true,
                     backgroundColor: 'rgba(47, 90, 125, 0.2)',
@@ -406,7 +417,7 @@
             options: {
                 responsive: true,
                 elements: { line: { borderWidth: 3 } },
-                scale: { angleLines: {display:true}, ticks: {suggestedMin:0, suggestedMax:100} },
+                scale: { angleLines: {display:true}, ticks: {beginAtZero:true, precision:0, maxTicksLimit:5} },
                 legend: { display: false }
             }
         });

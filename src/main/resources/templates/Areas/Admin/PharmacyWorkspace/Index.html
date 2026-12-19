@@ -51,7 +51,7 @@
 </style>
 
 <div class="container-fluid pharmacy-bg py-4">
-    <div class="d-flex justify-content-between align-items-center mb-4">
+    <div class="his-heading d-flex justify-content-between align-items-center mb-4">
         <h3 class="font-weight-bold">
             <i class="fas fa-pills mr-2"></i>Cấp phát thuốc &amp; vật tư y tế
         </h3>
@@ -79,7 +79,7 @@
                     <div class="row no-gutters align-items-center">
                         <div class="col mr-2">
                             <div class="text-xs font-weight-bold text-uppercase mb-1">Đơn chờ cấp phát</div>
-                            <div class="h5 mb-0 font-weight-bold">[[${pendingCount}]] đơn thuốc</div>
+                            <div class="h5 mb-0 font-weight-bold">[[${pendingCount}]] <small>đơn thuốc</small></div>
                         </div>
                         <div class="col-auto"><i class="fas fa-prescription-bottle-alt fa-2x text-white-50"></i></div>
                     </div>
@@ -92,7 +92,7 @@
                     <div class="row no-gutters align-items-center">
                         <div class="col mr-2">
                             <div class="text-xs font-weight-bold text-uppercase mb-1">Tổng mặt hàng thuốc</div>
-                            <div class="h5 mb-0 font-weight-bold">[[${totalMedicines}]] loại</div>
+                            <div class="h5 mb-0 font-weight-bold">[[${totalMedicines}]] <small>loại</small></div>
                         </div>
                         <div class="col-auto"><i class="fas fa-pills fa-2x text-white-50"></i></div>
                     </div>
@@ -105,7 +105,7 @@
                     <div class="row no-gutters align-items-center">
                         <div class="col mr-2">
                             <div class="text-xs font-weight-bold text-uppercase mb-1">Sắp hết tồn kho</div>
-                            <div class="h5 mb-0 font-weight-bold">[[${lowStockCount}]] thuốc ⚠️</div>
+                            <div class="h5 mb-0 font-weight-bold">[[${lowStockCount}]] <small>thuốc</small></div>
                         </div>
                         <div class="col-auto"><i class="fas fa-exclamation-triangle fa-2x text-white-50"></i></div>
                     </div>
@@ -118,7 +118,7 @@
                     <div class="row no-gutters align-items-center">
                         <div class="col mr-2">
                             <div class="text-xs font-weight-bold text-uppercase mb-1">Sắp hết hạn / Đã hết hạn</div>
-                            <div class="h5 mb-0 font-weight-bold">[[${expiringCount}]] / [[${expiredCount}]] 🔴</div>
+                            <div class="h5 mb-0 font-weight-bold"><span th:classappend="${expiringCount > 0} ? 'text-warning'">[[${expiringCount}]]</span> / <span th:classappend="${expiredCount > 0} ? 'text-danger'">[[${expiredCount}]]</span></div>
                         </div>
                         <div class="col-auto"><i class="fas fa-calendar-times fa-2x text-white-50"></i></div>
                     </div>

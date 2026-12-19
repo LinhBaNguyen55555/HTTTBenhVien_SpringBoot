@@ -44,8 +44,14 @@
                                         </td>
                                         <td class="text-center font-weight-bold text-success">[[${item.MaxAppointments}]]</td>
                                         <td class="text-center">
-                                            <span th:if="${item.IsAvailable == true}" class="text-success"><i class="fas fa-check-circle"></i> Đang mở</span>
-                                            <span th:unless="${item.IsAvailable == true}" class="text-danger"><i class="fas fa-times-circle"></i> Đã đóng</span>
+                                            <span th:if="${item.ended == true}" class="badge badge-secondary">Đã kết thúc</span>
+                                <span th:unless="${item.ended == true}" th:switch="${item.IsAvailable == true}">
+                                    <span th:case="false" class="badge badge-secondary">Đã đóng</span>
+                                    <span th:case="true">
+                                        <span th:if="${item.MaxAppointments != null and item.booked >= item.MaxAppointments}" class="badge badge-warning">Đã đủ lượt</span>
+                                        <span th:unless="${item.MaxAppointments != null and item.booked >= item.MaxAppointments}" class="badge badge-success">Đang mở</span>
+                                    </span>
+                                </span>
                                         </td>
                                         <td>[[${item.Notes}]]</td>
                                     </tr>

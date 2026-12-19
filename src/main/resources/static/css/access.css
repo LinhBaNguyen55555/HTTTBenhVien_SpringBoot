@@ -1,10 +1,12 @@
-:root { font-family: "Source Sans 3", "Segoe UI", sans-serif; color: #17372f; background: #f1f6f4; }
+@import url("/assets/css/typography.css");
+
+:root { color: #17372f; background: #f1f6f4; }
 * { box-sizing: border-box; }
 body { margin: 0; }
 .masthead { display: flex; align-items: center; gap: .7rem; background: #104b40; color: white; padding: 1rem clamp(1rem, 5vw, 5rem); font-weight: 650; }
 .cross { color: #a6e8ce; font-size: 1.6rem; }
 .card { width: min(29rem, calc(100% - 2rem)); margin: clamp(2rem, 9vh, 6rem) auto; padding: clamp(1.5rem, 5vw, 2.5rem); background: white; border: 1px solid #c9ddd3; border-radius: 1rem; }
-h1 { margin: 0 0 1.5rem; font-size: 2.1rem; }
+h1 { margin: 0 0 1.5rem; font-size: var(--section-heading-size); font-weight: 700; }
 h2 { margin-top: 2rem; font-size: 1.15rem; }
 .portals { display: flex; gap: .35rem; padding: .3rem; background: #edf3ef; border-radius: .55rem; }
 .portals a { flex: 1; padding: .6rem; text-align: center; border-radius: .35rem; text-decoration: none; }
@@ -14,7 +16,7 @@ form { display: grid; gap: .5rem; margin-top: 1.5rem; }
 label { font-weight: 600; }
 input:not([type="checkbox"]) { padding: .75rem; border: 1px solid #869f93; border-radius: .4rem; font: inherit; min-width: 0; margin-bottom: .5rem; }
 .remember { display: flex; gap: .4rem; align-items: center; font-size: .95rem; font-weight: 400; }
-button { margin-top: .65rem; padding: .8rem 1rem; border: 0; color: white; background: #11644f; border-radius: .45rem; cursor: pointer; font: inherit; font-weight: 650; }
+button { margin-top: .65rem; padding: .8rem 1rem; border: 0; color: white; background: #11644f; border-radius: .45rem; cursor: pointer; font: inherit; font-size: var(--button-size); font-weight: 600; }
 button:hover { background: #094a3b; }
 :focus-visible { outline: 3px solid #24836d; outline-offset: 3px; }
 .alert { color: #852b25; }
@@ -25,7 +27,7 @@ li { margin: .55rem 0; }
 .catalog h1 { margin: 1rem 0; overflow-wrap: anywhere; }
 .catalog-heading, .catalog .actions, .catalog .filters { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; }
 .catalog-heading { justify-content: space-between; }
-.catalog .primary { padding: .65rem 1rem; background: #11644f; border-radius: .4rem; color: white; text-decoration: none; }
+.catalog .primary { font-size: var(--button-size); font-weight: 600; padding: .65rem 1rem; background: #11644f; border-radius: .4rem; color: white; text-decoration: none; }
 .catalog-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: .75rem; }
 .catalog-grid a { padding: 1.25rem; border: 1px solid #b5cfc3; border-radius: .5rem; font-weight: 650; }
 .catalog .filters { align-items: end; margin-bottom: 1rem; }

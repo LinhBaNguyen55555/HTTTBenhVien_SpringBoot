@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{Areas/Admin/Shared/_Layout :: page(~{::content}, 'Quản lý Lịch làm việc Bác sĩ', ~{::scripts})}">
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{Areas/Admin/Shared/_Layout :: page(~{::content}, 'Lịch trực bác sĩ', ~{::scripts})}">
 <th:block th:fragment="content">
 <div class="alert alert-danger" th:if="${error != null}" th:text="${error}"></div>
 <div class="d-sm-flex align-items-center justify-content-between mb-4">
-    <h1 class="h3 mb-0 text-gray-800">Quản lý Lịch làm việc</h1>
+    <h1 class="h3 mb-0 text-gray-800">Lịch trực bác sĩ</h1>
     <th:block th:if="${staffRole == 'ADMIN'}">
-        <a href="/Admin/DoctorSchedule/Create" class="d-none d-sm-inline-block btn btn-sm btn-primary shadow-sm">
+        <a href="/Admin/DoctorSchedule/Create" class="d-inline-block btn btn-primary shadow-sm">
             <i class="fas fa-plus fa-sm text-white-50"></i> Thêm lịch trực mới
         </a>
     </th:block>
@@ -22,21 +22,21 @@
 
 <div class="card shadow mb-4">
     <div class="card-header py-3">
-        <h6 class="m-0 font-weight-bold text-primary">Danh sách lịch làm việc</h6>
+        <h6 class="m-0 font-weight-bold text-primary">Tra cứu ca trực</h6>
     </div>
     <div class="card-body">
         <form method="get" class="form-inline mb-3">
             <div class="form-group mr-2">
-                <label class="mr-2">Ngày làm việc:</label>
-                <input type="date" name="filterDate" class="form-control" th:value="${filterDate}" />
+                <label class="mr-2" for="filterDate">Ngày làm việc</label>
+                <input type="date" id="filterDate" name="filterDate" class="form-control" th:value="${filterDate}" />
             </div>
             <div class="form-group mr-2">
-                <select name="doctorId" class="form-control" >
-                    <option value="">-- Tất cả Bác sĩ --</option>
+                <select name="doctorId" aria-label="Bác sĩ" class="form-control" >
+                    <option value="">Tất cả bác sĩ</option>
                 <option th:each="doctor : ${doctors}" th:value="${doctor.EmpID}" th:text="${doctor.label}" th:selected="${doctor.EmpID.toString() == selectedDoctor}"></option>
 </select>
             </div>
-            <button type="submit" class="btn btn-secondary">Lọc</button>
+            <button type="submit" class="btn btn-primary">Lọc</button>
             <a href="/Admin/DoctorSchedule/Index" class="btn btn-outline-secondary ml-2">Xóa bộ lọc</a>
         </form>
 
@@ -47,7 +47,7 @@
                         <th>Bác sĩ</th>
                         <th>Ngày làm việc</th>
                         <th>Ca trực</th>
-                        <th class="text-center">Giới hạn ca khám</th>
+                        <th class="text-center">Đã đặt / Tối đa</th>
                         <th class="text-center">Trạng thái</th>
                         <th:block th:if="${staffRole == 'ADMIN'}">
                             <th class="text-center">Hành động</th>
@@ -84,17 +84,17 @@
 </th:block>
 
                             </td>
-                            <td class="text-center">[[${item.MaxAppointments}]]</td>
+                            <td class="text-center">[[${item.booked}]] / [[${item.MaxAppointments ?: '—'}]]</td>
                             <td class="text-center">
 
-<th:block th:if="${item.IsAvailable == true}">
-<span class="text-success"><i class="fas fa-check-circle"></i> Đang nhận khách</span>
-</th:block>
-
-
-<th:block th:unless="${item.IsAvailable == true}">
-<span class="text-danger"><i class="fas fa-times-circle"></i> Tạm ngưng</span>
-</th:block>
+<span th:if="${item.ended == true}" class="badge badge-secondary">Đã kết thúc</span>
+                                <span th:unless="${item.ended == true}" th:switch="${item.IsAvailable == true}">
+                                    <span th:case="false" class="badge badge-secondary">Tạm ngưng</span>
+                                    <span th:case="true">
+                                        <span th:if="${item.MaxAppointments != null and item.booked >= item.MaxAppointments}" class="badge badge-warning">Đã đủ lượt</span>
+                                        <span th:unless="${item.MaxAppointments != null and item.booked >= item.MaxAppointments}" class="badge badge-success">Đang nhận khách</span>
+                                    </span>
+                                </span>
 
                             </td>
                             <th:block th:if="${staffRole == 'ADMIN'}">
@@ -124,10 +124,10 @@
                 "language": {
                     "search": "Tìm kiếm:", "lengthMenu": "Xem _MENU_ mục",
                     "info": "Đang xem _START_ đến _END_ trong tổng số _TOTAL_ mục",
-                    "infoEmpty": "Đang xem 0 đến 0 trong tổng số 0 mục",
+                    "infoEmpty": "Chưa có lịch trực",
                     "infoFiltered": "(được lọc từ _MAX_ mục)",
                     "zeroRecords": "Không tìm thấy dòng nào phù hợp",
-                    "emptyTable": "Không có dữ liệu trong bảng",
+                    "emptyTable": "Chưa có ca trực phù hợp với bộ lọc.",
                     "paginate": {"first":"Đầu","last":"Cuối","next":"Tiếp","previous":"Trước"}
                 },
                 "order": [[1, "desc"]] // Mặc định sắp xếp theo ngày

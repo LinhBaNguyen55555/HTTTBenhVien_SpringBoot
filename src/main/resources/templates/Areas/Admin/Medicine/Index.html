@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{Areas/Admin/Shared/_Layout :: page(~{::content}, 'Quản lý Kho Thuốc', ~{::scripts})}">
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{Areas/Admin/Shared/_Layout :: page(~{::content}, 'Quản lý kho thuốc', ~{::scripts})}">
 <th:block th:fragment="content">
 <style>
         .card-ajax { border: none; border-radius: 1rem; box-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.15); overflow: hidden; }
@@ -42,7 +42,7 @@
 
     <h1 class="h3 mb-4 text-gray-800 font-weight-bold">Danh sách thuốc</h1>
 
-    <div class="row mb-4">
+    <div class="row mb-4 stock-summary">
         <div class="col-md-3">
             <div class="stat-card">
                 <div class="stat-icon" style="background: linear-gradient(135deg, rgba(42, 245, 152, 0.15) 0%, rgba(0, 158, 253, 0.15) 100%); color: #009efd;"><i class="fas fa-pills"></i></div>
@@ -66,7 +66,7 @@
                 <div class="stat-icon" style="background: linear-gradient(135deg, rgba(246, 211, 101, 0.15) 0%, rgba(253, 160, 133, 0.15) 100%); color: #fda085;"><i class="fas fa-exclamation-triangle"></i></div>
                 <div class="stat-info">
                     <h4>[[${lowCount}]]</h4>
-                    <p>Sắp hết hàng</p>
+                    <p>Sắp hết · 1–20</p>
                 </div>
             </div>
         </div>
@@ -86,14 +86,14 @@
             <span><i class="fas fa-list mr-2"></i>Danh sách thuốc</span>
             <div class="d-flex align-items-center">
                 <form th:action="@{/Admin/Medicine/Index}" method="get" class="form-inline mr-3 mb-0">
-                    <select name="stockFilter" class="form-control form-control-sm mr-2" style="border-radius: 20px;">
+                    <select name="stockFilter" aria-label="Lọc tình trạng kho" class="form-control form-control-sm mr-2" style="border-radius: 20px;">
                         <option value="">Tất cả</option>
-                        <option value="low" th:selected="${stockFilter == 'low'}">Sắp hết</option>
+                        <option value="low" th:selected="${stockFilter == 'low'}">Sắp hết (1–20)</option>
                         <option value="out" th:selected="${stockFilter == 'out'}">Hết hàng</option>
                         <option value="expired" th:selected="${stockFilter == 'expired'}">Hết hạn</option>
                     </select>
                     <div class="input-group input-group-sm">
-                        <input type="text" name="searchString" th:value="${searchString}" class="form-control" placeholder="Tìm tên thuốc, mã, hoạt chất..." style="border-radius: 20px 0 0 20px;" />
+                        <input type="text" name="searchString" th:value="${searchString}" class="form-control" placeholder="Tên thuốc, mã, hoạt chất" style="border-radius: 20px 0 0 20px;" />
                         <div class="input-group-append">
                             <button type="submit" class="btn" style="border-radius: 0 20px 20px 0; background: linear-gradient(135deg, #2af598 0%, #009efd 100%); border: none; color: white;"><i class="fas fa-search"></i></button>
                         </div>
@@ -112,11 +112,11 @@
                             <tr>
                                 <th width="22%"><i class="fas fa-pills mr-1"></i> Thuốc</th>
                                 <th width="15%"><i class="fas fa-atom mr-1"></i> Hoạt chất</th>
-                                <th width="8%" class="text-center"><i class="fas fa-box mr-1"></i> ĐVT</th>
+                                <th width="8%" class="text-center"><i class="fas fa-box mr-1"></i> Đơn vị</th>
                                 <th width="10%" class="text-right"><i class="fas fa-money-bill mr-1"></i> Giá</th>
                                 <th width="10%" class="text-center"><i class="fas fa-warehouse mr-1"></i> Tồn kho</th>
-                                <th width="12%" class="text-center"><i class="fas fa-calendar mr-1"></i> Hạn SD</th>
-                                <th width="8%" class="text-center"><i class="fas fa-toggle-on mr-1"></i> TT</th>
+                                <th width="12%" class="text-center"><i class="fas fa-calendar mr-1"></i> Hạn dùng</th>
+                                <th width="8%" class="text-center"><i class="fas fa-toggle-on mr-1"></i> Trạng thái</th>
                                 <th width="15%" class="text-center"><i class="fas fa-cog mr-1"></i> Thao tác</th>
                             </tr>
                         </thead>

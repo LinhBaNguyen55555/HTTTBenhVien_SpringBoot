@@ -120,17 +120,17 @@
                                     <td class="text-right"><span class="amount-tag">[[${#numbers.formatDecimal((item.TotalAmount ?: 0),1,'POINT',0,'COMMA')}]]đ</span></td>
                                     <td class="text-right text-info font-weight-bold">[[${#numbers.formatDecimal((item.BhytAmount ?: 0),1,'POINT',0,'COMMA')}]]đ</td>
                                     <td class="text-right"><strong style="color: #eb3349;">[[${#numbers.formatDecimal((item.PatientAmount ?: 0),1,'POINT',0,'COMMA')}]]đ</strong></td>
-                                    <td>
+                                    <td th:with="isCard=${item.PaymentMethod == 'Thẻ' or item.PaymentMethod == 'Thẻ tín dụng'}">
                                         <th:block th:if="${item.PaymentMethod == 'Tiền mặt'}">
                                             <span class="badge badge-light border"><i class="fas fa-money-bill-alt text-success mr-1"></i>Tiền mặt</span>
                                         </th:block>
                                         <th:block th:if="${item.PaymentMethod == 'Chuyển khoản'}">
                                             <span class="badge badge-light border"><i class="fas fa-university text-primary mr-1"></i>CK</span>
                                         </th:block>
-                                        <th:block th:if="${item.PaymentMethod == 'Thẻ'}">
-                                            <span class="badge badge-light border"><i class="fas fa-credit-card text-info mr-1"></i>Thẻ</span>
+                                        <th:block th:if="${isCard}">
+                                            <span class="badge badge-light border"><i class="fas fa-credit-card text-info mr-1"></i>[[${item.PaymentMethod}]]</span>
                                         </th:block>
-                                        <th:block th:unless="${((item.PaymentMethod == 'Tiền mặt' or item.PaymentMethod == 'Chuyển khoản') or item.PaymentMethod == 'Thẻ')}">
+                                        <th:block th:unless="${item.PaymentMethod == 'Tiền mặt' or item.PaymentMethod == 'Chuyển khoản' or isCard}">
                                             <span class="text-muted">[[${item.PaymentMethod ?: '—'}]]</span>
                                         </th:block>
                                     </td>

@@ -214,7 +214,20 @@
       'chart-pie':'chart-column', 'money-bill-wave':'hand-coins', 'envelope':'mail', 'newspaper':'newspaper'
     };
     const ns = 'http://www.w3.org/2000/svg';
+    function useImageFallback(img) {
+      const fallback = document.createElement('span');
+      fallback.className = img.className;
+      fallback.classList.add('his-image-fallback');
+      fallback.setAttribute('aria-hidden', 'true');
+      const icon = document.createElement('i');
+      icon.className = img.matches('.avatar-circle') ? 'fas fa-user' : 'fas fa-pills';
+      fallback.append(icon);
+      img.replaceWith(fallback);
+    }
     function decorate(root) {
+      root.querySelectorAll('img.medicine-img, img.medicine-img-lg, .table img.avatar-circle').forEach(img => {
+        if (img.complete && !img.naturalWidth) useImageFallback(img);
+      });
       root.querySelectorAll('.card-header-ajax button .fa-search').forEach(icon => icon.closest('button').setAttribute('aria-label','Tìm kiếm'));
       root.querySelectorAll([
         'h1.h3 > i', 'h3.font-weight-bold > i', '.quick-action-btn i', '.stat-icon i', '.icon-box i',
@@ -234,6 +247,11 @@
         icon.replaceWith(svg);
       });
     }
+    $('.his-main').addEventListener('error', event => {
+      if (event.target.matches('img.medicine-img, img.medicine-img-lg, .table img.avatar-circle')) {
+        useImageFallback(event.target);
+      }
+    }, true);
     decorate($('.his-main'));
     if (window.jQuery) {
       jQuery(document).on('ajaxComplete', () => decorate($('.his-main')));

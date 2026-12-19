@@ -39,3 +39,17 @@ textarea {
   font-size: var(--button-size);
   font-weight: 600;
 }
+
+@media screen {
+  #page-top table,
+  .catalog table {
+    font-size: var(--table-size);
+    font-weight: 400;
+  }
+
+  #page-top table th,
+  .catalog table th {
+    font-size: var(--table-size);
+    font-weight: 600;
+  }
+}

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{Areas/Admin/Shared/_Layout :: page(~{::content}, 'Tạo Lịch hẹn khám', ~{::scripts})}">
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{Areas/Admin/Shared/_Layout :: page(~{::content}, 'Tạo lịch hẹn khám', ~{::scripts})}">
 <th:block th:fragment="content">
 <style>
     .card-header-gradient {
@@ -23,7 +23,7 @@
                         <div class="form-group mb-3">
                             <label for="PatientId" class="control-label font-weight-bold">Bệnh nhân <span class="text-danger">*</span></label>
                             <select name="PatientId" id="PatientId" class="form-control"  required data-val="true" data-val-required="Vui lòng nhập bệnh nhân.">
-                                <option value="">-- Chọn Bệnh nhân --</option>
+                                <option value="">-- Chọn bệnh nhân --</option>
                             <option th:each="o : ${patients}" th:value="${o.id}" th:text="${o.label}" th:selected="${o.id.toString() == row['PatientId']?.toString()}"></option>
 </select>
                             <span class="text-danger" data-valmsg-for="PatientId" data-valmsg-replace="true"></span>
@@ -32,11 +32,16 @@
                     <div class="col-md-6">
                         <div class="form-group mb-3">
                             <label for="ScheduleIdSelect" class="control-label font-weight-bold">Ca trực (Bác sĩ - Ngày - Ca) <span class="text-danger">*</span></label>
-                            <select name="ScheduleId" class="form-control"  required id="ScheduleIdSelect" data-val="true" data-val-required="Vui lòng nhập scheduleid.">
-                                <option value="">-- Chọn Ca trực --</option>
+                            <select name="ScheduleId" class="form-control"  required id="ScheduleIdSelect" data-val="true" data-val-required="Vui lòng chọn ca trực.">
+                                <option value="">-- Chọn ca trực --</option>
                             <option th:each="o : ${schedules}" th:value="${o.id}" th:text="${o.label}" th:selected="${o.id.toString() == row['ScheduleId']?.toString()}"></option>
 </select>
-                            <span class="text-danger" data-valmsg-for="ScheduleId" data-valmsg-replace="true"></span>
+                            <div class="shift-note" role="status" th:if="${#lists.isEmpty(schedules)}">
+                                    <i class="fas fa-calendar-times"></i> Chưa có ca trực phù hợp để đặt lịch.
+                                    <a th:if="${staffRole == 'ADMIN'}" href="/Admin/DoctorSchedule/Create">Thêm ca trực</a>
+                                    <a th:if="${staffRole == 'RECEPTION'}" href="/Admin/DoctorSchedule/Index">Xem lịch trực</a>
+                                </div>
+                                <span class="text-danger" data-valmsg-for="ScheduleId" data-valmsg-replace="true"></span>
                         </div>
                     </div>
                 </div>
@@ -46,7 +51,7 @@
                         <div class="form-group mb-3">
                             <label for="TimeSlotSelect" class="control-label font-weight-bold">Khung giờ khám <span class="text-danger">*</span></label>
                             <select name="TimeSlot" th:attr="data-current=${row['TimeSlot']}" class="form-control" id="TimeSlotSelect" required data-val="true" data-val-required="Vui lòng nhập timeslot.">
-                                <option value="">-- Chọn Ca trực trước --</option>
+                                <option value="">-- Chọn ca trực trước --</option>
                             </select>
                             <span class="text-danger" data-valmsg-for="TimeSlot" data-valmsg-replace="true"></span>
                         </div>
@@ -55,10 +60,10 @@
                         <div class="form-group mb-3">
                             <label for="Status" class="control-label font-weight-bold">Trạng thái</label>
                             <select name="Status" id="Status" class="form-control">
-                                <option value="New" th:selected="${row['Status'] == 'New'}">Mới đặt (New)</option>
-                                <option value="Confirmed" th:selected="${row['Status'] == 'Confirmed'}">Đã xác nhận (Confirmed)</option>
-                                <option value="Completed" th:selected="${row['Status'] == 'Completed'}">Đã hoàn thành (Completed)</option>
-                                <option value="Cancelled" th:selected="${row['Status'] == 'Cancelled'}">Đã hủy (Cancelled)</option>
+                                <option value="New" th:selected="${row['Status'] == 'New'}">Mới đặt</option>
+                                <option value="Confirmed" th:selected="${row['Status'] == 'Confirmed'}">Đã xác nhận</option>
+                                <option value="Completed" th:selected="${row['Status'] == 'Completed'}">Đã hoàn thành</option>
+                                <option value="Cancelled" th:selected="${row['Status'] == 'Cancelled'}">Đã hủy</option>
                             </select>
                             <span  class="text-danger"></span>
                         </div>
@@ -87,7 +92,7 @@
 
                 <hr class="mt-4 mb-4" />
                 <div class="form-group text-center">
-                    <button type="submit" class="btn btn-primary px-5 py-2 mr-3" style="background: linear-gradient(135deg, #f6d365 0%, #fda085 100%); border: none; color: white;">
+                    <button type="submit" th:disabled="${#lists.isEmpty(schedules)}" class="btn btn-primary px-5 py-2 mr-3" style="background: linear-gradient(135deg, #f6d365 0%, #fda085 100%); border: none; color: white;">
                         <i class="fas fa-save mr-2"></i> Tạo lịch hẹn
                     </button>
                     <a th:href="@{/Admin/Appointment/Index}" class="btn btn-secondary px-5 py-2">
@@ -111,7 +116,7 @@ $(function () {
     schedule.on('change', function () {
         var id = schedule.val();
         if (pending) pending.abort();
-        slots.empty().append(new Option(id ? '-- Chọn khung giờ --' : '-- Chọn Ca trực trước --', ''));
+        slots.empty().append(new Option(id ? '-- Chọn khung giờ --' : '-- Chọn ca trực trước --', ''));
         if (!id) return;
         slots.find('option').text('Đang tải khung giờ…');
         pending = $.getJSON('/Admin/Appointment/GetTimeSlots', {scheduleId: id}).done(function (times) {

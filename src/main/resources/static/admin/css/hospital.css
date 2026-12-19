@@ -1,16 +1,16 @@
 /* Shared screen styles for the staff area and the catalog. Printed forms keep their own styles. */
 @media screen {
   :root {
-    --his-ink: #112f42;
-    --his-text: #334e60;
-    --his-muted: #5c7183;
-    --his-blue: #007d78;
+    --his-ink: #102e43;
+    --his-text: #2c485c;
+    --his-muted: #50697c;
+    --his-blue: #007570;
     --his-deep: #006760;
     --his-wash: #e4f6f3;
-    --his-edge: #e1e9ed;
-    --his-grid: #d7e3e8;
-    --his-danger: #ac3541;
-    --his-shadow: 0 4px 14px rgba(27, 70, 87, .035);
+    --his-edge: #dce6ec;
+    --his-grid: #dce6ec;
+    --his-danger: #b42940;
+    --his-shadow: 0 2px 5px #14385706, 0 6px 20px #14385704;
   }
 
   #page-top, #page-top .doctor-dashboard, .catalog {
@@ -19,7 +19,7 @@
   #page-top :is(.doctor-dashboard, .emr-container, .examine-container, kbd, .tooltip, .popover, .select2-search__field) {
     font-family: inherit;
   }
-  #page-top #content-wrapper { background: #f5f8fa; min-width: 0; flex: 1 1 0; }
+  #page-top #content-wrapper { background: #f2f6fa; min-width: 0; flex: 1 1 0; }
   #page-top #content, #page-top .card, #page-top .card-body { min-width: 0; }
   #page-top #content > .container-fluid > .container-fluid { padding-inline: 0; }
   /* Reuse the same visual hierarchy across page-specific Bootstrap templates. */
@@ -115,11 +115,13 @@
     background: var(--his-wash);
   }
   #page-top .nav-tabs-custom .nav-link.active::after { display: none; }
-  #page-top .nav-tabs .badge:not(.badge-danger) { background: #cdece7; color: var(--his-deep); }
+  #page-top .nav-tabs .badge:not(.badge-danger, .badge-warning) { background: #d4eeea; color: var(--his-deep); }
+  #page-top .nav-tabs .badge-warning { background:#ffedbf; color:#714601; }
+  #page-top .nav-tabs .badge-danger { background:#b42940; color:white; }
   #page-top .page-item.active .page-link { background: var(--his-blue); border-color: var(--his-blue); }
   #page-top .page-item:not(.disabled, .active) .page-link { color: var(--his-blue); }
 
-  /* One grid. The same padding applies to the heading and its data cells. */
+  /* Preserve explicit alignment for numbers, statuses and actions. Text reads from the left. */
   #page-top .table-responsive, .catalog .table-wrap { overflow-x: auto; }
   #page-top .table, .catalog table {
     width: 100%;
@@ -132,14 +134,14 @@
   }
   #page-top .table > :is(thead, tbody, tfoot) > tr > :is(th, td),
   .catalog table :is(th, td) {
-    border: 1px solid var(--his-grid);
+    border: 0;
+    border-bottom: 1px solid var(--his-grid);
     vertical-align: middle;
-    text-align: center !important;
-    padding: .8rem .95rem;
+    padding: .74rem .9rem;
   }
   #page-top .table > thead > tr > th, .catalog thead th {
-    background: #f2f7f8 !important;
-    color: #3c5b69 !important;
+    background: #edf4f7 !important;
+    color: #29495e !important;
     font-weight: 700;
     font-size: .875rem;
     text-transform: none;
@@ -154,15 +156,14 @@
   #page-top .table.dataTable thead th[class*="sorting"]:not(.sorting_disabled) { padding-inline: 1.8rem; }
   #page-top .table > thead > tr > th:is(.pl-4, .pr-4),
   #page-top .table > tbody > tr > td:is(.pl-4, .pr-4) { padding-inline: .95rem !important; }
-  #page-top .table tbody td > .d-flex:not(.flex-column, .justify-content-between) { justify-content:center !important; }
-  #page-top .table tbody td > .d-flex.flex-column { align-items:center; }
+  #page-top .table tbody td.text-center > .d-flex:not(.flex-column, .justify-content-between) { justify-content:center; }
+  #page-top .table tbody td.text-center > .d-flex.flex-column { align-items:center; }
   #page-top .table tbody td > .d-flex > div { min-width:0; }
-  #page-top .table tbody td :is(.text-left,.text-right):not(.his-wrapped) { text-align:center !important; }
   #page-top .table tbody td ul { display:inline-block; max-width:100%; padding-inline-start:1.15rem; margin-bottom:0; }
   #page-top .table.dataTable th.text-right[class*="sorting"]::before { left: .5rem; right: auto; }
   #page-top .table.dataTable th.text-right[class*="sorting"]::after { left: .9rem; right: auto; }
   #page-top .table tbody tr:not([class*="table-"], .row-emergency):hover,
-  .catalog tbody tr:hover { background-color: #f2f9fb; color: var(--his-ink); }
+  .catalog tbody tr:hover { background-color: #edf9f7; color: var(--his-ink); }
   #page-top .table-ajax tbody tr { transform: none; }
   #page-top .table .total-row td {
     border-top: 2px solid #7cc7bd !important;
@@ -175,7 +176,7 @@
     white-space: normal;
     overflow-wrap: anywhere;
     text-overflow: clip;
-    margin-inline: auto;
+    margin-inline: 0;
   }
   #page-top .table-ajax code { overflow-wrap: anywhere; }
   #page-top .table-ajax :is(.fa-pills, .fa-medkit) { color: var(--his-blue) !important; }
@@ -195,12 +196,18 @@
   #page-top .queue-table td:last-child form.ml-2 { margin-left: .35rem !important; }
   #page-top .queue-table .btn-examine { padding: .42rem .7rem; }
   #page-top .table-sm > :is(thead, tbody) > tr > :is(th, td) { padding: .6rem .75rem; }
+  #page-top .pharmacy-bg .table tr.table-warning > td { background:#fff8e6; }
+  #page-top .pharmacy-bg .table tr.table-danger > td { background:#fff0f2; }
+  #page-top .pharmacy-bg .table tr.table-warning > td:first-child { box-shadow:inset 3px 0 #d98a12; }
+  #page-top .pharmacy-bg .table tr.table-danger > td:first-child { box-shadow:inset 3px 0 var(--his-danger); }
+  #page-top .pharmacy-bg .table tr.table-warning:hover > td { background:#fff1cd; }
+  #page-top .pharmacy-bg .table tr.table-danger:hover > td { background:#ffe4e7; }
   #page-top .table .badge { box-shadow: none !important; }
   #page-top .table :is(.badge-danger, .badge-expired):not(.animate-pulse-emergency, .badge-pulse-danger) {
     color: #942f3c !important;
     background: #faeaec !important;
   }
-  #page-top .table :is(.badge-warning.badge-stock, .badge-expiring, .badge-low) {
+  #page-top .table :is(.badge-warning, .badge-stock.badge-warning, .badge-expiring, .badge-low, .badge-waiting, .badge-pending) {
     color: #805511 !important;
     background: #fff4da !important;
   }
@@ -213,7 +220,7 @@
     border-color: #d6e7ef;
     font-weight: 700;
   }
-  #page-top .table :is(.badge-waiting, .badge-pending, .badge-warning, .badge-secondary):not(.badge-danger) {
+  #page-top .table :is(.badge-secondary):not(.badge-danger) {
     color: #495f70 !important;
     background: #eef2f5 !important;
     border-color: var(--his-edge);
@@ -302,7 +309,7 @@
     border-radius: 9px 0 0 9px !important;
     min-height: 36px;
   }
-  #page-top .card-header-ajax .input-group-append .btn { border-radius: 0 9px 7px 0 !important; min-width: 38px; }
+  #page-top .card-header-ajax .input-group-append .btn { border-radius: 0 9px 9px 0 !important; min-width: 38px; }
   #page-top .card-header-ajax .btn-gradient { padding: .48rem .85rem; white-space: nowrap; }
   body:has(.catalog) .masthead { background:white; border-bottom:1px solid var(--his-edge); }
   #page-top :is(.btn-gradient, .btn-add-row, .btn:has(:is(.fa-plus, .fa-plus-circle)), .btn[href*="/Create"]),
@@ -318,7 +325,7 @@
     #page-top .doctor-dashboard .nav-link { font-size: .875rem; }
     #page-top .doctor-dashboard .border-left-primary { margin-top: .55rem; font-size: .875rem; }
     #page-top :is(h1.h3, h3.font-weight-bold) { font-size: 1.35rem; }
-    #page-top .table-ajax, #page-top .queue-table { min-width: 48rem; }
+    #page-top .table-ajax:has(th:nth-child(5)), #page-top .queue-table { min-width: 44rem; }
     #page-top .table-ajax:has(th:nth-child(7)) { min-width: 58rem; }
     #page-top .nav-tabs .nav-link { white-space: normal; padding: .6rem; }
     #page-top .row:has(> div > .card.stat-card) { margin-bottom: .5rem !important; }
@@ -338,4 +345,26 @@
     #page-top .card-header-tabs { margin-inline: 0; }
     #page-top .card-header-ajax { padding: .9rem; }
   }
+}
+
+@media screen {
+  #page-top .his-image-fallback {
+    display:inline-grid; flex:none; place-items:center; color:var(--his-deep);
+    background:var(--his-wash); border:1px solid #d6ece8;
+  }
+  #page-top .his-image-fallback.medicine-img-lg { font-size:32px; }
+  .his-payment-result { background:#f2f6fa; color:var(--his-text); padding:24px; }
+  .his-payment-result main {
+    max-width:540px; margin:12vh auto; padding:clamp(20px,4vw,36px);
+    background:white; border:1px solid var(--his-grid); border-radius:16px; box-shadow:var(--his-shadow);
+  }
+  .his-payment-result h1 { color:var(--his-ink); font-size:1.5rem; font-weight:700; }
+  .his-payment-result p { margin:18px 0; overflow-wrap:anywhere; }
+  .his-payment-result a, .catalog a:not(.primary) { color:var(--his-deep); }
+  .catalog :is(h1,h2,dt) { color:var(--his-ink); }
+  .catalog :is(.catalog-heading,.row-actions) { gap:10px; flex-wrap:wrap; }
+  .catalog :is(input,select,textarea) { border-color:#bccfd9; color:var(--his-ink); border-radius:8px; }
+  .catalog :is(input,select,textarea):focus { outline:2px solid var(--his-blue); outline-offset:2px; }
+  .catalog .catalog-form { max-width:100%; }
+  .catalog .catalog-form :is(input,select,textarea) { max-width:100%; }
 }

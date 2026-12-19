@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{Areas/Admin/Shared/_Layout :: page(~{::content}, 'Quản lý Vật tư Y tế', ~{::scripts})}">
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{Areas/Admin/Shared/_Layout :: page(~{::content}, 'Quản lý vật tư y tế', ~{::scripts})}">
 <th:block th:fragment="content">
 <style>
         .card-ajax { border: none; border-radius: 1rem; box-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.15); overflow: hidden; }
@@ -34,7 +34,7 @@
 
     <h1 class="h3 mb-4 text-gray-800 font-weight-bold">Danh sách vật tư y tế</h1>
 
-    <div class="row mb-4">
+    <div class="row mb-4 stock-summary">
         <div class="col-md-3">
             <div class="stat-card">
                 <div class="stat-icon" style="background: linear-gradient(135deg, rgba(54, 209, 220, 0.15) 0%, rgba(91, 134, 229, 0.15) 100%); color: #5b86e5;"><i class="fas fa-boxes"></i></div>
@@ -78,9 +78,9 @@
             <span><i class="fas fa-list mr-2"></i>Danh sách vật tư</span>
             <div class="d-flex align-items-center">
                 <form th:action="@{/Admin/MedicalSupply/Index}" method="get" class="form-inline mr-3 mb-0">
-                    <select name="stockFilter" class="form-control form-control-sm mr-2" style="border-radius: 20px;">
+                    <select name="stockFilter" aria-label="Lọc tình trạng kho" class="form-control form-control-sm mr-2" style="border-radius: 20px;">
                         <option value="">Tất cả</option>
-                        <option value="low" th:selected="${stockFilter == 'low'}">Sắp hết</option>
+                        <option value="low" th:selected="${stockFilter == 'low'}">Sắp hết (1–20)</option>
                         <option value="out" th:selected="${stockFilter == 'out'}">Hết hàng</option>
                         <option value="expired" th:selected="${stockFilter == 'expired'}">Hết hạn</option>
                     </select>
@@ -103,12 +103,12 @@
                         <thead>
                             <tr>
                                 <th width="25%"><i class="fas fa-box mr-1"></i> Vật tư</th>
-                                <th width="8%" class="text-center"><i class="fas fa-ruler mr-1"></i> ĐVT</th>
+                                <th width="8%" class="text-center"><i class="fas fa-ruler mr-1"></i> Đơn vị</th>
                                 <th width="12%" class="text-right"><i class="fas fa-money-bill mr-1"></i> Đơn giá</th>
                                 <th width="10%" class="text-center"><i class="fas fa-warehouse mr-1"></i> Tồn kho</th>
-                                <th width="12%" class="text-center"><i class="fas fa-calendar mr-1"></i> Hạn SD</th>
-                                <th width="13%"><i class="fas fa-truck mr-1"></i> NCC</th>
-                                <th width="8%" class="text-center"><i class="fas fa-toggle-on mr-1"></i> TT</th>
+                                <th width="12%" class="text-center"><i class="fas fa-calendar mr-1"></i> Hạn dùng</th>
+                                <th width="13%"><i class="fas fa-truck mr-1"></i> Nhà cung cấp</th>
+                                <th width="8%" class="text-center"><i class="fas fa-toggle-on mr-1"></i> Trạng thái</th>
                                 <th width="12%" class="text-center"><i class="fas fa-cog mr-1"></i> Thao tác</th>
                             </tr>
                         </thead>

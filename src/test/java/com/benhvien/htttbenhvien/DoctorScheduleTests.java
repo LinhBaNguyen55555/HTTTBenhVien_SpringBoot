@@ -42,6 +42,16 @@ class DoctorScheduleTests {
         admin=as(Workspace.ADMIN);
     }
 
+    @Test void pastShiftsAreMarkedEndedAndExcludedFromNewAppointments() throws Exception {
+        String yesterday=LocalDate.now().minusDays(1).toString();
+        db.update("INSERT dbo.DoctorSchedules(DoctorID,WorkDate,ShiftType,IsAvailable) VALUES(?,?,N'Sáng',1)",doctor,yesterday);
+        mvc.perform(get(BASE+"Index").with(admin).param("filterDate",yesterday).param("doctorId",""+doctor))
+                .andExpect(status().isOk()).andExpect(content().string(containsString("Đã kết thúc")))
+                .andExpect(content().string(not(containsString("Đang nhận khách"))));
+        mvc.perform(get("/Admin/Appointment/Create").with(as(Workspace.DOCTOR)))
+                .andExpect(status().isOk()).andExpect(content().string(containsString("Chưa có ca trực phù hợp")));
+    }
+
     @Test void slotListsMatchOriginalShiftsAndIgnoreUnknownSchedules() throws Exception {
         var reception=as(Workspace.RECEPTION);
         String url="/Admin/Appointment/GetTimeSlots";

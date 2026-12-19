@@ -3,9 +3,10 @@
 <head>
     <meta charset="utf-8" />
     <title>Phiếu Kết Quả #[[${row.id}]]</title>
+    <link href="/assets/css/typography.css" rel="stylesheet">
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { font-family: 'Times New Roman', serif; font-size: 14px; color: #333; padding: 20px; }
+        body { font-size: 14px; color: #333; padding: 20px; }
         .print-container { max-width: 800px; margin: 0 auto; }
         .header { text-align: center; margin-bottom: 20px; border-bottom: 2px solid #0891b2; padding-bottom: 15px; }
         .header h2 { color: #0891b2; margin-bottom: 5px; }
@@ -17,17 +18,18 @@
         .info-row label { font-weight: bold; min-width: 140px; display: inline-block; }
         .result-box { border: 2px solid #0891b2; border-radius: 8px; padding: 20px; margin-bottom: 20px; min-height: 200px; background-color: #f0fdfa; }
         .result-box h4 { color: #0891b2; margin-bottom: 10px; border-bottom: 1px dashed #0891b2; padding-bottom: 8px; }
-        .result-box pre { white-space: pre-wrap; font-family: 'Times New Roman', serif; font-size: 14px; line-height: 1.6; }
+        .result-box pre { white-space: pre-wrap; font-size: 14px; line-height: 1.6; }
         .signature-section { display: flex; justify-content: space-between; margin-top: 40px; text-align: center; }
         .signature-section .sig { width: 45%; }
         .signature-section .sig p:first-child { font-weight: bold; }
         .signature-section .sig p:last-child { margin-top: 60px; font-style: italic; }
         .btn-actions { text-align: center; margin-top: 20px; }
-        .btn-actions button { padding: 10px 30px; font-size: 14px; cursor: pointer; margin: 0 5px; border-radius: 5px; border: none; }
+        .btn-actions button { padding: 10px 30px; font-size: var(--button-size); font-weight: 600; cursor: pointer; margin: 0 5px; border-radius: 5px; border: none; }
         .btn-print { background-color: #0891b2; color: white; }
         .btn-close { background-color: #999; color: white; }
         @media print { .btn-actions { display: none; } body { padding: 0; } }
     </style>
+    <link href="/admin/css/preview.css" rel="stylesheet" media="screen">
 </head>
 <body>
     <div class="print-container">

@@ -52,3 +52,15 @@ button { cursor:pointer; border:0 }
   .portals a { gap:5px }
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* Staff sign-in only */
+.staff-portal .hint, .staff-portal .help { color:#4d6678; }
+.staff-portal .entry { border-color:#b9cdd6; color:#486777; }
+.staff-portal .entry input::placeholder { color:#617788; }
+.staff-portal .entry:focus-within { border-color:#007570; box-shadow:0 0 0 3px #0075701a; }
+.staff-portal .btn-login { background:#007570; }
+.staff-portal .btn-login:hover { background:#005c57; }
+@media (min-width:992px) and (max-height:800px) {
+  .staff-portal .sign-in { padding-block:36px; }
+  .staff-portal .campus { min-height:540px; }
+}

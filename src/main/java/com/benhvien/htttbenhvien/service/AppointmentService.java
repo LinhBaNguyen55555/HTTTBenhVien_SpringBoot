@@ -44,7 +44,9 @@ public class AppointmentService {
     }
 
     public Map<String,Object> options(boolean edit,Integer selected,HospitalPrincipal user) {
-        String available=edit?"(s.WorkDate>=CONVERT(date,GETDATE()) OR s.ScheduleID=:selected)":"s.WorkDate>=CONVERT(date,GETDATE()) AND s.IsAvailable=1";
+        String available=edit?"(s.WorkDate>=CONVERT(date,GETDATE()) OR s.ScheduleID=:selected)":"s.IsAvailable=1 AND NOT "
+                + DoctorScheduleService.ENDED + " AND (s.MaxAppointments IS NULL OR s.MaxAppointments > "
+                + DoctorScheduleService.BOOKED + ")";
         var query=db.sql("""
                     SELECT s.ScheduleID id,CONCAT(e.FullName,' - ',CONVERT(char(10),s.WorkDate,103),N' - Ca ',s.ShiftType) label
                     FROM dbo.DoctorSchedules s JOIN dbo.Employees e ON e.EmpID=s.DoctorID WHERE (:doc=0 OR s.DoctorID=:doc) AND

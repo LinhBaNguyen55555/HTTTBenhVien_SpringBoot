@@ -4,6 +4,11 @@ import org.springframework.stereotype.Component;
 
 @Component
 public class RevenueSource {
+    public static final String PAID = """
+             FROM %s i WHERE i.Status IN ('DaThanhToan',N'Đã thanh toán','Paid',N'Hoàn thành','Completed')
+             AND i.PaymentDate IS NOT NULL
+            """;
+    public static final String RECEIVED = "COALESCE(i.PatientAmount,i.TotalAmount,0)";
     private final PrescriptionPayments payments;
     public RevenueSource(PrescriptionPayments payments) { this.payments=payments; }
 

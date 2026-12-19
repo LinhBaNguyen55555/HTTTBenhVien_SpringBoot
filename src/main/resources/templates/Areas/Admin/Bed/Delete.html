@@ -52,7 +52,11 @@
                     <form th:action="@{/Admin/Bed/Delete}" method="post" class="text-center">
                 <input type="hidden" name="version" th:value="${version}">
                         <input type="hidden" id="BedID" name="BedID" th:value="${row['BedID']}" />
-                        <button type="submit" class="btn btn-danger px-4 py-2 mr-2">
+                        <div class="alert alert-warning text-left" th:if="${row.IsOccupied == true}">
+                        <strong>Giường đang có bệnh nhân.</strong>
+                        <label class="d-block mb-0 mt-2"><input type="checkbox" required> Tôi đã kiểm tra lại tình trạng giường và xác nhận xóa.</label>
+                    </div>
+                    <button type="submit" class="btn btn-danger px-4 py-2 mr-2">
                             <i class="fas fa-trash-alt mr-2"></i> Xác nhận xóa
                         </button>
                         <a th:href="@{/Admin/Bed/Index}" class="btn btn-secondary px-4 py-2">

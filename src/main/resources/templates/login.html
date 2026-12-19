@@ -11,7 +11,7 @@
   <script defer src="/assets/his/login.js"></script>
 </head>
 <body>
-  <main class="portal">
+  <main class="portal" th:classappend="${!patient} ? 'staff-portal'">
     <section class="campus" aria-label="Bệnh viện Đại học Vinh">
       <a th:href="${patient} ? @{/Home/Index} : null" class="his-brand"><img src="/assets/his/mark.svg" alt=""><span>VinhUni <b>HIS</b></span></a>
       <div class="intro">

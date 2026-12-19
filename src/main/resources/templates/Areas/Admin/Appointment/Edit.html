@@ -34,11 +34,16 @@
                     <div class="col-md-6">
                         <div class="form-group mb-3">
                             <label for="ScheduleIdSelect" class="control-label font-weight-bold">Ca trực (Bác sĩ - Ngày - Ca) <span class="text-danger">*</span></label>
-                            <select name="ScheduleId" class="form-control"  required id="ScheduleIdSelect" data-val="true" data-val-required="Vui lòng nhập scheduleid.">
+                            <select name="ScheduleId" class="form-control"  required id="ScheduleIdSelect" data-val="true" data-val-required="Vui lòng chọn ca trực.">
                                 <option value="">-- Chọn Ca trực --</option>
                             <option th:each="o : ${schedules}" th:value="${o.id}" th:text="${o.label}" th:selected="${o.id.toString() == row['ScheduleId']?.toString()}"></option>
 </select>
-                            <span class="text-danger" data-valmsg-for="ScheduleId" data-valmsg-replace="true"></span>
+                            <div class="shift-note" role="status" th:if="${#lists.isEmpty(schedules)}">
+                                    <i class="fas fa-calendar-times"></i> Chưa có ca trực phù hợp để đặt lịch.
+                                    <a th:if="${staffRole == 'ADMIN'}" href="/Admin/DoctorSchedule/Create">Thêm ca trực</a>
+                                    <a th:if="${staffRole == 'RECEPTION'}" href="/Admin/DoctorSchedule/Index">Xem lịch trực</a>
+                                </div>
+                                <span class="text-danger" data-valmsg-for="ScheduleId" data-valmsg-replace="true"></span>
                         </div>
                     </div>
                 </div>
@@ -63,10 +68,10 @@
                             <label for="Status" class="control-label font-weight-bold">Trạng thái</label>
                             <select name="Status" id="Status" class="form-control">
 <option th:if="${row['Status'] != null and !{'New','Confirmed','Completed','Cancelled'}.contains(row['Status'])}" th:value="${row['Status']}" th:text="${row['Status']}" selected></option>
-                                <option value="New" th:selected="${row['Status'] == 'New'}">Mới đặt (New)</option>
-                                <option value="Confirmed" th:selected="${row['Status'] == 'Confirmed'}">Đã xác nhận (Confirmed)</option>
-                                <option value="Completed" th:selected="${row['Status'] == 'Completed'}">Đã hoàn thành (Completed)</option>
-                                <option value="Cancelled" th:selected="${row['Status'] == 'Cancelled'}">Đã hủy (Cancelled)</option>
+                                <option value="New" th:selected="${row['Status'] == 'New'}">Mới đặt</option>
+                                <option value="Confirmed" th:selected="${row['Status'] == 'Confirmed'}">Đã xác nhận</option>
+                                <option value="Completed" th:selected="${row['Status'] == 'Completed'}">Đã hoàn thành</option>
+                                <option value="Cancelled" th:selected="${row['Status'] == 'Cancelled'}">Đã hủy</option>
                             </select>
                             <span  class="text-danger"></span>
                         </div>

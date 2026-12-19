@@ -64,7 +64,7 @@
     </div>
 
     <div class="card card-ajax mb-4">
-        <div class="card-header d-flex justify-content-between align-items-center">
+        <div class="card-header card-header-ajax d-flex justify-content-between align-items-center">
             <span><i class="fas fa-list mr-2"></i>Danh sách nhân viên</span>
             <div class="d-flex align-items-center">
                 <form th:action="@{/Admin/Employee/Index}" method="get" class="form-inline mr-3 mb-0">
@@ -129,9 +129,9 @@
                                     </td>
                                     <td>[[${item.Specialty}]]</td>
                                     <td>
-                                        <div style="font-size: 0.85rem;">
-                                            <div><i class="fas fa-phone-alt text-success mr-1"></i> [[${item.Phone}]]</div>
-                                            <div><i class="fas fa-envelope text-primary mr-1"></i> [[${item.Email}]]</div>
+                                        <div class="his-staff-contact">
+                                            <div><i class="fas fa-phone-alt text-success" aria-hidden="true"></i><span>[[${item.Phone}]]</span></div>
+                                            <div><i class="fas fa-envelope text-primary" aria-hidden="true"></i><span>[[${item.Email}]]</span></div>
                                         </div>
                                     </td>
                                     <td class="text-center">

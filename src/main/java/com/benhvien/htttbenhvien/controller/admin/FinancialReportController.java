@@ -1,6 +1,8 @@
 package com.benhvien.htttbenhvien.controller.admin;
 
 import java.math.BigDecimal;
+import static com.benhvien.htttbenhvien.service.RevenueSource.PAID;
+import static com.benhvien.htttbenhvien.service.RevenueSource.RECEIVED;
 import java.time.*;
 import java.util.*;
 import java.util.stream.IntStream;
@@ -15,11 +17,6 @@ import org.springframework.web.server.ResponseStatusException;
 @Controller
 public class FinancialReportController {
     private final JdbcClient db;
-    private static final String PAID = """
-             FROM %s i WHERE i.Status IN ('DaThanhToan',N'Đã thanh toán','Paid',N'Hoàn thành','Completed')
-             AND i.PaymentDate IS NOT NULL
-            """;
-    private static final String RECEIVED = "COALESCE(i.PatientAmount,i.TotalAmount,0)";
     private final RevenueSource revenue;
     public FinancialReportController(JdbcClient db, RevenueSource revenue) { this.db=db; this.revenue=revenue; }
 
@@ -45,6 +42,12 @@ public class FinancialReportController {
         model.addAllAttributes(db.sql("SELECT COALESCE(SUM("+RECEIVED+"),0) totalRevenue, COUNT(*) totalTransactions, "+
                 "COALESCE(SUM(COALESCE(i.BhytAmount,0)+COALESCE(i.DiscountAmount,0)),0) totalDiscount "+filter)
                 .params(params).query().singleRow());
+        if (!all) {
+            var previousStart = yearly ? start.minusYears(1) : start.minusMonths(1);
+            model.addAttribute("previousPeriod", yearly ? "năm trước" : "tháng trước");
+            model.addAttribute("previousRevenue", db.sql("SELECT COALESCE(SUM("+RECEIVED+"),0) " + filter)
+                    .params(Map.of("start",previousStart,"end",start)).query(BigDecimal.class).single());
+        }
         model.addAttribute("totalUnpaid",db.sql("""
                 SELECT COALESCE(SUM(TotalAmount),0) FROM dbo.Invoices WHERE Status IN ('ChuaThanhToan',N'Chưa thanh toán','Pending',N'Mới','New','Unpaid')
                 """).query(BigDecimal.class).single());

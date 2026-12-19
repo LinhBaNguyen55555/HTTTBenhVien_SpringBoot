@@ -28,6 +28,7 @@
 	</scm>
 	<properties>
 		<java.version>27</java.version>
+		<hospital.build.directory>target</hospital.build.directory>
 	</properties>
 	<dependencies>
 		<dependency>
@@ -109,6 +110,7 @@
 	</dependencies>
 
 	<build>
+		<directory>${hospital.build.directory}</directory>
 		<plugins>
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>

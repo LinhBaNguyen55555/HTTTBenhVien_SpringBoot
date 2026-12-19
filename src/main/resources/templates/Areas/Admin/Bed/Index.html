@@ -70,7 +70,7 @@
     </div>
 
     <div class="card card-ajax">
-        <div class="card-header d-flex justify-content-between align-items-center">
+        <div class="card-header card-header-ajax d-flex justify-content-between align-items-center">
             <span><i class="fas fa-list mr-2"></i>Danh sách giường bệnh</span>
             <div class="d-flex align-items-center">
                 <form th:action="@{/Admin/Bed/Index}" method="get" class="form-inline mr-3 mb-0">
@@ -103,14 +103,14 @@
                         </thead>
                         <tbody>
 <th:block th:each="item : ${rows}">
-                                <tr>
-                                    <td class="text-center"><span class="icon-circle"><i class="fas fa-bed"></i></span></td>
+                                <tr th:attr="data-ward=${item.DeptName},data-room=${item.RoomNumber},data-used=${item.IsOccupied == true}">
+                                <td class="text-center"><span class="icon-circle"><i class="fas fa-bed"></i></span></td>
                                     <td><strong>[[${item.BedNumber}]]</strong></td>
                                     <td>
-                                        <span class="badge badge-primary badge-loai">Phòng [[${item.RoomNumber}]]</span>
+                                        <span class="badge badge-primary badge-loai">[[${item.RoomNumber != null ? 'Phòng ' + item.RoomNumber : 'Chưa gán phòng'}]]</span>
                                     </td>
                                     <td>
-                                        <span class="badge badge-info badge-loai">[[${item.DeptName}]]</span>
+                                        <span class="badge badge-info badge-loai">[[${item.DeptName ?: 'Chưa gán khoa'}]]</span>
                                     </td>
                                     <td class="text-right">
                                         <span class="text-success font-weight-bold">

@@ -39,6 +39,20 @@ class HtttbenhvienApplicationTests {
             entityManager.createQuery("select e from " + entity.getName() + " e where 1 = 0",
                     entity.getJavaType()).getResultList();
         }
+        // The optional prescription-payment tables are accessed through JDBC.
+        // If installed, both tables and all columns used for settlement must be readable.
+        if (tables.contains("PrescriptionPayments") || tables.contains("PrescriptionPaymentDetails")) {
+            jdbc.queryForList("""
+                    SELECT TOP (0) PrescriptionID, InvoiceID, CreatedAt, PaymentDate, PaymentMethod, CollectedBy, TotalAmount
+                    FROM dbo.PrescriptionPayments
+                    """);
+            jdbc.queryForList("""
+                    SELECT TOP (0) PrescriptionID, MedicineID, MedicineName, Quantity, UnitPrice
+                    FROM dbo.PrescriptionPaymentDetails
+                    """);
+            mappedTables.add("PrescriptionPayments");
+            mappedTables.add("PrescriptionPaymentDetails");
+        }
         assertThat(mappedTables).containsExactlyInAnyOrderElementsOf(tables);
     }
 

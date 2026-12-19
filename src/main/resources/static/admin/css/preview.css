@@ -1,0 +1,32 @@
+/* Linked only for screen previews. The printed documents keep their own dimensions. */
+body { background:#f2f6fa; color:#15364b; padding:clamp(12px,3vw,32px); }
+.invoice-box, .print-box, .print-container {
+    background:white;
+    box-shadow:0 5px 24px #163b500d;
+    border:1px solid #d5e1e8;
+    border-radius:14px;
+    padding:clamp(16px,3vw,34px);
+}
+.print-container .header { border-color:#007570; }
+.print-container .header h2, .print-container .result-box h4 { color:#006760; }
+.print-container .result-box { background:#f2fbf9; border:1px solid #97c4bf; }
+.print-btn-container, .btn-actions { display:flex; justify-content:center; gap:10px; flex-wrap:wrap; }
+body .btn-print, body .btn-close, .btn-actions button {
+    border:1px solid #007570;
+    border-radius:9px;
+    padding:11px 20px;
+    margin:0;
+    cursor:pointer;
+    font-weight:700;
+    background:#007570;
+    color:white;
+    box-shadow:none;
+}
+body .btn-close { background:white; color:#006760; }
+body .btn-print:hover, body .btn-close:hover { background:#005c57; color:white; }
+body button:focus-visible { outline:3px solid #197c90; outline-offset:3px; }
+@media (max-width:600px) {
+    .print-container .info-section { flex-direction:column; gap:8px; }
+    .print-container .info-section .col { width:100%; }
+    .print-container .info-row label { min-width:0; }
+}
