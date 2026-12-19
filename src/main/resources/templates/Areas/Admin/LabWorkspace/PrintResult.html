@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="utf-8" />
     <title>Phiếu Kết Quả #[[${row.id}]]</title>
@@ -27,17 +27,21 @@
         .btn-actions button { padding: 10px 30px; font-size: var(--button-size); font-weight: 600; cursor: pointer; margin: 0 5px; border-radius: 5px; border: none; }
         .btn-print { background-color: #0891b2; color: white; }
         .btn-close { background-color: #999; color: white; }
-        @media print { .btn-actions { display: none; } body { padding: 0; } }
     </style>
-    <link href="/admin/css/preview.css" rel="stylesheet" media="screen">
+    <link rel="stylesheet" href="/admin/css/print-a4.css" media="print">
 </head>
-<body>
+<body class="paper-document">
     <div class="print-container">
         <div class="header">
-            <h2>🏥 BỆNH VIỆN VINHUNI HIS</h2>
-            <p>Địa chỉ: 123 Nguyễn Văn Linh, TP. Vinh, Nghệ An | ĐT: 0238.123.4567</p>
+            <div class="paper-head">
+                <div th:replace="~{Areas/Admin/Shared/_PrintIdentity :: identity}"></div>
+                <div class="paper-refs">
+                    <p>Số phiếu <strong>#[[${row.id}]]</strong></p>
+                    <p>Mã hồ sơ <strong>BA-[[${row.RecordID}]]</strong></p>
+                    <p>Ngày trả: <strong>[[${row.printDate}]]</strong></p>
+                </div>
+            </div>
             <h3>PHIẾU KẾT QUẢ CẬN LÂM SÀNG</h3>
-            <p>Số: <strong>#[[${row.id}]]</strong> | Ngày trả: <strong>[[${row.printDate}]]</strong></p>
         </div>
 
         <div class="info-section">
@@ -49,17 +53,16 @@
             <div class="col">
                 <div class="info-row"><label>Dịch vụ thực hiện:</label> <strong>[[${row.service}]]</strong></div>
                 <div class="info-row"><label>BS chỉ định:</label> [[${row.doctor}]]</div>
-                <div class="info-row"><label>Mã hồ sơ:</label> BA#[[${row.RecordID}]]</div>
             </div>
         </div>
 
         <div class="result-box">
-            <h4>📋 KẾT QUẢ</h4>
+            <h4>KẾT QUẢ</h4>
             <pre>[[${row.ResultValue ?: 'Chưa có kết quả'}]]</pre>
         </div>
 
         <div th:if="${!#strings.isEmpty(row.ResultImages)}" style="margin-bottom: 20px;">
-                <strong>🖼️ Hình ảnh kết quả:</strong>
+                <strong>Hình ảnh kết quả:</strong>
                 <span th:if="${#lists.isEmpty(imageLinks)}" th:text="${row.ResultImages}"></span>
                             <p th:each="url : ${imageLinks}"><a th:href="${url}" target="_blank" rel="noopener noreferrer" th:text="${url}"></a></p>
             </div>
@@ -67,6 +70,7 @@
             <div class="sig">
                 <p>Bác sĩ chỉ định</p>
                 <p>(Ký, ghi rõ họ tên)</p>
+                <strong class="signed-name">[[${row.doctor}]]</strong>
             </div>
             <div class="sig">
                 <p>Kỹ thuật viên thực hiện</p>

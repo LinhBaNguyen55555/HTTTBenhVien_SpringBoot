@@ -124,33 +124,10 @@
             font-weight: bold;
             text-align: center;
         }
-        @media print {
-            .print-btn-container { display: none; }
-            .invoice-box { box-shadow: none; border: none; padding: 0; }
-            body { padding: 0; }
-            .warning-notice {
-                border: 1px dashed #000;
-                background-color: transparent;
-                color: #000;
-            }
-        }
-        @media print {
-            .print-settlement { display:inline-block; width:100%; }
-            .print-settlement .total-box, .print-settlement .summary-box { float:none; margin-left:auto; }
-            thead { display: table-header-group; }
-            tfoot { display: table-row-group; }
-            tr, .print-settlement, .signature-section, .footer-signatures, .warning-notice {
-                break-inside: avoid;
-                page-break-inside: avoid;
-            }
-            tbody > tr:last-child, tfoot, .note-section { break-after: avoid; }
-            td { overflow-wrap: anywhere; }
-            td.text-right { white-space: nowrap; }
-        }
     </style>
-    <link href="/admin/css/preview.css" rel="stylesheet" media="screen">
+    <link rel="stylesheet" href="/admin/css/print-a4.css" media="print">
 </head>
-<body>
+<body class="paper-document">
     <div class="print-btn-container">
         <button class="btn-print" onclick="window.print()"><i class="fas fa-print"></i> IN PHIẾU</button>
     </div>
@@ -166,9 +143,7 @@
         <table class="header-tbl">
             <tr>
                 <td style="width: 60%;">
-                    <h2 style="margin:0; color: #0f766e;">BỆNH VIỆN VINHUNI HIS</h2>
-                    <p style="margin: 5px 0 0 0;">Địa chỉ: 182 Lê Duẩn, TP Vinh, Nghệ An</p>
-                    <p style="margin: 5px 0 0 0;">Điện thoại: 1900 1234 - Website: www.vinhunihis.vn</p>
+                    <div th:replace="~{Areas/Admin/Shared/_PrintIdentity :: identity}"></div>
                 </td>
                 <td style="width: 40%; text-align: right;">
                     <p style="margin:0;">Mã HĐ: <strong>#[[${invoice.InvoiceId}]]</strong></p>
@@ -176,7 +151,6 @@
                     <th:block th:if="${isPaid}">
                         <p style="margin: 5px 0 0 0;">Ngày thu: [[${invoice.date ?: 'N/A'}]]</p>
                     </th:block>
-                    <p style="margin: 5px 0 0 0;">Ca thu ngân: TN_01</p>
                 </td>
             </tr>
         </table>
@@ -198,7 +172,7 @@
                     <td style="width: 35%;">[[${invoice.Phone}]]</td>
                 </tr>
                 <tr>
-                    <td>Mã Bệnh Án:</td>
+                    <td>Mã bệnh án:</td>
                     <td><strong>BA-[[${invoice.RecordId}]]</strong></td>
                     <td>Mã BHYT:</td>
                     <td>[[${invoice.BhytCode ?: 'Không có'}]]</td>
@@ -273,7 +247,7 @@
                     <td colspan="2" style="border-top: 1px solid #000;"></td>
                 </tr>
                 <tr>
-                    <td style="font-size: 16px; font-weight: bold;">Bệnh nhân cần thanh toán:</td>
+                    <td style="font-size: 16px; font-weight: bold;">[[${isPaid ? 'Bệnh nhân đã thanh toán' : 'Bệnh nhân cần thanh toán'}]]</td>
                     <td class="text-right" style="font-size: 16px; font-weight: bold; color: #b91c1c;">[[${#numbers.formatInteger(invoice.PatientAmount ?: 0,1,'POINT')}]] đ</td>
                 </tr>
             </table>
@@ -287,20 +261,18 @@
                     <br><br><br>
                     <p>[[${invoice.FullName}]]</p>
                 </td>
-                <td>
-                    <!-- Trống ở giữa -->
-                </td>
+                <td class="signature-gap"></td>
                 <td>
                     <p class="font-weight-bold">NGƯỜI LẬP PHIẾU</p>
                     <p style="font-style: italic; font-size: 12px;">(Ký, đóng dấu)</p>
                     <br><br><br>
-                    <p>Thu Ngân</p>
+                    <p>Thu ngân</p>
                 </td>
             </tr>
         </table>
         </div>
         
-        <p style="text-align: center; font-size: 12px; margin-top: 50px; font-style: italic; color: #555;">(Cảm ơn quý khách đã sử dụng dịch vụ của Bệnh viện VinhUni HIS)</p>
+        <p style="text-align: center; font-size: 12px; margin-top: 50px; font-style: italic; color: #555;">(Cảm ơn quý khách đã sử dụng dịch vụ của Bệnh viện Đại học Vinh)</p>
     </div>
 </body>
 </html>

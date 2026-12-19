@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="utf-8" />
     <title>[[${order.dispensed == 1 ? 'Phiếu xuất thuốc' : 'Đơn thuốc'}]] #[[${order.id}]]</title>
@@ -30,37 +30,31 @@
         .btn-actions button { padding: 10px 30px; font-size: var(--button-size); font-weight: 600; cursor: pointer; margin: 0 5px; border-radius: 5px; border: none; }
         .btn-print { background-color: #6366f1; color: white; }
         .btn-close { background-color: #999; color: white; }
-        @media print {
-            .btn-actions { display: none; }
-            body { padding: 0; }
-        }
-        @media print {
-            thead { display: table-header-group; }
-            tfoot { display: table-row-group; }
-            tr, .print-settlement, .signature-section, .footer-signatures, .warning-notice {
-                break-inside: avoid;
-                page-break-inside: avoid;
-            }
-            tbody > tr:last-child, tfoot, .note-section { break-after: avoid; }
-            td { overflow-wrap: anywhere; }
-            td.text-right { white-space: nowrap; }
-        }
     </style>
-    <link href="/admin/css/preview.css" rel="stylesheet" media="screen">
+    <link rel="stylesheet" href="/admin/css/print-a4.css" media="print">
 </head>
-<body>
+<body class="paper-document">
     <div class="print-container">
         <div class="header">
-            <h2>🏥 BỆNH VIỆN VINHUNI HIS</h2>
-            <p>Địa chỉ: 123 Nguyễn Văn Linh, TP. Vinh, Nghệ An | ĐT: 0238.123.4567</p>
+            <div class="paper-head">
+                <div th:replace="~{Areas/Admin/Shared/_PrintIdentity :: identity}"></div>
+                <div class="paper-refs">
+                    <p>Số phiếu <strong>#[[${order.id}]]</strong></p>
+                    <p>Mã hồ sơ <strong>BA-[[${order.RecordID}]]</strong></p>
+                    <p>Ngày in: <strong>[[${#temporals.format(#temporals.createNow(),'dd/MM/yyyy HH:mm')}]]</strong></p>
+                </div>
+            </div>
             <h3 th:text="${order.dispensed == 1 ? 'PHIẾU XUẤT THUỐC' : 'ĐƠN THUỐC'}"></h3>
-            <p th:if="${order.dispensed != 1}">Chưa xác nhận cấp phát · Trạng thái: [[${order.rxStatus}]]</p>
+            <p th:if="${order.dispensed != 1}">
+                Chưa xác nhận cấp phát
+                <span th:if="${!#strings.isEmpty(order.rxStatus) and order.rxStatus != 'ChoCapPhat'}"
+                      th:text="| · Trạng thái: ${order.rxStatus}|"></span>
+            </p>
             <p th:if="${order['supplement'] == true}" class="text-center">
                 Thuốc phát sinh · Hóa đơn gốc #[[${order.InvoiceID}]]
                 <span th:if="${order.paid == 1}"> · Đã thu [[${#dates.format(order.receiptDate,'dd/MM/yyyy HH:mm')}]]</span>
                 <span th:unless="${order.paid == 1}"> · Chưa thu</span>
             </p>
-            <p>Số: <strong>#[[${order.id}]]</strong> | Ngày in: <strong>[[${#temporals.format(#temporals.createNow(),'dd/MM/yyyy HH:mm')}]]</strong></p>
         </div>
 
         <div class="info-section">
@@ -71,12 +65,11 @@
             </div>
             <div class="col">
                 <div class="info-row"><label>Bác sĩ kê đơn:</label> <strong>[[${order.doctor}]]</strong></div>
-                <div class="info-row"><label>Mã hồ sơ:</label> BA#[[${order.RecordID}]]</div>
                 <div class="info-row"><label>Ngày kê đơn:</label> [[${order.date}]]</div>
             </div>
         </div>
 
-        <table>
+        <table class="table-items medicine-table">
             <thead>
                 <tr>
                     <th class="text-center" style="width: 40px;">STT</th>
@@ -84,8 +77,8 @@
                     <th>Đơn vị</th>
                     <th class="text-center">SL</th>
                     <th>Liều dùng</th>
-                    <th class="text-right">Đơn giá</th>
-                    <th class="text-right">Thành tiền</th>
+                    <th class="text-right">Đơn giá (đ)</th>
+                    <th class="text-right">Thành tiền (đ)</th>
                 </tr>
             </thead>
             <tbody>
@@ -108,12 +101,13 @@
         </table>
 
         <div th:if="${!#strings.isEmpty(order.Note)}" class="note-section">
-                <strong>📝 Ghi chú của bác sĩ:</strong> [[${order.Note}]]
+                <strong>Ghi chú của bác sĩ:</strong> <span class="note-text">[[${order.Note}]]</span>
             </div>
 <div class="signature-section">
             <div class="sig">
                 <p>Bác sĩ kê đơn</p>
                 <p>(Ký, ghi rõ họ tên)</p>
+                <strong class="signed-name">[[${order.doctor}]]</strong>
             </div>
             <div class="sig" th:if="${order.dispensed == 1}">
                 <p>Dược sĩ cấp phát</p>

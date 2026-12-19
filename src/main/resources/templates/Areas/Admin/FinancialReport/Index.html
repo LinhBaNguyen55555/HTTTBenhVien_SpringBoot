@@ -50,29 +50,14 @@
         margin-bottom: 2rem;
     }
     .chart-area canvas, .chart-pie canvas { max-width: 100%; }
-    .print-chart { display:none; }
-    @media print {
-        @page { size: A4; margin: 12mm; }
-        #accordionSidebar, .sidebar, .topbar, .sticky-footer, .scroll-to-top, .filter-card, .finance-bg a[onclick] { display:none !important; }
-        html, body, #wrapper, #content-wrapper, #content, .table-responsive { display:block !important; overflow:visible !important; height:auto !important; width:100% !important; }
-        .finance-bg { padding:0 !important; background:white !important; min-height:0 !important; }
-        .finance-bg .card { box-shadow:none !important; }
-        .finance-bg .card-body { padding:8px; }
-        .finance-bg .col-xl-3 { flex:0 0 50%; max-width:50%; }
-        .finance-bg .col-xl-8 { flex:0 0 64%; max-width:64%; }
-        .finance-bg .col-xl-4 { flex:0 0 36%; max-width:36%; }
-        .finance-bg .chart-area, .finance-bg .chart-pie { height:180px; }
-        .finance-bg canvas.print-chart { display:block; width:100%; height:170px; object-fit:contain; }
-        .finance-bg canvas.has-print-copy { display:none !important; }
-        .finance-bg .card-header, .finance-bg h1 { break-after:avoid; }
-        .finance-bg .row, .finance-bg tr { break-inside:avoid; }
-        .finance-bg table { font-size:10pt; }
-        .finance-bg th, .finance-bg td { padding:5px; }
-    }
 </style>
-
+<link rel="stylesheet" href="/admin/css/print-a4.css" media="print">
 <div class="container-fluid finance-bg py-4">
 
+    <div class="report-id" hidden>
+        <div th:replace="~{Areas/Admin/Shared/_PrintIdentity :: identity}"></div>
+        <div>Ngày in [[${#temporals.format(#temporals.createNow(),'dd/MM/yyyy HH:mm')}]]</div>
+    </div>
     <!-- Page Heading -->
     <div class="d-sm-flex align-items-center justify-content-between mb-4">
         <h1 class="h3 mb-0 text-gray-800 font-weight-bold">
@@ -117,7 +102,7 @@
     </div>
 
     <!-- Content Row -->
-    <div class="row">
+    <div class="row report-stats">
 
         <!-- Tổng doanh thu -->
         <div class="col-xl-3 col-md-6 mb-4">
@@ -206,7 +191,7 @@
     </div>
 
     <!-- Content Row -->
-    <div class="row">
+    <div class="row report-charts">
 
         <!-- Area Chart -->
         <div class="col-xl-8 col-lg-7">
@@ -227,7 +212,7 @@
         <div class="col-xl-4 col-lg-5">
             <div class="card shadow mb-4" style="border-radius: 1rem;">
                 <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between bg-white" style="border-top-left-radius: 1rem; border-top-right-radius: 1rem;">
-                    <h6 class="m-0 font-weight-bold text-teal">Cơ cấu phương thức thanh toán</h6>
+                    <h6 class="m-0 font-weight-bold text-teal"><span class="method-intro">Cơ cấu </span><span class="method-name">phương thức thanh toán</span></h6>
                 </div>
                 <div class="card-body">
                     <div class="chart-pie pt-4 pb-2">
@@ -242,8 +227,11 @@
         </div>
     </div>
 
+    <div class="report-methods" hidden th:if="${totalTransactions > 0}">
+        <span th:each="name,stat : ${pieLabels}">[[${name}]] <b>[[${#numbers.formatInteger(pieData[stat.index],1,'POINT')}]] đ</b></span>
+    </div>
     <!-- Top Transactions Row -->
-    <div class="row">
+    <div class="row report-top">
         <div class="col-12">
             <div class="card shadow mb-4" style="border-radius: 1rem;">
                 <div class="card-header py-3 bg-white" style="border-top-left-radius: 1rem; border-top-right-radius: 1rem;">
@@ -410,6 +398,8 @@
         var pieData = /*[[${pieData}]]*/ [];
         var pieColors = ['#0d9488', '#38bdf8', '#fbbf24', '#f43f5e', '#8b5cf6'];
         
+        document.querySelectorAll('.report-methods > span').forEach((item, i) =>
+            item.style.setProperty('--method-color', pieColors[i % pieColors.length]));
         const legend = document.getElementById('pieChartLegend');
         legend.replaceChildren();
         if (!pieLabels.length) {
@@ -460,19 +450,39 @@
                 cutoutPercentage: 70,
             },
         });
-        // Chart.js clears the original canvas during asynchronous print resizing.
+        // Print from the original data at a fixed resolution, independent of screen width.
         const charts = [myLineChart, myPieChart];
         window.addEventListener('beforeprint', function () {
             charts.forEach(function (chart) {
                 const source = chart.canvas;
                 if (source.classList.contains('has-print-copy')) return;
                 chart.stop();
-                chart.draw(1);
+                // Draw a fixed-size copy so printed labels stay legible on narrow screens.
+                const config = chart.config;
+                const options = Chart.helpers.clone(config.options);
+                options.responsive = false;
+                options.animation = false;
+                options.devicePixelRatio = 2;
+                options.layout = {padding: 6};
+                if (chart === myLineChart) {
+                    for (const axis of [...options.scales.xAxes, ...options.scales.yAxes]) {
+                        Object.assign(axis.ticks, {fontFamily: 'Times New Roman', fontSize: 16,
+                            fontColor: '#111', maxTicksLimit: 7, maxRotation: 0});
+                    }
+                }
                 const copy = document.createElement('canvas');
                 copy.className = 'print-chart';
-                copy.width = source.width;
-                copy.height = source.height;
-                copy.getContext('2d').drawImage(source, 0, 0);
+                const buffer = document.createElement('canvas');
+                buffer.width = chart === myLineChart ? 450 : 170;
+                buffer.height = 170;
+                const printChart = new Chart(buffer, {type: config.type, data: {
+                    labels: config.data.labels,
+                    datasets: config.data.datasets.map(({_meta, ...series}) => series)
+                }, options});
+                copy.width = buffer.width;
+                copy.height = buffer.height;
+                copy.getContext('2d').drawImage(buffer, 0, 0);
+                printChart.destroy();
                 source.after(copy);
                 source.classList.add('has-print-copy');
             });

@@ -139,33 +139,10 @@
             background-color: #ca8a04;
             box-shadow: 0 4px 10px rgba(234, 179, 8, 0.3);
         }
-        @media print {
-            .print-btn-container { display: none; }
-            .print-box { box-shadow: none; border: none; padding: 0; }
-            body { padding: 0; }
-            .warning-notice {
-                border: 1px dashed #000;
-                background-color: transparent;
-                color: #000;
-            }
-        }
-        @media print {
-            .print-settlement { display:inline-block; width:100%; }
-            .print-settlement .total-box, .print-settlement .summary-box { float:none; margin-left:auto; }
-            thead { display: table-header-group; }
-            tfoot { display: table-row-group; }
-            tr, .print-settlement, .signature-section, .footer-signatures, .warning-notice {
-                break-inside: avoid;
-                page-break-inside: avoid;
-            }
-            tbody > tr:last-child, tfoot, .note-section { break-after: avoid; }
-            td { overflow-wrap: anywhere; }
-            td.text-right { white-space: nowrap; }
-        }
     </style>
-    <link href="/admin/css/preview.css" rel="stylesheet" media="screen">
+    <link rel="stylesheet" href="/admin/css/print-a4.css" media="print">
 </head>
-<body>
+<body class="paper-document">
     <div class="print-btn-container">
         <button class="btn-print" onclick="window.print()"><i class="fas fa-print"></i> IN PHIẾU CHỈ ĐỊNH</button>
     </div>
@@ -174,13 +151,11 @@
         <table class="header-tbl">
             <tr>
                 <td style="width: 65%;">
-                    <h2 class="hospital-name">BỆNH VIỆN VINHUNI HIS</h2>
-                    <p style="margin: 4px 0 0 0; font-size: 13px;">Địa chỉ: 182 Lê Duẩn, TP Vinh, Nghệ An</p>
-                    <p style="margin: 4px 0 0 0; font-size: 13px;">Hotline: 1900 1234 - Website: www.vinhunihis.vn</p>
+                    <div th:replace="~{Areas/Admin/Shared/_PrintIdentity :: identity}"></div>
                 </td>
                 <td style="width: 35%; text-align: right; font-size: 13px;">
-                    <p style="margin:0;">Mã Bệnh Án: <strong>BA-[[${r.RecordId}]]</strong></p>
-                    <p style="margin: 4px 0 0 0;">Mã Phiếu: <strong>#CĐ-[[${r.RecordId}]]</strong></p>
+                    <p style="margin:0;">Mã bệnh án: <strong>BA-[[${r.RecordId}]]</strong></p>
+                    <p style="margin: 4px 0 0 0;">Mã phiếu: <strong>#CĐ-[[${r.RecordId}]]</strong></p>
                     <p style="margin: 4px 0 0 0;">Ngày chỉ định: [[${r.VisitText}]]</p>
                 </td>
             </tr>
@@ -216,7 +191,7 @@
                 </tr>
                 <tr>
                     <td style="font-weight: bold;">Triệu chứng lâm sàng:</td>
-                    <td colspan="3">[[${r.Symptoms}]]</td>
+                    <td colspan="3"><span class="note-text">[[${r.Symptoms}]]</span></td>
                 </tr>
                 <tr>
                     <td style="font-weight: bold;">Chẩn đoán sơ bộ:</td>
@@ -234,7 +209,7 @@
             <thead>
                 <tr>
                     <th style="width: 8%;">STT</th>
-                    <th style="width: 52%;">Tên Dịch vụ Cận lâm sàng</th>
+                    <th style="width: 52%;">Tên dịch vụ cận lâm sàng</th>
                     <th style="width: 10%;">SL</th>
                     <th style="width: 15%;">Đơn giá (VNĐ)</th>
                     <th style="width: 15%;">Thành tiền (VNĐ)</th>
@@ -286,7 +261,7 @@
                     <p style="font-weight: bold; margin-top: 50px;">[[${r.PatientName}]]</p>
                 </td>
                 <td>
-                    <p style="margin-bottom: 50px;">Ngày [[${today.dayOfMonth}]] tháng [[${today.monthValue}]] năm [[${today.year}]]<br><strong>BÁC SĨ CHỈ ĐỊNH</strong><br><span style="font-size: 11px; font-style: italic; font-weight: normal;">(Ký và ghi rõ họ tên)</span></p>
+                    <p style="margin-bottom: 50px;"><span class="issue-date">Ngày [[${today.dayOfMonth}]] tháng [[${today.monthValue}]] năm [[${today.year}]]</span><br><strong>BÁC SĨ CHỈ ĐỊNH</strong><br><span style="font-size: 11px; font-style: italic; font-weight: normal;">(Ký và ghi rõ họ tên)</span></p>
                     <p style="font-weight: bold; margin-top: 50px;">[[${r.DoctorName}]]</p>
                 </td>
             </tr>

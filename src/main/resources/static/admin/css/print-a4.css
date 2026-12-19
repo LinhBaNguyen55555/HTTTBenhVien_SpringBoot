@@ -1,0 +1,233 @@
+/* Shared by the eight paper forms. Loaded via media="print" only. */
+@page {
+    size: A4 portrait;
+    margin: 15mm 15mm 18mm 18mm;
+    @bottom-left {
+        content: "BỆNH VIỆN ĐẠI HỌC VINH";
+        font: 9pt "Times New Roman", serif;
+        color: #39444c;
+    }
+    @bottom-right {
+        content: "Trang " counter(page) " / " counter(pages);
+        font: 10pt "Times New Roman", serif;
+        color: #39444c;
+    }
+}
+
+html, body, body * {
+    box-sizing: border-box;
+    font-family: "Times New Roman", Times, serif !important;
+    color: #111 !important;
+    letter-spacing: normal !important;
+    text-shadow: none !important;
+    box-shadow: none !important;
+}
+html, body, .print-box, .invoice-box, .print-container,
+#wrapper, #content-wrapper, #content, .his-main, .finance-bg, .table-responsive {
+    display: block !important;
+    background: white !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: auto !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    overflow: visible !important;
+}
+body { font-size: 12pt; line-height: 1.32; overflow-wrap: anywhere; }
+.paper-document :is(p, h2, h3, h4, table, td, th, label, span, pre, div) {
+    font-size: inherit !important;
+    line-height: inherit !important;
+    background: transparent;
+    border-radius: 0;
+}
+.btn-actions, .print-btn-container, .stamp-box, i.fas, .his-rail, .his-bar, .his-footer,
+#hisSearch, .scroll-to-top, .filter-card, .finance-bg a[onclick], .finance-bg .col-auto,
+#pieChartLegend, .finance-bg canvas.has-print-copy { display: none !important; }
+
+p, h2, h3, h4, h6, pre { margin: 0; }
+table { border-collapse: collapse; width: 100%; }
+thead { display: table-header-group; }
+tfoot { display: table-row-group; }
+tr, .paper-head, .header-tbl, .info-section, .warning-notice, .print-settlement,
+.note-section, .signature-section, .footer-signatures { break-inside: avoid; }
+h1, h2, h3, h4, h6, .title, .sub-title, .info-section, .warning-notice, .note-section,
+.table-items tbody tr:last-child, .table-items tfoot { break-after: avoid; }
+pre, .note-text { white-space: pre-wrap; overflow-wrap: anywhere; orphans: 3; widows: 3; }
+
+/* Hospital identity and document references */
+.paper-head, .report-id[hidden] { display: flex !important; justify-content: space-between; align-items: center; }
+.paper-document .header-tbl, .paper-document .paper-head, .report-id {
+    margin: 0 0 6mm;
+    border-bottom: 1.5pt solid #1d4046;
+    font-size: 11pt !important;
+}
+.paper-head, .report-id { padding-bottom: 3mm; }
+.paper-document .header { border: 0; padding: 0; margin: 0 0 5mm; }
+.paper-document .header-tbl td { padding: 0 0 3mm; width: 50% !important; vertical-align: middle; }
+.paper-document .header-tbl p, .paper-head p, .report-id p { margin: 0; line-height: 1.35 !important; }
+.paper-identity { text-align: left; }
+.paper-identity h2.hospital-name, .paper-document h2.hospital-name {
+    font-size: 13pt !important;
+    font-weight: 700;
+    margin: 0 0 1mm;
+}
+.paper-refs { text-align: right; }
+.paper-document .title, .paper-document .header h3, .finance-bg h1.h3 {
+    text-transform: uppercase;
+    font-size: 17pt !important;
+    font-weight: 700 !important;
+    text-align: center;
+    margin: 0 0 2mm;
+}
+.paper-document .sub-title, .invoice-box > .title + div:not(.info-section), .paper-document .header > p {
+    text-align: center;
+    font-size: 11pt !important;
+    font-style: italic;
+    margin: 0 0 2mm !important;
+}
+
+/* Patient details and clinical content */
+.paper-document .info-section { padding: 0; margin: 4mm 0 5mm; border: 0; }
+.info-section table, .admission-details table { table-layout: fixed; }
+.info-section td, .admission-details td { padding: 1.1mm 1mm 1.1mm 0; vertical-align: top; }
+.info-section td:first-child:not([colspan]) { width: 27% !important; font-weight: bold; }
+.info-section td:nth-child(2):not([colspan]) { width: 34% !important; }
+.info-section td:nth-child(3) { width: 14% !important; font-weight: bold; }
+.info-section td:nth-child(4) { width: 25% !important; }
+.info-section td[colspan="4"] { height: 1mm !important; padding: 0; }
+.info-section .info-row { margin: 0 0 1.5mm; }
+.info-row label { display: inline; min-width: 0; font-weight: bold; }
+.paper-document .admission-card, .paper-document .result-box {
+    padding: 4mm;
+    margin: 4mm 0;
+    border: .8pt solid #45535b;
+    box-decoration-break: clone;
+}
+.admission-card h3, .result-box h4 {
+    padding: 0 0 2mm;
+    margin: 0 0 2mm;
+    border-bottom: .6pt solid #56646b;
+    text-transform: uppercase;
+}
+.admission-details tr:last-child { break-inside: auto; }
+.admission-details tr:last-child td:last-child { font-style: normal !important; }
+.admission-details td:first-child { width: 34% !important; }
+.result-box pre { border: 0; white-space: pre-wrap; }
+.paper-document .warning-notice, .paper-document .note-section {
+    border: 0;
+    border-left: 2pt solid #45535b;
+    margin: 4mm 0;
+    padding: 1.5mm 3mm;
+    font-size: 11pt !important;
+    font-weight: normal;
+    text-align: left;
+}
+
+/* Repeated column headings, no repeated monetary totals */
+.paper-document .table-items, .finance-bg .table {
+    table-layout: fixed;
+    font-size: 11.5pt !important;
+    margin: 4mm 0;
+    line-height: 1.22 !important;
+}
+.table-items :is(th, td), .finance-bg .table :is(th, td) {
+    padding: 2mm 1.6mm !important;
+    border: .65pt solid #45535b !important;
+    vertical-align: middle;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+.table-items th, .finance-bg .table th {
+    text-align: center !important;
+    text-transform: none;
+    font-weight: bold;
+    background: #edf2f3 !important;
+    print-color-adjust: exact;
+}
+.table-items th:first-child { width: 8% !important; }
+.table-items:not(.medicine-table) th:nth-child(2) { width: 45% !important; }
+.table-items:not(.medicine-table) th:nth-child(3) { width: 8% !important; }
+.table-items:not(.medicine-table) th:nth-child(4) { width: 18% !important; }
+.table-items:not(.medicine-table) th:nth-child(5) { width: 21% !important; }
+.table-items .text-center, .medicine-table td:nth-child(3) { text-align: center; }
+.table-items td.text-right, .summary-box td.text-right, .total-box td.text-right { text-align: right; }
+.paper-document .medicine-table { font-size: 11pt !important; }
+.medicine-table th:nth-child(2) { width: 21%; }
+.medicine-table th:nth-child(3) { width: 9%; }
+.medicine-table th:nth-child(4) { width: 6%; }
+.medicine-table th:nth-child(5) { width: 22%; }
+.medicine-table th:nth-child(6) { width: 15%; }
+.medicine-table th:nth-child(7) { width: 19%; }
+.print-settlement .summary-box, .print-settlement .total-box {
+    float: none; width: 65%; margin: 3mm 0 4mm auto; padding: 0; border: 0;
+}
+.summary-box td, .total-box td { padding: 1mm; }
+.summary-box tr:last-child, .total-box { font-weight: bold; }
+.invoice-box > p:last-child { font-size: 10.5pt !important; margin: 6mm 0 0 !important; break-before: avoid; }
+
+/* The signature label, signing area and printed name must travel together. */
+.paper-document .signature-section, .paper-document .footer-signatures {
+    clear: both; width: 100%; margin: 7mm 0 0; text-align: center;
+}
+.paper-document .footer-signatures td { vertical-align: top; width: 50%; padding: 0; }
+.footer-signatures .signature-gap, .invoice-box .footer-signatures br { display: none; }
+.footer-signatures p, .signature-section .sig p { margin: 0 !important; }
+.footer-signatures td > p:last-child, .signed-name { display: block; margin: 18mm 0 0 !important; font-weight: bold; }
+.print-box .footer-signatures td:first-child { padding-top: 1.32em; }
+.footer-signatures span:not(.issue-date), .invoice-box .footer-signatures p:nth-child(2),
+.signature-section .sig p:nth-child(2) { font-size: 11pt !important; font-style: italic; }
+.signature-section .sig { width: auto; flex: 1; min-height: 36mm; }
+.signature-section .sig:only-child { margin-left: 50%; }
+.signature-section .sig p:first-child { text-transform: uppercase; font-weight: bold; }
+
+#page-top .finance-bg :is(.shadow, .card, .table) { box-shadow: none !important; border-radius: 0 !important; }
+#page-top .finance-bg * { color: #111 !important; }
+#page-top .finance-bg svg { display: none !important; }
+#page-top .finance-bg .card-header { padding: 0 !important; }
+#page-top .finance-bg .report-charts:not(:has(canvas)) .chart-area,
+#page-top .finance-bg .report-charts:not(:has(canvas)) .chart-pie { height: auto !important; }
+#page-top .finance-bg .empty-data { height: auto; padding: 3mm; text-align: center; }
+/* Revenue report: retain both charts and a numeric key for monochrome printing. */
+#page-top .finance-bg { line-height: 1.22; }
+.finance-bg .d-sm-flex { display: block !important; margin-bottom: 4mm !important; }
+.finance-bg .row { margin: 0; break-inside: avoid; }
+.finance-bg .report-stats { border: 1pt solid #68787c; }
+.finance-bg .report-stats > div:nth-child(odd) { border-right: .6pt solid #68787c; }
+.finance-bg .report-stats > div:nth-child(-n+2) { border-bottom: .6pt solid #68787c; }
+.finance-bg .report-charts .card-header { justify-content: center !important; }
+.finance-bg .report-charts h6 { min-height: 13mm; }
+.finance-bg .report-charts canvas.print-chart { display: block; object-fit: contain; }
+.finance-bg .report-methods span::before {
+    display: inline-block;
+    content: "";
+    border-left: 3mm solid var(--method-color, #45535b);
+    height: 3mm;
+    margin-right: 1.3mm;
+    print-color-adjust: exact;
+}
+.finance-bg .row > [class*="col-"] { padding: 0; }
+.finance-bg .card { border: 0 !important; border-radius: 0; margin: 0 !important; transform: none; }
+.finance-bg .card-body, .finance-bg .card-header { padding: 0; border: 0; background: transparent; }
+.finance-bg .report-stats > div { flex: 0 0 50%; max-width: 50%; margin: 0 !important; }
+.finance-bg .report-stats .card { padding: 2mm 3mm !important; }
+.finance-bg .report-stats .text-xs { font-size: 10.5pt; }
+.finance-bg .report-stats .h5 { font-size: 14pt; }
+.finance-bg .report-stats small { font-size: 10.5pt; }
+.finance-bg .report-charts > div:first-child { flex: 0 0 69%; max-width: 69%; }
+.finance-bg .report-charts > div:last-child { flex: 0 0 31%; max-width: 31%; }
+.finance-bg h6 { font-size: 11.5pt; text-align: center; padding: 4mm 0 2mm; }
+.finance-bg :is(.chart-area, .chart-pie) { height: 45mm !important; padding: 0 !important; }
+.finance-bg .print-chart { width: 100%; height: 100%; object-fit: contain; }
+.finance-bg .report-methods[hidden] { display: flex !important; flex-wrap: wrap; gap: 2mm 5mm; justify-content: center; font-size: 10.5pt; margin: 3mm auto; }
+.finance-bg .report-top .table { margin-top: 1mm; font-size: 11pt !important; }
+.finance-bg .table th:first-child { width: 12%; }
+.finance-bg .table th:nth-child(2) { width: 21%; }
+.finance-bg .table th:nth-child(3) { width: 25%; }
+.finance-bg .table th:last-child { width: 22%; }
+.finance-bg .badge { font-size: inherit; white-space: normal; padding: 0 !important; border: none; font-weight: normal; }
+.finance-bg .method-intro { display: none; }
+.finance-bg .method-name { display: inline-block; }
+.finance-bg .method-name::first-letter { text-transform: uppercase; }
