@@ -123,16 +123,16 @@ public class InvoiceService {
         var due=CashierBilling.amountDue(total,insurance,discount);
         var data=new HashMap<String,Object>();
         data.put("patient",patient);data.put("record",record);data.put("insurance",insurance);data.put("discount",discount);
-        data.put("method",method);data.put("status",status);data.put("notes",form.getFirst("Notes"));
+        data.put("total",total);data.put("due",due);data.put("method",method);data.put("status",status);data.put("notes",form.getFirst("Notes"));
         var previous=new HashSet<Integer>();
         if (id==null) {
             id=db.sql("""
-                    INSERT dbo.Invoices(PatientID,RecordID,BhytAmount,DiscountAmount,PaymentMethod,Status,Notes,PaymentDate)
-                    OUTPUT inserted.InvoiceID VALUES(:patient,:record,:insurance,:discount,:method,:status,:notes,CASE WHEN :status='DaThanhToan' THEN GETDATE() END)
+                    INSERT dbo.Invoices(PatientID,RecordID,BhytAmount,DiscountAmount,TotalAmount,PatientAmount,PaymentMethod,Status,Notes,PaymentDate)
+                    OUTPUT inserted.InvoiceID VALUES(:patient,:record,:insurance,:discount,:total,:due,:method,:status,:notes,CASE WHEN :status='DaThanhToan' THEN GETDATE() END)
                     """).params(data).query(Integer.class).single();
         } else {
             db.sql("""
-                   UPDATE dbo.Invoices SET PatientID=:patient,RecordID=:record,BhytAmount=:insurance,DiscountAmount=:discount,
+                   UPDATE dbo.Invoices SET PatientID=:patient,RecordID=:record,BhytAmount=:insurance,DiscountAmount=:discount,TotalAmount=:total,PatientAmount=:due,
                    PaymentMethod=:method,Status=:status,Notes=:notes,
                    PaymentDate=CASE WHEN :status='DaThanhToan' THEN GETDATE() END
                    WHERE InvoiceID=:id
@@ -158,8 +158,6 @@ public class InvoiceService {
         }
         if (!previous.isEmpty()) db.sql("DELETE dbo.InvoiceDetails WHERE InvoiceID=:id AND InvDetailID IN (:lines)")
                                    .param("id",id).param("lines",previous).update();
-        db.sql("UPDATE dbo.Invoices SET TotalAmount=?,PatientAmount=? WHERE InvoiceID=?")
-          .param(total).param(due).param(id).update();
         return id;
     }
 
