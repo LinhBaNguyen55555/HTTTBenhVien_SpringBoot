@@ -1,7 +1,8 @@
 package com.benhvien.htttbenhvien.controller.admin;
 
-import com.benhvien.htttbenhvien.service.*;
+import com.benhvien.htttbenhvien.dto.request.ServiceOrderRequest;
 import com.benhvien.htttbenhvien.security.HospitalPrincipal;
+import com.benhvien.htttbenhvien.service.*;
 import java.time.*;
 import java.util.*;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -42,7 +43,7 @@ public class RecordServiceController {
         var row=orders.get(user,selected,false);
         model.addAttribute("row",row);
         if(action.equals("Edit"))model.addAttribute("options",orders.options(user));
-        model.addAttribute("imageLinks",ResultImageLinks.read((String)row.get("ResultImages")));
+        model.addAttribute("imageLinks",ResultImageLinks.read(row.ResultImages()));
         return VIEWS+action;
     }
     @PostMapping({"/{action:Create|Edit|Delete}","/{action:Edit|Delete}/{key}"})
@@ -54,7 +55,7 @@ public class RecordServiceController {
         var data=new LinkedHashMap<>(form);
         try {
             if(action.equals("Delete")) orders.delete(user,id);
-            else orders.save(user,action.equals("Create")?null:id,data,imageFiles);
+            else orders.save(user,action.equals("Create")?null:id,ServiceOrderRequest.from(data),imageFiles);
         } catch(IllegalArgumentException|DateTimeException|DataIntegrityViolationException ex){
             String message=ex instanceof IllegalArgumentException && !(ex instanceof NumberFormatException)?ex.getMessage():"Vui lòng kiểm tra bệnh án, dịch vụ, bác sĩ và ngày thực hiện.";
             if(action.equals("Delete")){flash.addFlashAttribute("error",message);return INDEX;}

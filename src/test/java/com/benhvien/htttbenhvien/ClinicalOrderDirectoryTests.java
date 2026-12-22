@@ -131,4 +131,43 @@ class ClinicalOrderDirectoryTests {
         mvc.perform(post(base+"Delete").with(as(Workspace.ADMIN)).with(csrf()).param("PrescriptionId",""+rx)).andExpect(flash().attributeExists("error"));
         mvc.perform(get(base+"Index").with(as(Workspace.PATIENT))).andExpect(status().isForbidden());
     }
+
+    @Test void prescriptionPreviewCountsEveryLineButDisplaysOnlyFirstThree() throws Exception {
+        int rx = db.queryForObject("""
+                INSERT dbo.Prescriptions(RecordID,DoctorID,CreateDate,Status)
+                OUTPUT inserted.PrescriptionID VALUES(?,?,GETDATE(),'ChoCapPhat')
+                """, Integer.class, record, doctor);
+        for (int i = 1; i <= 4; i++) {
+            int medicine = db.queryForObject("""
+                    INSERT dbo.Medicines(MedicineName,StockQuantity,Price,IsActive)
+                    OUTPUT inserted.MedicineID VALUES(?,100,6000,1)
+                    """, Integer.class, tag + "-" + i);
+            db.update("INSERT dbo.PrescriptionDetails(PrescriptionID,MedicineID,Quantity,Dosage) VALUES(?,?,?,?)",
+                    rx, medicine, i, "Test");
+        }
+        var html = mvc.perform(get("/Admin/Prescription/Index").with(physician)
+                        .param("searchString", tag).param("statusFilter", "Pending"))
+                .andExpect(status().isOk()).andExpect(model().attribute("pending", 1L))
+                .andExpect(model().attribute("dispensed", 0L))
+                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        assertThat(html).contains("/Admin/Prescription/Details/" + rx, "+1 thuốc")
+                .containsSubsequence(tag + "-1", tag + "-2", tag + "-3").doesNotContain(tag + "-4");
+    }
+
+    @Test void blankPrescriptionRowDoesNotShiftQuantityOrDosageToAnotherMedicine() throws Exception {
+        int medicine = db.queryForObject("""
+                INSERT dbo.Medicines(MedicineName,StockQuantity,Price,IsActive)
+                OUTPUT inserted.MedicineID VALUES(?,100,6000,1)
+                """, Integer.class, tag);
+        mvc.perform(post("/Admin/Prescription/Create").with(physician).with(csrf())
+                        .param("RecordId", "" + record).param("DoctorId", "" + doctor)
+                        .param("MedicineIds", "", "" + medicine).param("Quantities", "1", "3")
+                        .param("Dosages", "Bỏ qua", "Sau ăn"))
+                .andExpect(flash().attributeExists("success"));
+        assertThat(db.queryForObject("""
+                SELECT COUNT(*) FROM dbo.PrescriptionDetails d JOIN dbo.Prescriptions p
+                ON p.PrescriptionID=d.PrescriptionID WHERE p.RecordID=? AND p.DoctorID=?
+                AND d.MedicineID=? AND d.Quantity=3 AND d.Dosage=N'Sau ăn'
+                """, Integer.class, record, doctor, medicine)).isOne();
+    }
 }

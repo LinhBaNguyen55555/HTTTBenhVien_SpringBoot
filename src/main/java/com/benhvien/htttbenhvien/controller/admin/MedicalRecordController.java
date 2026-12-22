@@ -1,5 +1,6 @@
 package com.benhvien.htttbenhvien.controller.admin;
 
+import com.benhvien.htttbenhvien.dto.request.MedicalRecordRequest;
 import com.benhvien.htttbenhvien.security.HospitalPrincipal;
 import com.benhvien.htttbenhvien.service.*;
 import java.util.*;
@@ -24,8 +25,8 @@ public class MedicalRecordController {
         var rows=records.find(searchString,user);
         String today=java.time.LocalDate.now().toString();
         model.addAttribute("rows",rows);
-        model.addAttribute("doctorCount",rows.stream().map(r -> r.get("DoctorId")).distinct().count());
-        model.addAttribute("todayCount",rows.stream().filter(r -> today.equals(r.get("VisitDate"))).count());
+        model.addAttribute("doctorCount",rows.stream().map(r -> r.DoctorId()).distinct().count());
+        model.addAttribute("todayCount",rows.stream().filter(r -> today.equals(r.VisitDate())).count());
         model.addAttribute("searchString",searchString);
         return VIEWS+"Index";
     }
@@ -33,7 +34,7 @@ public class MedicalRecordController {
     @GetMapping("/Create")
     String create(@AuthenticationPrincipal HospitalPrincipal user,Model model) {
         model.addAttribute("row",Map.of("VisitDate",java.time.LocalDate.now().toString()));
-        model.addAllAttributes(records.options(user,Map.of()));
+        model.addAllAttributes(records.options(user,null));
         return VIEWS+"Create";
     }
 
@@ -56,13 +57,13 @@ public class MedicalRecordController {
         Integer id=edit?(recordId==null?posted:recordId):null;
         if (edit && (id==null || (posted!=null && !id.equals(posted)))) throw DoctorVisitService.missing();
         try {
-            records.save(id,form,user);
+            records.save(id, MedicalRecordRequest.from(form), user);
             flash.addFlashAttribute("success",edit?"Cập nhật bệnh án thành công!":"Tạo bệnh án thành công!");
             return INDEX;
         } catch(IllegalArgumentException|DataIntegrityViolationException ex) {
             var row=new HashMap<String,Object>(form);
             row.put("RecordId",id);
-            var existing=edit?records.get(id,user):Map.<String,Object>of();
+            var existing=edit ? records.get(id,user) : null;
             model.addAllAttributes(records.options(user,existing));
             model.addAttribute("row",row);
             model.addAttribute("error",ex instanceof IllegalArgumentException?ex.getMessage():"Vui lòng kiểm tra thông tin bệnh án.");

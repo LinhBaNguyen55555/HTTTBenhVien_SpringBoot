@@ -112,6 +112,12 @@ class OutpatientJourneyTests {
         assertThat(doctorPage.select("#IcdCode option[selected]").text()).isEqualTo("["+code+"] Tên thử "+sample);
         int invoice=number("SELECT InvoiceID FROM dbo.Invoices WHERE RecordID=? AND Status='ChuaThanhToan' AND PatientAmount=195000",record);
         int rx=number("SELECT PrescriptionID FROM dbo.Prescriptions WHERE RecordID=?",record);
+        var cashierPage = mvc.perform(get("/Admin/CashierWorkspace/Index").session(cashier))
+                .andExpect(status().isOk()).andReturn().getResponse();
+        var paymentButtons = org.jsoup.Jsoup.parse(cashierPage.getContentAsString(java.nio.charset.StandardCharsets.UTF_8))
+                .select("button[onclick*=openPaymentModal][data-id=" + invoice + "]");
+        assertThat(paymentButtons).hasSize(1);
+        assertThat(new java.math.BigDecimal(paymentButtons.attr("data-total"))).isEqualByComparingTo("195000");
         mvc.perform(post("/Admin/CashierWorkspace/ProcessPayment").session(cashier).with(csrf())
                 .param("invoiceId",""+invoice).param("paymentMethod","Tiền mặt")).andExpect(flash().attributeExists("success"));
         mvc.perform(post("/Admin/CashierWorkspace/ProcessPayment").session(cashier).with(csrf())

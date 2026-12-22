@@ -1,19 +1,19 @@
 package com.benhvien.htttbenhvien.service;
 
+import com.benhvien.htttbenhvien.repository.LabWorkspaceRepository;
 import com.benhvien.htttbenhvien.security.HospitalPrincipal;
 import com.benhvien.htttbenhvien.security.Workspace;
 import java.util.Objects;
 import org.springframework.http.HttpStatus;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class LabResultAccess {
-    private final JdbcClient db;
+    private final LabWorkspaceRepository repository;
 
-    public LabResultAccess(JdbcClient db) {
-        this.db = db;
+    public LabResultAccess(LabWorkspaceRepository repository) {
+        this.repository = repository;
     }
 
     // Mirror the record directory, clinical workspaces and patient family profile.
@@ -23,27 +23,20 @@ public class LabResultAccess {
         Integer id = user.role() == Workspace.PATIENT ? user.patientId() : user.employeeId();
         if (id == null) throw missing();
         String url = "/lab-results/" + filename;
-        var matches = db.sql("""
-                SELECT rs.ResultImages, rs.Status, rs.DoctorID AS OrderingDoctor,
-                       r.DoctorID AS AttendingDoctor, r.IsEmergency, r.PatientID, p.CreatedByPatientId
-                FROM dbo.RecordServices rs
-                JOIN dbo.MedicalRecords r ON r.RecordID = rs.RecordID
-                JOIN dbo.Patients p ON p.PatientID = r.PatientID
-                WHERE CHARINDEX(?, rs.ResultImages) > 0
-                """).param(url).query((rs, row) -> {
-            if (!ResultImageLinks.read(rs.getString("ResultImages")).contains(url)) return false;
+        boolean allowed = repository.references(url).stream().anyMatch(row -> {
+            if (!ResultImageLinks.read(row.ResultImages()).contains(url)) return false;
             return switch (user.role()) {
                 case LAB, ADMIN -> true;
-                case EMERGENCY -> rs.getBoolean("IsEmergency");
-                case DOCTOR -> Objects.equals(id, rs.getObject("OrderingDoctor"))
-                        || Objects.equals(id, rs.getObject("AttendingDoctor"));
-                case PATIENT -> released(rs.getString("Status"))
-                        && (Objects.equals(id, rs.getObject("PatientID"))
-                            || Objects.equals(id, rs.getObject("CreatedByPatientId")));
+                case EMERGENCY -> Boolean.TRUE.equals(row.IsEmergency());
+                case DOCTOR -> Objects.equals(id, row.OrderingDoctor())
+                        || Objects.equals(id, row.AttendingDoctor());
+                case PATIENT -> released(row.Status())
+                        && (Objects.equals(id, row.PatientID())
+                            || Objects.equals(id, row.CreatedByPatientId()));
                 default -> false;
             };
-        }).list();
-        if (!matches.contains(true)) throw missing();
+        });
+        if (!allowed) throw missing();
     }
 
     static boolean released(String status) {

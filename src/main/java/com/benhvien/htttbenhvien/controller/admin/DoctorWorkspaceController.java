@@ -1,5 +1,7 @@
 package com.benhvien.htttbenhvien.controller.admin;
 
+import com.benhvien.htttbenhvien.dto.request.ClinicalPrescription;
+import com.benhvien.htttbenhvien.dto.request.MedicalRecordRequest;
 import com.benhvien.htttbenhvien.security.*;
 import com.benhvien.htttbenhvien.service.*;
 import jakarta.servlet.http.HttpServletRequest;
@@ -27,7 +29,14 @@ public class DoctorWorkspaceController {
     }
     @GetMapping({"","/Index"})
     String index(@AuthenticationPrincipal HospitalPrincipal user,Model model) {
-        model.addAllAttributes(user.role() == Workspace.ADMIN ? visits.overview() : visits.queue(user.employeeId()));
+        var board = user.role() == Workspace.ADMIN ? visits.overview() : visits.queue(user.employeeId());
+        model.addAttribute("queue", board.queue());
+        model.addAttribute("waitingLab", board.waitingLab());
+        model.addAttribute("completedLab", board.completedLab());
+        model.addAttribute("totalPatients", board.queue().size());
+        model.addAttribute("waiting", board.waiting());
+        model.addAttribute("waitingLabCount", board.waitingLab().size());
+        model.addAttribute("completedLabCount", board.completedLab().size());
         return VIEWS+"Index";
     }
     @GetMapping("/Examine")
@@ -54,7 +63,7 @@ public class DoctorWorkspaceController {
     }
     @PostMapping("/SaveRecord")
     String save(@AuthenticationPrincipal HospitalPrincipal user,@RequestParam("RecordId") int record,@RequestParam Map<String,String> values,RedirectAttributes flash) {
-        billing.saveRecord(user.employeeId(),record,values);
+        billing.saveRecord(user.employeeId(), record, MedicalRecordRequest.from(values));
         return back(record,flash,"Nhập viện".equals(values.get("RecordType"))?"Đã gửi yêu cầu nhập viện thành công!":"Đã cập nhật bệnh án thành công!");
     }
     @PostMapping({"/AddPrescription","/EditPrescription"})
@@ -63,12 +72,12 @@ public class DoctorWorkspaceController {
                         HttpServletRequest request,RedirectAttributes flash) {
         boolean edit=request.getRequestURI().endsWith("/EditPrescription");
         if(edit && rx==null) throw DoctorVisitService.missing();
-        billing.prescription(user.employeeId(),record,edit?rx:null,meds,qty,doses,false);
+        billing.prescription(user.employeeId(),record, new ClinicalPrescription(edit ? rx : null, meds, qty, doses, false));
         return back(record,flash,edit?"Cập nhật đơn thuốc thành công!":"Thêm đơn thuốc thành công!");
     }
     @PostMapping("/DeletePrescription")
     String deleteRx(@AuthenticationPrincipal HospitalPrincipal user,@RequestParam int recordId,@RequestParam int id,RedirectAttributes flash) {
-        billing.prescription(user.employeeId(),recordId,id,List.of(),List.of(),List.of(),true);
+        billing.prescription(user.employeeId(),recordId, ClinicalPrescription.removal(id));
         return back(recordId,flash,"Xóa đơn thuốc thành công!");
     }
     @PostMapping("/AddRecordService")

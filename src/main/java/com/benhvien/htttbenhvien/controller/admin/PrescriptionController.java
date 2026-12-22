@@ -1,7 +1,8 @@
 package com.benhvien.htttbenhvien.controller.admin;
 
-import com.benhvien.htttbenhvien.service.*;
+import com.benhvien.htttbenhvien.dto.request.PrescriptionRequest;
 import com.benhvien.htttbenhvien.security.HospitalPrincipal;
+import com.benhvien.htttbenhvien.service.*;
 import java.util.*;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -57,7 +58,7 @@ public class PrescriptionController {
                 flash.addFlashAttribute("success","Xóa đơn thuốc thành công!");
                 return "redirect:/Admin/Prescription/Index";
             }
-            int saved=prescriptions.save(user,action.equals("Create")?null:selected,form);
+            int saved=prescriptions.save(user,action.equals("Create")?null:selected,PrescriptionRequest.from(form));
             flash.addFlashAttribute("success",action.equals("Create")?"Tạo đơn thuốc thành công!":"Cập nhật đơn thuốc thành công!");
             return "redirect:/Admin/Prescription/Details/"+saved;
         } catch(IllegalArgumentException|DataIntegrityViolationException ex){
@@ -71,9 +72,10 @@ public class PrescriptionController {
             model.addAttribute("row",row);
             model.addAttribute("error",message);
             model.addAttribute("options",prescriptions.options(user,action.equals("Create")?null:selected));
-            var meds=form.getOrDefault("MedicineIds",List.of());
-            var qty=form.getOrDefault("Quantities",List.of());
-            var doses=form.getOrDefault("Dosages",List.of());
+            var input=PrescriptionRequest.from(form);
+            var meds=input.medicineIds();
+            var qty=input.quantities();
+            var doses=input.dosages();
             var lines=new ArrayList<Map<String,String>>();
             for(int i=0;i<meds.size();i++)lines.add(Map.of("MedicineId",meds.get(i),"Quantity",i<qty.size()?qty.get(i):"","Dosage",i<doses.size()?doses.get(i):""));
             model.addAttribute("lines",lines);

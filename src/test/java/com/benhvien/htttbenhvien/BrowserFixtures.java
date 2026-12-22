@@ -26,6 +26,12 @@ class BrowserFixtures implements MockMvcBuilderCustomizer {
             doc.select("meta[name=_csrf]").remove();
             var dir=Files.createDirectories(Path.of("target","browser-fixtures"));
             String name=mv.getViewName().replace('/','_');
+            // The admin menu is larger. Keep its read-only page separate from the staff actions.
+            if (name.endsWith("Workspace_Index") && Boolean.TRUE.equals(mv.getModel().get("workspaceReadOnly"))) {
+                name += "_readonly";
+            } else if (name.endsWith("CashierWorkspace_Index") && doc.select("button[onclick*=openPaymentModal]").isEmpty()) {
+                name += "_noPayment";
+            }
             var file=dir.resolve(name+".html");
             String html=doc.outerHtml();
             if (mv.getModel().containsKey("intakeDraft")) {

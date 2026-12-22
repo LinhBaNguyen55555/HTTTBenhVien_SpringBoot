@@ -1,5 +1,9 @@
 package com.benhvien.htttbenhvien.controller.admin;
 
+import com.benhvien.htttbenhvien.dto.request.ClinicalPrescription;
+import com.benhvien.htttbenhvien.dto.request.EmergencyIdentity;
+import com.benhvien.htttbenhvien.dto.request.EmergencyRequest;
+import com.benhvien.htttbenhvien.dto.response.VitalObservation;
 import com.benhvien.htttbenhvien.security.HospitalPrincipal;
 import com.benhvien.htttbenhvien.service.*;
 import java.util.*;
@@ -31,7 +35,7 @@ public class EmergencyWorkspaceController {
         return VIEWS+"Examine";
     }
     @GetMapping(BASE+"/GetVitalSignsHistory") @ResponseBody
-    List<Map<String,String>> history(@RequestParam int recordId) {return emergency.history(recordId);}
+    List<VitalObservation> history(@RequestParam int recordId) {return emergency.history(recordId);}
     @GetMapping("/Admin/Patient/SearchByPhone") @ResponseBody
     Map<String,Object> search(@RequestParam String phone) {return emergency.lookup(phone.strip());}
 
@@ -52,7 +56,7 @@ public class EmergencyWorkspaceController {
     @PostMapping(BASE+"/Triage")
     String triage(@AuthenticationPrincipal HospitalPrincipal user,@RequestParam Map<String,String> form,RedirectAttributes flash) {
         try {
-            int record=emergency.triage(user.employeeId(),form);
+            int record=emergency.triage(user.employeeId(),EmergencyRequest.Triage.from(form));
             flash.addFlashAttribute("success","Đã tiếp nhận bệnh nhân cấp cứu thành công. Mã HS: #"+record+"!");
         } catch (DataIntegrityViolationException|NumberFormatException|java.time.DateTimeException ex) {
             flash.addFlashAttribute("error","Vui lòng kiểm tra thông tin bệnh nhân và bác sĩ tiếp nhận.");
@@ -74,11 +78,11 @@ public class EmergencyWorkspaceController {
     }
     @PostMapping(BASE+"/UpdatePatientInfo")
     String identity(@RequestParam int patientId,@RequestParam int recordId,@RequestParam Map<String,String> form,RedirectAttributes flash) {
-        return save(()->emergency.identify(recordId,patientId,form),"Đã cập nhật thông tin hành chính bệnh nhân!",recordId,flash);
+        return save(()->emergency.identify(recordId, patientId, EmergencyIdentity.from(form)),"Đã cập nhật thông tin hành chính bệnh nhân!",recordId,flash);
     }
     @PostMapping(BASE+"/SaveRecord")
     String saveRecord(@RequestParam("RecordId") int id,@RequestParam Map<String,String> form,RedirectAttributes flash) {
-        return save(()->emergency.save(id,form),"Đã cập nhật thông tin khám cấp cứu!",id,flash);
+        return save(()->emergency.save(id,EmergencyRequest.Examination.from(form)),"Đã cập nhật thông tin khám cấp cứu!",id,flash);
     }
     @PostMapping(BASE+"/AddEmergencyService")
     String order(@RequestParam("RecordId") int id,@RequestParam("ServiceId") int service,@RequestParam(name="Note",required=false) String note,
@@ -93,17 +97,17 @@ public class EmergencyWorkspaceController {
     String prescribe(@PathVariable String action,@RequestParam("RecordId") int id,@RequestParam(name="PrescriptionId",required=false) Integer rx,
                      @AuthenticationPrincipal HospitalPrincipal user,@RequestParam MultiValueMap<String,String> data,RedirectAttributes flash) {
         if ("EditPrescription".equals(action) != (rx!=null)) throw DoctorVisitService.missing();
-        return save(()->emergency.prescribe(id,user.employeeId(),rx,data.getOrDefault("MedicineIds",List.of()).stream().map(Integer::valueOf).toList(),
-                data.getOrDefault("Quantities",List.of()).stream().map(Integer::valueOf).toList(),data.getOrDefault("Dosages",List.of()),false),
+        return save(()->emergency.prescribe(id,user.employeeId(), new ClinicalPrescription(rx,data.getOrDefault("MedicineIds",List.of()).stream().map(Integer::valueOf).toList(),
+                data.getOrDefault("Quantities",List.of()).stream().map(Integer::valueOf).toList(),data.getOrDefault("Dosages",List.of()),false)),
                 rx==null?"Đã kê đơn thuốc cấp cứu khẩn cấp!":"Cập nhật đơn thuốc thành công!",id,flash);
     }
     @PostMapping(BASE+"/DeletePrescription")
     String delete(@RequestParam int recordId,@RequestParam int id,@AuthenticationPrincipal HospitalPrincipal user,RedirectAttributes flash) {
-        return save(()->emergency.prescribe(recordId,user.employeeId(),id,List.of(),List.of(),List.of(),true),"Xóa đơn thuốc thành công!",recordId,flash);
+        return save(()->emergency.prescribe(recordId,user.employeeId(), ClinicalPrescription.removal(id)),"Xóa đơn thuốc thành công!",recordId,flash);
     }
     @PostMapping(BASE+"/{action:Transfer|Discharge}")
     String finish(@PathVariable String action,@RequestParam int recordId,@RequestParam Map<String,String> form,RedirectAttributes flash) {
         String message=action.equals("Discharge")?"Bệnh nhân #"+recordId+" đã hoàn tất cấp cứu và xuất viện!":"Đã chuyển bệnh nhân #"+recordId+".";
-        return save(()->emergency.finish(recordId,action,form),message,null,flash);
+        return save(()->emergency.finish(recordId,action,EmergencyRequest.Disposition.from(form)),message,null,flash);
     }
 }

@@ -1,12 +1,13 @@
 package com.benhvien.htttbenhvien.controller.admin;
 
-import com.benhvien.htttbenhvien.service.ReceptionService;
+import com.benhvien.htttbenhvien.dto.request.WalkInRequest;
 import com.benhvien.htttbenhvien.security.HospitalPrincipal;
 import com.benhvien.htttbenhvien.security.Workspace;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import com.benhvien.htttbenhvien.service.ReceptionService;
 import java.time.*;
 import java.util.*;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -23,7 +24,16 @@ public class ReceptionWorkspaceController {
     @GetMapping({"","/Index"})
     String index(@AuthenticationPrincipal HospitalPrincipal user, Model model) {
         var now = LocalDateTime.now();
-        model.addAllAttributes(user.role() == Workspace.ADMIN ? service.overview(now) : service.dashboard(now));
+        var board = user.role() == Workspace.ADMIN ? service.overview(now) : service.dashboard(now);
+        model.addAttribute("appointments", board.appointments());
+        model.addAttribute("walkins", board.walkins());
+        model.addAttribute("doctors", board.doctors());
+        model.addAttribute("totalAppointments", board.totalAppointments());
+        model.addAttribute("totalWalkIns", board.walkins().size());
+        model.addAttribute("totalToday", board.totalAppointments() + board.walkins().size());
+        model.addAttribute("totalPending", board.totalPending());
+        model.addAttribute("totalCheckedIn", board.totalCheckedIn());
+        model.addAttribute("totalCancelled", board.totalCancelled());
         return "Areas/Admin/ReceptionWorkspace/Index";
     }
 
@@ -65,7 +75,7 @@ public class ReceptionWorkspaceController {
         try {
             LocalDate dob = LocalDate.parse(form.getOrDefault("DateOfBirth",""));
             int doctor = Integer.parseInt(form.getOrDefault("DoctorId",""));
-            service.walkIn(form,dob,doctor);
+            service.walkIn(WalkInRequest.from(form, dob, doctor));
             flash.addFlashAttribute("success","Đã đăng ký khám trực tiếp cho bệnh nhân "+form.get("FullName")+" thành công!");
             return BACK;
         } catch (DateTimeException | NumberFormatException ex) {
