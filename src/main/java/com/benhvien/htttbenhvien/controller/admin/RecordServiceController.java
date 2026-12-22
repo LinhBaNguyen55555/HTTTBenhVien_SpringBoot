@@ -9,6 +9,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
@@ -17,7 +18,8 @@ public class RecordServiceController {
     private static final String VIEWS="Areas/Admin/RecordService/";
     private static final String INDEX="redirect:/Admin/RecordService/Index";
     private final RecordServiceDirectory orders;
-    public RecordServiceController(RecordServiceDirectory orders){this.orders=orders;}
+    private final LabImageStorage images;
+    public RecordServiceController(RecordServiceDirectory orders,LabImageStorage images){this.orders=orders;this.images=images;}
 
     @GetMapping({"","/","/Index"})
     String index(@AuthenticationPrincipal HospitalPrincipal user,@RequestParam(defaultValue="") String searchString,
@@ -46,14 +48,31 @@ public class RecordServiceController {
     }
     @PostMapping({"/{action:Create|Edit|Delete}","/{action:Edit|Delete}/{key}"})
     String save(@AuthenticationPrincipal HospitalPrincipal user,@PathVariable String action,@PathVariable(required=false) Integer key,
-                @RequestParam(name="RsId",required=false) Integer id,@RequestParam Map<String,String> form,Model model,RedirectAttributes flash){
+                @RequestParam(name="RsId",required=false) Integer id,@RequestParam Map<String,String> form,
+                @RequestParam(value="imageFiles",required=false) List<MultipartFile> imageFiles,
+                Model model,RedirectAttributes flash){
         if(!action.equals("Create") && (id==null || key!=null && !key.equals(id))) throw DoctorVisitService.missing();
+        var data=new LinkedHashMap<>(form);
         try {
-            if(action.equals("Delete"))orders.delete(user,id);else orders.save(user,action.equals("Create")?null:id,form);
+            if(!action.equals("Delete") && imageFiles!=null && imageFiles.stream().anyMatch(f->f!=null && !f.isEmpty())){
+                List<String> combined=new ArrayList<>();
+                String rawImg=data.getOrDefault("ResultImages","");
+                if(!rawImg.isBlank()){
+                    var parsed=ResultImageLinks.read(rawImg);
+                    if(parsed.isEmpty()) throw new IllegalArgumentException("Đường dẫn hình ảnh kết quả không hợp lệ.");
+                    combined.addAll(parsed);
+                }
+                for(MultipartFile file:imageFiles){
+                    String saved=images.store(file);
+                    if(saved!=null) combined.add(saved);
+                }
+                data.put("ResultImages",ResultImageLinks.format(combined));
+            }
+            if(action.equals("Delete"))orders.delete(user,id);else orders.save(user,action.equals("Create")?null:id,data);
         } catch(IllegalArgumentException|DateTimeException|DataIntegrityViolationException ex){
             String message=ex instanceof IllegalArgumentException && !(ex instanceof NumberFormatException)?ex.getMessage():"Vui lòng kiểm tra bệnh án, dịch vụ, bác sĩ và ngày thực hiện.";
             if(action.equals("Delete")){flash.addFlashAttribute("error",message);return INDEX;}
-            model.addAttribute("row",form);
+            model.addAttribute("row",data);
             model.addAttribute("options",orders.options(user));
             model.addAttribute("error",message);
             return VIEWS+action;

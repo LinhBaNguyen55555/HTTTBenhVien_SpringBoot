@@ -269,4 +269,50 @@ class EmergencyWorkspaceTests {
              .andExpect(flash().attributeExists("success"));
         assertThat(db.queryForObject("SELECT Conclusion FROM dbo.MedicalRecords WHERE RecordID=?",String.class,id)).contains(marker);
     }
+
+    @Test void examineRendersRealFormIdentifiersAndAllowsCancelingUnstartedClsOrder() throws Exception {
+        int service=number("INSERT dbo.MedicalServices(ServiceName,BasePrice) OUTPUT inserted.ServiceID VALUES(?,100000)",marker);
+        int medicine=number("INSERT dbo.Medicines(MedicineName,StockQuantity,Price,IsActive) OUTPUT inserted.MedicineID VALUES(?,12,5000,1)",marker);
+        String html=mvc.perform(get(BASE+"Examine").with(staff).param("recordId",""+id)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        var doc=org.jsoup.Jsoup.parse(html);
+        assertThat(doc.select("form[action*='/Admin/EmergencyWorkspace/'] input[name=RecordId]")
+                .stream().map(el->el.val())).allMatch(v->(""+id).equals(v));
+        assertThat(doc.select("form[action*='/Admin/EmergencyWorkspace/'] input[name=recordId]")
+                .stream().map(el->el.val())).allMatch(v->(""+id).equals(v));
+        assertThat(doc.selectFirst("#identifyPatientModal input[name=patientId]").val()).isEqualTo(""+patient);
+        assertThat(doc.selectFirst("select[name=ServiceId] option[value="+service+"]")).isNotNull();
+        assertThat(doc.selectFirst("select[name=MedicineIds] option[value="+medicine+"]")).isNotNull();
+        assertThat(doc.selectFirst("select[name=targetDeptId] option[value="+dept+"]")).isNotNull();
+
+        mvc.perform(submit("AddEmergencyService").param("ServiceId",""+service).param("Note","Chụp gấp"))
+                .andExpect(flash().attributeExists("success"));
+        int rsId=number("SELECT RS_ID FROM dbo.RecordServices WHERE RecordID=? AND ServiceID=?",id,service);
+        assertThat(amount()).isEqualTo(250000);
+        mvc.perform(submit("DeleteEmergencyService").param("rsId",""+rsId)).andExpect(flash().attributeExists("success"));
+        assertThat(number("SELECT COUNT(*) FROM dbo.RecordServices WHERE RS_ID=?",rsId)).isZero();
+        assertThat(amount()).isEqualTo(150000);
+
+        mvc.perform(submit("AddEmergencyService").param("ServiceId",""+service)).andExpect(flash().attributeExists("success"));
+        int startedId=number("SELECT RS_ID FROM dbo.RecordServices WHERE RecordID=? AND ServiceID=?",id,service);
+        var lab=employee(Workspace.LAB);
+        mvc.perform(post("/Admin/LabWorkspace/AcceptRequest").with(lab).with(csrf()).param("rsId",""+startedId))
+                .andExpect(flash().attributeExists("success"));
+        mvc.perform(submit("DeleteEmergencyService").param("rsId",""+startedId)).andExpect(flash().attributeExists("error"));
+        assertThat(number("SELECT COUNT(*) FROM dbo.RecordServices WHERE RS_ID=?",startedId)).isOne();
+        mvc.perform(post("/Admin/LabWorkspace/SubmitResult").with(lab).with(csrf()).param("rsId",""+startedId)
+                .param("resultValue","Bình thường").param("resultImages","/lab-results/xray-demo.png"))
+                .andExpect(flash().attributeExists("success"));
+
+        String afterLab=mvc.perform(get(BASE+"Examine").with(staff).param("recordId",""+id)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        assertThat(afterLab).contains("/lab-results/xray-demo.png");
+
+        mvc.perform(submit("Discharge").param("conclusion",marker)).andExpect(flash().attributeExists("success"));
+        String readOnlyHtml=mvc.perform(get(BASE+"Examine").with(staff).param("recordId",""+id)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        var finishedDoc=org.jsoup.Jsoup.parse(readOnlyHtml);
+        assertThat(finishedDoc.text()).contains("Chế độ chỉ xem");
+        assertThat(finishedDoc.select("form[action$='/AddEmergencyService'], form[action$='/AddPrescription'], button[data-target='#dischargeModal']")).isEmpty();
+    }
 }

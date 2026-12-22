@@ -207,14 +207,19 @@
 </style>
 
 <div class="container-fluid">
+    <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
 
     <h1 class="h3 mb-4 text-gray-800 font-weight-bold">Danh sách các khoa</h1>
 
     <div class="card card-ajax">
-        <div class="card-header card-header-ajax d-flex justify-content-between align-items-center">
+        <div class="card-header card-header-ajax d-flex justify-content-between align-items-center flex-wrap">
             <span class="his-count">Tổng số khoa <strong>[[${#lists.size(rows)}]]</strong></span>
-            <div class="d-flex align-items-center">
+            <div class="d-flex align-items-center flex-wrap">
                 <form th:action="@{/Admin/Department/Index}" method="get" class="form-inline mr-3 mb-0">
+                    <select name="deptTypeId" class="form-control form-control-sm mr-2" aria-label="Lọc theo loại khoa" onchange="this.form.submit()">
+                        <option value="">Tất cả loại khoa</option>
+                        <option th:each="t : ${types}" th:value="${t.value}" th:selected="${deptTypeId != null and t.value == #strings.toString(deptTypeId)}" th:text="${t.label}"></option>
+                    </select>
                     <div class="input-group input-group-sm">
                         <input type="text" name="searchString" th:value="${searchString}" class="form-control" placeholder="Tìm tên khoa..." style="border-radius: 20px 0 0 20px; outline: none; box-shadow: none;" />
                         <div class="input-group-append">

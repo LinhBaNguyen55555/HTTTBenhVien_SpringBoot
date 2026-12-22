@@ -206,6 +206,9 @@
                                             <td>
                                                 <span class="font-weight-bold">[[${item.service}]]</span>
                                                 <br><small class="text-muted">[[${item.description}]]</small>
+                                                <div th:if="${!#strings.isEmpty(item.ResultValue)}" class="small text-info mt-1">
+                                                    <i class="fas fa-comment-medical mr-1"></i>Ghi chú BS: [[${item.ResultValue}]]
+                                                </div>
                                             </td>
                                             <td class="text-center align-middle">
                                                 <th:block th:if="${item.emergency}">
@@ -271,10 +274,18 @@
                             <tbody>
                                 <th:block th:if="${!#lists.isEmpty(inProgressRequests)}">
                                     <th:block th:each="item : ${inProgressRequests}">
-                                        <tr>
+                                        <tr th:classappend="${item.emergency ? 'row-emergency' : ''}">
                                             <td class="font-weight-bold text-cyan">#[[${item.id}]]</td>
-                                            <td class="font-weight-bold text-dark">[[${item.patient}]]</td>
-                                            <td class="font-weight-bold">[[${item.service}]]</td>
+                                            <td class="font-weight-bold text-dark">
+                                                <span th:if="${item.emergency}" class="badge badge-danger mr-1"><i class="fas fa-ambulance mr-1"></i>Cấp cứu</span>
+                                                [[${item.patient}]]
+                                            </td>
+                                            <td>
+                                                <span class="font-weight-bold">[[${item.service}]]</span>
+                                                <div th:if="${!#strings.isEmpty(item.ResultValue)}" class="small text-info mt-1">
+                                                    <i class="fas fa-comment-medical mr-1"></i>Ghi chú BS: [[${item.ResultValue}]]
+                                                </div>
+                                            </td>
                                             <td>[[${item.doctor}]]</td>
                                             <td>[[${item.date ?: '—'}]]</td>
                                             <td th:unless="${workspaceReadOnly}" class="text-center align-middle">
@@ -315,7 +326,10 @@
                                     <th:block th:each="item : ${completedRequests}">
                                         <tr>
                                             <td class="font-weight-bold">#[[${item.id}]]</td>
-                                            <td class="font-weight-bold text-dark">[[${item.patient}]]</td>
+                                            <td class="font-weight-bold text-dark">
+                                                <span th:if="${item.emergency}" class="badge badge-danger mr-1"><i class="fas fa-ambulance mr-1"></i>Cấp cứu</span>
+                                                [[${item.patient}]]
+                                            </td>
                                             <td>[[${item.service}]]</td>
                                             <td>
                                                 <th:block th:if="${!#strings.isEmpty(item.ResultValue)}">
@@ -324,13 +338,26 @@
                                                 <th:block th:unless="${!#strings.isEmpty(item.ResultValue)}">
                                                     <span class="text-muted">—</span>
                                                 </th:block>
+                                                <div th:if="${item.imageLinks != null and !#lists.isEmpty(item.imageLinks)}" class="mt-1 d-flex flex-wrap align-items-center">
+                                                    <a th:each="imgUrl, st : ${item.imageLinks}" th:href="${imgUrl}" target="_blank" rel="noopener"
+                                                       class="badge badge-info mr-1 mb-1">
+                                                        <i class="fas fa-image mr-1"></i>Ảnh [[${st.index + 1}]]
+                                                    </a>
+                                                </div>
                                             </td>
                                             <td>[[${item.date ?: '—'}]]</td>
                                             <td th:unless="${workspaceReadOnly}" class="text-center align-middle">
                                                 <a th:href="@{/Admin/LabWorkspace/PrintResult/{id}(id=${item.id})}" target="_blank"
-                                                   class="btn btn-sm btn-outline-info shadow-sm" title="In phiếu kết quả">
+                                                   class="btn btn-sm btn-outline-info shadow-sm mb-1" title="In phiếu kết quả">
                                                     <i class="fas fa-print"></i> In KQ
                                                 </a>
+                                                <button type="button" class="btn btn-sm btn-outline-primary shadow-sm mb-1"
+                                                        th:data-id="${item.id}" th:data-service="${item.service}" th:data-patient="${item.patient}"
+                                                        th:data-result="${item.ResultValue ?: ''}"
+                                                        th:data-images="${#strings.listJoin(item.imageLinks, ', ')}"
+                                                        onclick="openEditResultModal(this)" title="Cập nhật kết quả và quản lý hình ảnh">
+                                                    <i class="fas fa-images mr-1"></i>Ảnh &amp; Sửa KQ
+                                                </button>
                                             </td>
                                         </tr>
                                     </th:block>
@@ -407,13 +434,13 @@
     </div>
 </div>
 
-<!-- ═══════ MODAL NHẬP KẾT QUẢ ═══════ -->
+<!-- ═══════ MODAL NHẬP / CẬP NHẬT KẾT QUẢ & HÌNH ẢNH ═══════ -->
 <div th:unless="${workspaceReadOnly}" class="modal fade" id="modalResult" tabindex="-1" role="dialog" aria-hidden="true">
     <div class="modal-dialog modal-lg" role="document">
-        <form th:action="@{/Admin/LabWorkspace/SubmitResult}" method="post">
+        <form id="formLabResult" th:action="@{/Admin/LabWorkspace/SubmitResult}" method="post" enctype="multipart/form-data">
             <div class="modal-content" style="border-radius: 1rem; border: none;">
                 <div class="modal-header" style="background: linear-gradient(135deg, #22d3ee 0%, #0891b2 100%); color: white;">
-                    <h5 class="modal-title font-weight-bold"><i class="fas fa-file-medical mr-2"></i>Nhập Kết Quả Cận Lâm Sàng</h5>
+                    <h5 class="modal-title font-weight-bold" id="modalResultTitle"><i class="fas fa-file-medical mr-2"></i>Nhập Kết Quả Cận Lâm Sàng</h5>
                     <button type="button" class="close text-white" data-dismiss="modal"><span>&times;</span></button>
                 </div>
                 <div class="modal-body p-4">
@@ -434,20 +461,28 @@
                     <hr>
 
                     <div class="form-group">
-                        <label class="font-weight-bold"><i class="fas fa-notes-medical mr-1"></i> Kết quả xét nghiệm / Mô tả kết quả</label>
-                        <textarea name="resultValue" id="resultValueInput" class="form-control" rows="6"
+                        <label class="font-weight-bold"><i class="fas fa-notes-medical mr-1"></i> Kết quả xét nghiệm / Mô tả kết quả <span class="text-danger">*</span></label>
+                        <textarea name="resultValue" id="resultValueInput" class="form-control" rows="5" required
                                   placeholder="Nhập mô tả kết quả xét nghiệm, chẩn đoán hình ảnh...&#10;Ví dụ: Chỉ số glucose: 5.2 mmol/L (Bình thường)&#10;Hoặc: Hình ảnh phổi sáng, không thấy tổn thương..."
                                   style="border-radius: 0.5rem;"></textarea>
                     </div>
 
                     <div class="form-group">
-                        <label class="font-weight-bold"><i class="fas fa-images mr-1"></i> Link hình ảnh kết quả (nếu có)</label>
-                        <input type="text" name="resultImages" class="form-control" placeholder="URL hình ảnh kết quả (X-Quang, CT, MRI...)" style="border-radius: 0.5rem;" />
+                        <label class="font-weight-bold"><i class="fas fa-upload mr-1"></i> Tải lên hình ảnh kết quả (X-Quang, Siêu âm, CT, MRI...)</label>
+                        <input type="file" name="imageFiles" id="resultImageFilesInput" class="form-control-file" accept="image/*" multiple />
+                        <small class="form-text text-muted">Hỗ trợ nhiều ảnh JPG, PNG, WEBP, AVIF, GIF (tối đa 5MB/ảnh).</small>
                     </div>
+
+                    <div class="form-group mb-2">
+                        <label class="font-weight-bold"><i class="fas fa-link mr-1"></i> Danh sách URL hình ảnh (nếu có)</label>
+                        <textarea name="resultImages" id="resultImagesInput" rows="2" class="form-control" placeholder="Mỗi URL cách nhau bởi dấu phẩy hoặc xuống dòng (VD: /lab-results/..., https://...)" style="border-radius: 0.5rem;"></textarea>
+                    </div>
+
+                    <div id="resultImagesPreview" class="d-flex flex-wrap mt-2"></div>
                 </div>
                 <div class="modal-footer border-0">
                     <button type="button" class="btn btn-secondary" data-dismiss="modal">Đóng</button>
-                    <button type="submit" class="btn btn-cyan px-4 font-weight-bold"><i class="fas fa-paper-plane mr-1"></i> Trả kết quả</button>
+                    <button type="submit" id="modalResultSubmitBtn" class="btn btn-cyan px-4 font-weight-bold"><i class="fas fa-paper-plane mr-1"></i> Trả kết quả</button>
                 </div>
             </div>
         </form>
@@ -460,14 +495,85 @@
 <script src="/admin/js/workspace-tables.js"></script>
 <script src="/admin/vendor/chart.js/Chart.min.js"></script>
     <script th:unless="${workspaceReadOnly}" th:inline="javascript">
+        function renderResultPreviews() {
+            var box = document.getElementById('resultImagesPreview');
+            if (!box) return;
+            box.innerHTML = '';
+            var raw = (document.getElementById('resultImagesInput').value || '').trim();
+            var urls = raw ? raw.split(/\r?\n+|,\s*(?=(?:https?:\/\/|\/))/i).map(s => s.trim()).filter(Boolean) : [];
+            urls.forEach(function (url, idx) {
+                var card = document.createElement('div');
+                card.className = 'border rounded p-1 mr-2 mb-2 text-center bg-light';
+                card.style.width = '115px';
+                var img = document.createElement('img');
+                img.src = url;
+                img.alt = 'Ảnh kết quả';
+                img.style.cssText = 'width:100px;height:75px;object-fit:cover;border-radius:4px;';
+                var btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'btn btn-xs btn-outline-danger btn-block mt-1';
+                btn.textContent = 'Gỡ ảnh';
+                btn.onclick = function () {
+                    urls.splice(idx, 1);
+                    document.getElementById('resultImagesInput').value = urls.join(', ');
+                    renderResultPreviews();
+                };
+                card.appendChild(img);
+                card.appendChild(btn);
+                box.appendChild(card);
+            });
+            var files = document.getElementById('resultImageFilesInput').files || [];
+            Array.from(files).forEach(function (file) {
+                var card = document.createElement('div');
+                card.className = 'border border-info rounded p-1 mr-2 mb-2 text-center bg-white';
+                card.style.width = '115px';
+                var img = document.createElement('img');
+                img.src = URL.createObjectURL(file);
+                img.alt = file.name;
+                img.style.cssText = 'width:100px;height:75px;object-fit:cover;border-radius:4px;';
+                img.onload = function () { URL.revokeObjectURL(img.src); };
+                var caption = document.createElement('small');
+                caption.className = 'd-block text-truncate text-info mt-1';
+                caption.textContent = file.name;
+                card.appendChild(img);
+                card.appendChild(caption);
+                box.appendChild(card);
+            });
+        }
+
         function openResultModal(rsId, serviceName, patientName) {
+            $('#formLabResult').attr('action', '/Admin/LabWorkspace/SubmitResult');
+            $('#modalResultTitle').html('<i class="fas fa-file-medical mr-2"></i>Nhập Kết Quả Cận Lâm Sàng');
+            $('#modalResultSubmitBtn').html('<i class="fas fa-paper-plane mr-1"></i> Trả kết quả');
             $('#resultRsId').val(rsId);
             $('#resultServiceName').text(serviceName);
             $('#resultPatientName').text(patientName);
             $('#resultValueInput').val('');
+            $('#resultImagesInput').val('');
+            $('#resultImageFilesInput').val('');
+            renderResultPreviews();
             $('#modalResult').modal('show');
         }
 
+        function openEditResultModal(btn) {
+            var ds = btn.dataset;
+            $('#formLabResult').attr('action', '/Admin/LabWorkspace/UpdateResult');
+            $('#modalResultTitle').html('<i class="fas fa-images mr-2"></i>Cập Nhật Kết Quả &amp; Hình Ảnh');
+            $('#modalResultSubmitBtn').html('<i class="fas fa-save mr-1"></i> Lưu cập nhật');
+            $('#resultRsId').val(ds.id);
+            $('#resultServiceName').text(ds.service || '');
+            $('#resultPatientName').text(ds.patient || '');
+            $('#resultValueInput').val(ds.result || '');
+            $('#resultImagesInput').val(ds.images || '');
+            $('#resultImageFilesInput').val('');
+            renderResultPreviews();
+            $('#modalResult').modal('show');
+        }
+
+        $(function () {
+            $('#resultImagesInput').on('input', renderResultPreviews);
+            $('#resultImageFilesInput').on('change', renderResultPreviews);
+        });
 </script>
 <script th:inline="javascript">
         $(document).ready(function () {

@@ -97,6 +97,13 @@
                     </div>
 
                     <div class="mt-5 text-center">
+                        <form th:action="@{/Admin/Bed/ToggleOccupied}" method="post" class="d-inline mr-2">
+                            <input type="hidden" name="bedId" th:value="${row.BedID}" />
+                            <button type="submit" class="btn btn-outline-warning px-4 py-2 font-weight-bold">
+                                <i class="fas fa-exchange-alt mr-1"></i>
+                                <span th:text="${row.IsOccupied == true ? 'Đánh dấu Trống' : 'Đánh dấu Có bệnh nhân'}"></span>
+                            </button>
+                        </form>
                         <a th:href="@{/Admin/Bed/Edit/{id}(id=${row.BedID})}" class="btn btn-primary px-4 py-2 mr-2" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); border: none;">
                             <i class="fas fa-edit mr-1"></i> Chỉnh sửa
                         </a>

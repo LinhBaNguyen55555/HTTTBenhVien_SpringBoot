@@ -64,7 +64,12 @@
         <div th:if="${!#strings.isEmpty(row.ResultImages)}" style="margin-bottom: 20px;">
                 <strong>Hình ảnh kết quả:</strong>
                 <span th:if="${#lists.isEmpty(imageLinks)}" th:text="${row.ResultImages}"></span>
-                            <p th:each="url : ${imageLinks}"><a th:href="${url}" target="_blank" rel="noopener noreferrer" th:text="${url}"></a></p>
+                <div th:if="${!#lists.isEmpty(imageLinks)}" style="display:flex;flex-wrap:wrap;gap:12px;margin-top:10px;">
+                    <a th:each="url : ${imageLinks}" th:href="${url}" target="_blank" rel="noopener noreferrer" style="display:inline-block;">
+                        <img th:src="${url}" alt="Hình ảnh kết quả cận lâm sàng"
+                             style="max-height:220px;max-width:320px;object-fit:contain;border:1px solid #cbd5e1;border-radius:6px;padding:4px;background:#fff;" />
+                    </a>
+                </div>
             </div>
 <div class="signature-section">
             <div class="sig">
