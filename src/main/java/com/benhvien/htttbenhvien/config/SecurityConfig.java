@@ -115,6 +115,7 @@ public class SecurityConfig {
                     auth.requestMatchers("/Admin/LabWorkspace","/Admin/LabWorkspace/**").hasRole("LAB");
                     auth.requestMatchers(deskOverview("ReceptionWorkspace")).hasAnyRole("ADMIN","RECEPTION");
                     auth.requestMatchers("/Admin/ReceptionWorkspace","/Admin/ReceptionWorkspace/**").hasRole("RECEPTION");
+                    auth.requestMatchers("/Admin/Patient/ActivationCode/**").hasRole("RECEPTION");
                     auth.requestMatchers("/Admin/Patient","/Admin/Patient/**").hasAnyRole("ADMIN","DOCTOR","NURSE","RECEPTION","CASHIER","ACCOUNTING");
                     auth.requestMatchers("/Admin/IcdDictionary","/Admin/IcdDictionary/**").hasRole("ADMIN");
                     auth.requestMatchers("/Admin/MedicalRecord","/Admin/MedicalRecord/**").hasAnyRole("ADMIN","DOCTOR");

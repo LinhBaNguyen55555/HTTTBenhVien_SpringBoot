@@ -60,7 +60,17 @@ public class HospitalAuthenticationProvider implements AuthenticationProvider {
         return UsernamePasswordAuthenticationToken.authenticated(row.user(), null, List.of(authority));
     }
 
+    private static final String PATIENT_PREFIX = "{pbkdf2@SpringSecurity_v5_8}";
+    private static final org.springframework.security.crypto.password.PasswordEncoder PATIENT_PASSWORDS =
+            org.springframework.security.crypto.password.Pbkdf2PasswordEncoder.defaultsForSpringSecurity_v5_8();
+
+    public static String encodePatientPassword(String password) {
+        return PATIENT_PREFIX + PATIENT_PASSWORDS.encode(password);
+    }
+
     private static boolean matchesPassword(String password, String stored, boolean patient) {
+        if (patient && stored.startsWith(PATIENT_PREFIX))
+            return PATIENT_PASSWORDS.matches(password,stored.substring(PATIENT_PREFIX.length()));
         if (stored.startsWith("$2")) return BCRYPT.matches(password, stored);
         if (LEGACY_DIGEST.matcher(stored).matches()) {
             return equal(digest(password), stored)

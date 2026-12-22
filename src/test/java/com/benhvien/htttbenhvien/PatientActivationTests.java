@@ -1,0 +1,164 @@
+package com.benhvien.htttbenhvien;
+
+import com.benhvien.htttbenhvien.security.*;
+import java.time.LocalDate;
+import java.util.UUID;
+import org.junit.jupiter.api.*;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.web.MockHttpSession;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.AuthorityUtils;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.*;
+import org.springframework.transaction.annotation.Transactional;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@Transactional
+@TestPropertySource("classpath:hospital-test.properties")
+class PatientActivationTests {
+    @Autowired MockMvc mvc;
+    @Autowired JdbcTemplate db;
+    @Autowired jakarta.persistence.EntityManager em;
+    private static final String REGISTER="/Account/Register", ISSUE="/Admin/Patient/ActivationCode/";
+    private final String name="Nguyễn An "+UUID.randomUUID().toString().substring(0,8);
+    private final String phone="09"+String.format("%08d",Integer.toUnsignedLong(name.hashCode())%100000000);
+    private final String password="Mật khẩu dài "+ "ư".repeat(50);
+    private int owner,patient;
+
+    private int number(String query,Object... args) {
+        return db.queryForObject(query,Integer.class,args);
+    }
+    private RequestPostProcessor as(Workspace role) {
+        boolean member=role==Workspace.PATIENT;
+        var user=new HospitalPrincipal(1,member?null:1,member?owner:null,"Thử",role);
+        return authentication(UsernamePasswordAuthenticationToken.authenticated(user,null,AuthorityUtils.createAuthorityList("ROLE_"+role)));
+    }
+    @BeforeEach void prepare() {
+        assertThat(db.queryForObject("SELECT DB_NAME()",String.class)).isEqualTo("HTTTBENHVIEN_SPRING_TEST");
+        owner=number("INSERT dbo.Patients(FullName,DOB,Gender) OUTPUT inserted.PatientID VALUES(N'Người đặt hộ','19800101',1)");
+        patient=number("INSERT dbo.Patients(FullName,Phone,DOB,Gender,CreatedByPatientId) OUTPUT inserted.PatientID VALUES(?,?,'20010101',0,?)",name,phone,owner);
+    }
+    private MockHttpServletRequestBuilder register(String label,String tel) {
+        return post(REGISTER).with(csrf()).param("FullName",label).param("PhoneNumber",tel)
+                .param("Password",password).param("ConfirmPassword",password);
+    }
+    private String issue() throws Exception {
+        var result=mvc.perform(post(ISSUE+patient).with(as(Workspace.RECEPTION)).with(csrf()).param("verified","true"))
+                .andExpect(status().isOk()).andExpect(model().attributeExists("activationCode")).andReturn();
+        String code=(String)result.getModelAndView().getModel().get("activationCode");
+        assertThat(code).matches("[A-F0-9]{12}");
+        assertThat(result.getResponse().getContentAsString()).contains(code);
+        return code;
+    }
+    private void unchanged() {
+        assertThat(number("SELECT COUNT(*) FROM dbo.PatientAccounts WHERE PatientId=?",patient)).isZero();
+        assertThat(number("SELECT COUNT(*) FROM dbo.Patients WHERE PatientID=? AND CreatedByPatientId=?",patient,owner)).isOne();
+    }
+
+    @Test void onlyReceptionAfterVerificationCanIssue() throws Exception {
+        mvc.perform(get("/Admin/Patient/Details/"+patient).with(as(Workspace.RECEPTION)))
+                .andExpect(content().string(containsString(ISSUE+patient)));
+        mvc.perform(get("/Admin/Patient/Details/"+patient).with(as(Workspace.ADMIN)))
+                .andExpect(content().string(not(containsString(ISSUE))));
+        for (var role : new Workspace[]{Workspace.PATIENT,Workspace.ADMIN,Workspace.DOCTOR,Workspace.CASHIER})
+            mvc.perform(post(ISSUE+patient).with(as(role)).with(csrf()).param("verified","true"))
+                    .andExpect(status().isForbidden());
+        mvc.perform(post(ISSUE+patient).with(as(Workspace.RECEPTION)).param("verified","true"))
+                .andExpect(status().isForbidden());
+        mvc.perform(post(ISSUE+patient).with(as(Workspace.RECEPTION)).with(csrf()))
+                .andExpect(model().attributeExists("activationError")).andExpect(model().attributeDoesNotExist("activationCode"));
+        unchanged();
+    }
+
+    @Test void invalidNameWrongCodeReissueAndChangedProfileFailClosed() throws Exception {
+        mvc.perform(get(REGISTER)).andExpect(content().string(not(containsString("name=\"ActivationCode\""))));
+        mvc.perform(register("Người khác",phone)).andExpect(model().attribute("needsCode",false))
+                .andExpect(content().string(not(containsString(name))));
+        mvc.perform(register(name,"+84"+phone.substring(1))).andExpect(model().attribute("needsCode",true))
+                .andExpect(content().string(containsString("name=\"ActivationCode\"")))
+                .andExpect(content().string(not(containsString(password))));
+        String old=issue(), current=issue();
+        mvc.perform(register(name,phone).param("ActivationCode",old)).andExpect(model().attribute("needsCode",true))
+                .andExpect(content().string(not(containsString(old))));
+        mvc.perform(register(name,"08"+phone.substring(2)).param("ActivationCode",current))
+                .andExpect(model().attributeExists("formError"));
+        assertThat(number("SELECT COUNT(*) FROM dbo.Patients WHERE Phone=?","08"+phone.substring(2))).isZero();
+        db.update("UPDATE dbo.Patients SET DOB='20020202' WHERE PatientID=?",patient);
+        mvc.perform(register(name,phone).param("ActivationCode",current)).andExpect(model().attribute("needsCode",true));
+        unchanged();
+    }
+
+    @Test void activateExistingStandaloneProfileDirectly() throws Exception {
+        db.update("UPDATE dbo.Patients SET CreatedByPatientId=NULL WHERE PatientID=?",patient);
+        mvc.perform(get(REGISTER).param("activate","true")).andExpect(status().isOk())
+                .andExpect(content().string(containsString("name=\"ActivationCode\"")));
+        mvc.perform(register(name,phone).param("ActivationCode",issue()))
+                .andExpect(redirectedUrl("/Account/Login"));
+        assertThat(number("SELECT COUNT(*) FROM dbo.PatientAccounts WHERE PatientId=? AND PhoneNumber=?",patient,phone)).isOne();
+        assertThat(number("SELECT COUNT(*) FROM dbo.Patients WHERE Phone=?",phone)).isOne();
+        mvc.perform(post(ISSUE+patient).with(as(Workspace.RECEPTION)).with(csrf()).param("verified","true"))
+                .andExpect(model().attributeExists("activationError")).andExpect(model().attributeDoesNotExist("activationCode"));
+    }
+
+    @Test void duplicateProfilesAreNotAutomaticallyMerged() throws Exception {
+        db.update("INSERT dbo.Patients(FullName,Phone,DOB,Gender) VALUES(?,?,'19990101',1)",name,phone);
+        mvc.perform(register(name,phone)).andExpect(model().attribute("needsCode",false)).andExpect(model().attributeExists("formError"));
+        mvc.perform(post(ISSUE+patient).with(as(Workspace.RECEPTION)).with(csrf()).param("verified","true"))
+                .andExpect(model().attributeExists("activationError")).andExpect(model().attributeDoesNotExist("activationCode"));
+        unchanged();
+    }
+
+    @Test void accountOnAnotherPhoneCannotBeReplacedEvenWhenInactive() throws Exception {
+        db.update("INSERT dbo.PatientAccounts(PhoneNumber,Password,PatientId,IsActive) VALUES(?,?,?,0)","07"+phone.substring(2),"locked",patient);
+        mvc.perform(register(name,phone)).andExpect(model().attribute("existingAccount",true))
+                .andExpect(content().string(containsString("/Contact/Index")));
+        assertThat(number("SELECT COUNT(*) FROM dbo.PatientAccounts WHERE PatientId=? AND IsActive=0",patient)).isOne();
+        assertThat(number("SELECT CreatedByPatientId FROM dbo.Patients WHERE PatientID=?",patient)).isEqualTo(owner);
+    }
+
+    @Test void activationKeepsClinicalHistoryAndRevokesFormerDelegate() throws Exception {
+        int dept=number("INSERT dbo.Departments(DeptName) OUTPUT inserted.DeptID VALUES(?)",name);
+        int doctor=number("INSERT dbo.Employees(FullName,JobTitle,DeptID) OUTPUT inserted.EmpID VALUES(?,N'Bác sĩ',?)",name,dept);
+        int visit=number("INSERT dbo.MedicalRecords(PatientID,DoctorID,Conclusion) OUTPUT inserted.RecordID VALUES(?,?,N'Kết luận thử')",patient,doctor);
+        db.update("INSERT dbo.Prescriptions(RecordID,DoctorID,Note,Status) VALUES(?,?,N'Ghi chú thử','Dispensed')",visit,doctor);
+        db.update("INSERT dbo.Invoices(PatientID,RecordID,Status,TotalAmount,PatientAmount) VALUES(?,?,'Paid',100000,100000)",patient,visit);
+        db.update("INSERT dbo.Appointments(DoctorID,PatientID,AppDate,Status) VALUES(?,?,DATEADD(day,2,GETDATE()),'Pending')",doctor,patient);
+        String detail="/Profile/RecordDetails/"+visit;
+        mvc.perform(get(detail).with(as(Workspace.PATIENT))).andExpect(status().isOk());
+        String code=issue();
+        unchanged();
+        mvc.perform(register(name.toUpperCase(java.util.Locale.ROOT).replace(" ","  "),phone).param("ActivationCode",code))
+                .andExpect(redirectedUrl("/Account/Login")).andExpect(flash().attribute("registered",true));
+        em.clear();
+        assertThat(number("SELECT COUNT(*) FROM dbo.Patients WHERE Phone=?",phone)).isOne();
+        assertThat(number("SELECT COUNT(*) FROM dbo.Patients WHERE PatientID=? AND CreatedByPatientId IS NULL AND FullName=? AND DOB='20010101'",patient,name)).isOne();
+        assertThat(number("SELECT COUNT(*) FROM dbo.PatientAccounts WHERE PatientId=? AND PhoneNumber=? AND IsActive=1 AND Password<>?",patient,phone,password)).isOne();
+        assertThat(number("SELECT COUNT(*) FROM dbo.Invoices WHERE PatientID=? AND RecordID=? AND PatientAmount=100000",patient,visit)).isOne();
+        assertThat(number("SELECT COUNT(*) FROM dbo.Appointments WHERE PatientID=?",patient)).isOne();
+        mvc.perform(register(name,phone).param("ActivationCode",code)).andExpect(model().attribute("existingAccount",true));
+        var login=mvc.perform(post("/Account/Login").with(csrf()).param("PhoneNumber",phone)
+                .param("Password",password).param("returnUrl","/Profile/Index"))
+                .andExpect(redirectedUrl("/Profile/Index")).andReturn();
+        var session=(MockHttpSession)login.getRequest().getSession(false);
+        mvc.perform(get(detail).session(session)).andExpect(status().isOk()).andExpect(content().string(containsString("Ghi chú thử")));
+        mvc.perform(get(detail).with(as(Workspace.PATIENT))).andExpect(status().isForbidden());
+        mvc.perform(get("/Profile/MedicalHistory").param("patientId",""+patient).with(as(Workspace.PATIENT)))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/Booking/Index").with(as(Workspace.PATIENT)).with(csrf())
+                .param("BookingType","relative").param("SelectedRelativeId",""+patient).param("DoctorId",""+doctor)
+                .param("AppDate",LocalDate.now().plusDays(1).toString()).param("TimeSlot","08:00")
+                .param("Patient.FullName","Không được sửa").param("Patient.Phone",phone))
+                .andExpect(model().attribute("formError","Hồ sơ người thân không thuộc tài khoản này."));
+        assertThat(number("SELECT COUNT(*) FROM dbo.Patients WHERE PatientID=? AND FullName=?",patient,name)).isOne();
+    }
+}

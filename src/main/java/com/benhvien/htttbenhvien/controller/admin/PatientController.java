@@ -1,6 +1,7 @@
 package com.benhvien.htttbenhvien.controller.admin;
 
 import com.benhvien.htttbenhvien.security.HospitalPrincipal;
+import com.benhvien.htttbenhvien.security.Workspace;
 import com.benhvien.htttbenhvien.service.*;
 import java.io.IOException;
 import java.util.*;
@@ -18,7 +19,11 @@ public class PatientController {
     private static final String VIEWS="Areas/Admin/Patient/";
     private static final String INDEX="redirect:/Admin/Patient/Index";
     private final PatientDirectoryService directory;
-    public PatientController(PatientDirectoryService directory) { this.directory=directory; }
+    private final PatientRegistrationService registration;
+    public PatientController(PatientDirectoryService directory,PatientRegistrationService registration) {
+        this.directory=directory;
+        this.registration=registration;
+    }
 
     @GetMapping({"","/","/Index"})
     String index(@RequestParam(defaultValue="") String searchString,@AuthenticationPrincipal HospitalPrincipal user,Model model) {
@@ -41,7 +46,20 @@ public class PatientController {
         Integer key=patientId==null?id:patientId;
         if (key==null) throw DoctorVisitService.missing();
         model.addAttribute("p",directory.patient(key,user));
+        model.addAttribute("canActivate",user.role()==Workspace.RECEPTION);
         return VIEWS+page;
+    }
+
+    @PostMapping("/ActivationCode/{patientId}")
+    String issueCode(@PathVariable int patientId,@RequestParam(defaultValue="false") boolean verified,
+                     @AuthenticationPrincipal HospitalPrincipal user,Model model) {
+        String view=page("Details",patientId,null,user,model);
+        try {
+            model.addAttribute("activationCode",registration.issueCode(patientId,user,verified));
+        } catch (IllegalArgumentException ex) {
+            model.addAttribute("activationError",ex.getMessage());
+        }
+        return view;
     }
 
     @PostMapping({"/{page:Create|Edit}","/Edit/{patientId}"})

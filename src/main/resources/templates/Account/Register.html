@@ -9,7 +9,13 @@
             <p>Đăng ký để sử dụng các dịch vụ y tế trực tuyến.</p>
         </div>
         <form th:action="@{/Account/Register}" method="post" class="mt-4">
-            <div th:if="${formError}" role="alert" class="alert alert-danger border-0 shadow-sm small" th:text="${formError}"></div>
+            <div th:if="${formError}" role="alert" class="alert alert-danger border-0 shadow-sm small">
+                <span th:text="${formError}"></span>
+                <span th:if="${existingAccount}">
+                    <a href="/Account/Login" class="alert-link">Đăng nhập</a> hoặc
+                    <a href="/Contact/Index" class="alert-link">nhận hỗ trợ khi quên mật khẩu</a>.
+                </span>
+            </div>
             <div class="form-floating mb-3">
                 <input id="FullName" th:value="${fullName}" name="FullName" autocomplete="name" type="text" class="form-control" placeholder="Họ tên" required />
                 <label for="FullName">Họ và tên</label>
@@ -19,6 +25,12 @@
                 <input id="PhoneNumber" th:value="${phoneNumber}" name="PhoneNumber" autocomplete="tel" type="tel" class="form-control" placeholder="Số điện thoại" required />
                 <label for="PhoneNumber">Số điện thoại</label>
                 <span class="text-danger small" th:if="${fieldErrors != null}" th:text="${fieldErrors['PhoneNumber']}"></span>
+            </div>
+            <div th:if="${needsCode}" class="form-floating mb-3">
+                <input id="ActivationCode" name="ActivationCode" type="text" autocomplete="one-time-code"
+                       maxlength="12" class="form-control" placeholder="Mã kích hoạt" aria-describedby="codeHelp" required />
+                <label for="ActivationCode">Mã kích hoạt tại quầy</label>
+                <div id="codeHelp" class="form-text">Mã dùng một lần trong 10 phút. Khi kích hoạt, bạn sẽ tự quản lý hồ sơ. Người đặt hộ sẽ không còn quyền xem hoặc sửa.</div>
             </div>
             <div class="row gx-3">
                 <div class="col-md-6">

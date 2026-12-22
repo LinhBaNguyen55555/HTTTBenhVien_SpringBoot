@@ -251,6 +251,24 @@ class LabWorkspaceTests {
         mvc.perform(get(url).with(lab)).andExpect(status().isOk());
     }
 
+    @Test void activationRevokesSavedImageUrlForThePreviousDelegate() throws Exception {
+        int owner=number("INSERT dbo.Patients(FullName,DOB,Gender) OUTPUT inserted.PatientID VALUES(?,'19800304',1)",marker);
+        String phone="09"+String.format("%08d",Integer.toUnsignedLong(marker.hashCode())%100000000);
+        db.update("UPDATE dbo.Patients SET Phone=?,CreatedByPatientId=? WHERE PatientID=?",phone,owner,patient);
+        int record=number("INSERT dbo.MedicalRecords(PatientID,DoctorID,VisitDate) OUTPUT inserted.RecordID VALUES(?,?,GETDATE())",patient,doctor);
+        String url=upload(request(record,doctor));
+        var former=patientSession(owner);
+        mvc.perform(get(url).with(former)).andExpect(status().isOk());
+        var receipt=mvc.perform(post("/Admin/Patient/ActivationCode/"+patient).with(staff(doctor,Workspace.RECEPTION))
+                .with(csrf()).param("verified","true")).andExpect(model().attributeExists("activationCode")).andReturn();
+        String code=(String)receipt.getModelAndView().getModel().get("activationCode");
+        mvc.perform(post("/Account/Register").with(csrf()).param("FullName",marker).param("PhoneNumber",phone)
+                .param("Password",marker).param("ConfirmPassword",marker).param("ActivationCode",code))
+                .andExpect(redirectedUrl("/Account/Login"));
+        mvc.perform(get(url).with(former)).andExpect(status().isNotFound());
+        mvc.perform(get(url).with(patientSession(patient))).andExpect(status().isOk());
+    }
+
     @Test void privateLinksCannotBeReassignedThroughEitherEditor() throws Exception {
         int record = number("INSERT dbo.MedicalRecords(PatientID,DoctorID) OUTPUT inserted.RecordID VALUES(?,?)",patient,doctor);
         int another = number("INSERT dbo.Patients(FullName,DOB,Gender) OUTPUT inserted.PatientID VALUES(?,'19940506',1)",marker);

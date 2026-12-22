@@ -1,31 +1,40 @@
 package com.benhvien.htttbenhvien.controller;
 
 import com.benhvien.htttbenhvien.security.HospitalPrincipal;
+import com.benhvien.htttbenhvien.service.PatientRegistrationService;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 @SitePage
 public class AccountController {
-    private final com.benhvien.htttbenhvien.service.PatientRegistrationService registration;
-    AccountController(com.benhvien.htttbenhvien.service.PatientRegistrationService registration) { this.registration=registration; }
+    private final PatientRegistrationService registration;
+    AccountController(PatientRegistrationService registration) { this.registration=registration; }
 
     @GetMapping("/Account/Register")
-    String register(@AuthenticationPrincipal HospitalPrincipal user) {
+    String register(@AuthenticationPrincipal HospitalPrincipal user,
+                    @RequestParam(defaultValue="false") boolean activate,org.springframework.ui.Model model) {
+        model.addAttribute("needsCode",activate);
         return user == null ? "Account/Register" : "redirect:/Home/Index";
     }
 
     @PostMapping("/Account/Register")
     String submit(@AuthenticationPrincipal HospitalPrincipal user,@RequestParam(name="FullName", defaultValue="") String name,
                   @RequestParam(name="PhoneNumber", defaultValue="") String phone,@RequestParam(name="Password", defaultValue="") String password,
-                  @RequestParam(name="ConfirmPassword", defaultValue="") String confirmation, org.springframework.ui.Model model,
+                  @RequestParam(name="ConfirmPassword", defaultValue="") String confirmation,
+                  @RequestParam(name="ActivationCode",required=false) String code, org.springframework.ui.Model model,
                   org.springframework.web.servlet.mvc.support.RedirectAttributes flash) {
         if (user != null) return "redirect:/";
-        try { registration.register(name,phone.strip(),password,confirmation); }
-        catch (IllegalArgumentException ex) {
+        try { registration.register(name,phone.strip(),password,confirmation,code); }
+        catch (IllegalArgumentException | DuplicateKeyException ex) {
             model.addAttribute("fullName",name);
             model.addAttribute("phoneNumber",phone);
-            model.addAttribute("formError",ex.getMessage());
-            if (ex instanceof com.benhvien.htttbenhvien.service.PatientRegistrationService.InvalidRegistration invalid)
+            model.addAttribute("formError",ex instanceof DuplicateKeyException
+                    ? "Thông tin đã được sử dụng. Vui lòng kiểm tra lại với quầy tiếp đón." : ex.getMessage());
+            model.addAttribute("existingAccount",ex instanceof PatientRegistrationService.ExistingAccount);
+            model.addAttribute("needsCode",ex instanceof PatientRegistrationService.VerificationRequired
+                    || (ex instanceof PatientRegistrationService.InvalidRegistration && code!=null));
+            if (ex instanceof PatientRegistrationService.InvalidRegistration invalid)
                 model.addAttribute("fieldErrors",invalid.fields());
             return "Account/Register";
         }
