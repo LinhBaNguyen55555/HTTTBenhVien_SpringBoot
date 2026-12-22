@@ -21,7 +21,12 @@ public class AppointmentService {
             "Chiều",List.of("13:30","14:00","14:30","15:00","15:30","16:00","16:30","17:00"),
             "Tối",List.of("18:00","18:30","19:00","19:30","20:00","20:30"));
 
-    public AppointmentService(AppointmentRepository appointments) {this.appointments=appointments;}
+    private final AppointmentAvailability availability;
+
+    public AppointmentService(AppointmentRepository appointments, AppointmentAvailability availability) {
+        this.appointments = appointments;
+        this.availability = availability;
+    }
 
     private static int scope(HospitalPrincipal user) {
         if (user.role()!=Workspace.DOCTOR) return 0;
@@ -55,17 +60,18 @@ public class AppointmentService {
 
     @Transactional
     public void save(Integer id, AppointmentRequest form, HospitalPrincipal user) {
-        var old = id == null ? new Current(null, null, null) : lock(id, user);
+        var old = id == null ? new Current(null, null, null, null) : lock(id, user);
         String which = form.scheduleId(), slot = form.timeSlot(), status = form.status();
         String reason = form.reason(), notes = form.notes();
         if (reason.isBlank() || reason.length()>255) throw new IllegalArgumentException("Vui lòng nhập lý do khám (tối đa 255 ký tự).");
         if (!Set.of("New","Confirmed","Completed","Cancelled").contains(status) && !Objects.equals(status,old.Status()))
             throw new IllegalArgumentException("Trạng thái lịch hẹn không hợp lệ.");
-        var schedule=appointments.lockSchedule(which, scope(user), id != null, old.ScheduleID()).orElseThrow(()->new IllegalArgumentException("Vui lòng chọn ca trực hợp lệ."));
+        var schedule=appointments.lockSchedule(which, scope(user)).orElseThrow(()->new IllegalArgumentException("Vui lòng chọn ca trực hợp lệ."));
         boolean same=Objects.equals(old.ScheduleID(),schedule.ScheduleID());
         if (!SLOTS.getOrDefault(schedule.ShiftType(),List.of()).contains(slot) && !(same && Objects.equals(slot,old.TimeSlot())))
             throw new IllegalArgumentException("Vui lòng chọn khung giờ của ca trực.");
         int patient=appointments.patient(form.patientId()).orElseThrow(()->new IllegalArgumentException("Vui lòng chọn bệnh nhân."));
+        availability.staff(id, old, schedule, slot, patient, status);
         if (id==null) {
             int last=appointments.lastNumber(schedule.ScheduleID());
             int count=appointments.count(schedule.ScheduleID());

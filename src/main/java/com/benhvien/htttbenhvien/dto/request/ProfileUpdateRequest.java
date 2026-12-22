@@ -8,8 +8,11 @@ public record ProfileUpdateRequest(String fullName, LocalDate dob, boolean gende
                                    String bhytCode, String email, String address, String occupation,
                                    String workplaceOrSchool, String personalMedicalHistory) {
     public static ProfileUpdateRequest from(Map<String,String> input) {
+        String gender = input.get("Gender");
+        if (!"true".equals(gender) && !"false".equals(gender))
+            throw new IllegalArgumentException("Vui lòng chọn giới tính.");
         return new ProfileUpdateRequest(input.get("FullName"), LocalDate.parse(input.getOrDefault("Dob","")),
-                Boolean.parseBoolean(input.get("Gender")), input.get("CitizenId"), input.get("BhytCode"),
+                Boolean.parseBoolean(gender), input.get("CitizenId"), input.get("BhytCode"),
                 input.get("Email"), input.get("Address"), input.get("Occupation"),
                 input.get("WorkplaceOrSchool"), input.get("PersonalMedicalHistory"));
     }

@@ -148,6 +148,15 @@ class EmergencyWorkspaceTests {
         assertThat(number("SELECT COUNT(*) FROM dbo.Patients WHERE FullName=? AND Phone IS NULL AND Address=N'Không rõ'",marker)).isOne();
     }
 
+    @Test void identifyingEmergencyPatientRejectsFutureBirthDate() throws Exception {
+        String name = marker + " draft";
+        mvc.perform(submit("UpdatePatientInfo").param("patientId",""+patient).param("fullName",name)
+                .param("dob",java.time.LocalDate.now().plusDays(1).toString()).param("gender","true"))
+                .andExpect(flash().attribute("error",containsString("Ngày sinh")));
+        assertThat(number("SELECT COUNT(*) FROM dbo.Patients WHERE PatientID=? AND FullName=?",patient,name)).isZero();
+        assertThat(amount()).isEqualTo(150000);
+    }
+
     @Test void triageVerifyIdentityAndSeparateVitalObservationsFromNotes() throws Exception {
         mvc.perform(get(BASE+"Index").with(staff)).andExpect(status().isOk())
                 .andExpect(content().string(containsString("triageRegisterModal")))

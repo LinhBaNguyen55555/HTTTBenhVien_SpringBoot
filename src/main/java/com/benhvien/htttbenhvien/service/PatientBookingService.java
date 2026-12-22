@@ -4,9 +4,8 @@ import com.benhvien.htttbenhvien.dto.request.BookingDetails;
 import com.benhvien.htttbenhvien.dto.request.BookingRequest;
 import com.benhvien.htttbenhvien.dto.response.BookingPage;
 import com.benhvien.htttbenhvien.repository.PatientBookingRepository;
+import com.benhvien.htttbenhvien.validation.InputRules;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.LocalTime;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -17,7 +16,12 @@ import org.springframework.transaction.annotation.Transactional;
 public class PatientBookingService {
     private static final List<String> SLOTS = List.of("07:00","08:00","09:00","10:00","11:00","13:00","14:00","15:00","16:00");
     private final PatientBookingRepository bookings;
-    public PatientBookingService(PatientBookingRepository bookings) { this.bookings = bookings; }
+    private final AppointmentAvailability availability;
+
+    public PatientBookingService(PatientBookingRepository bookings, AppointmentAvailability availability) {
+        this.bookings = bookings;
+        this.availability = availability;
+    }
 
     public BookingPage page(int owner, Integer department, Integer doctorId) {
         var patient = bookings.patient(owner);
@@ -39,28 +43,29 @@ public class PatientBookingService {
     public void book(int owner, BookingRequest request) {
         LocalDate day = LocalDate.parse(request.appDate());
         String slot = request.timeSlot();
-        if (slot == null || !SLOTS.contains(slot) || !day.atTime(LocalTime.parse(slot)).isAfter(LocalDateTime.now()))
+        if (slot == null || !SLOTS.contains(slot))
             throw new IllegalArgumentException("Vui lòng chọn khung giờ khám còn hiệu lực.");
         int doctor = Integer.parseInt(request.doctorId());
         var valid = bookings.lockDoctor(doctor);
         if (valid.isEmpty()) throw new IllegalArgumentException("Vui lòng chọn bác sĩ.");
-        int taken = bookings.countSlot(doctor, day, slot, AppointmentService.CANCELLED);
-        if (taken>=15) throw new IllegalArgumentException("Khung giờ đã đủ 15 người, vui lòng chọn giờ khác.");
-        String postedSchedule=request.scheduleId().strip();
-        Integer schedule=null;
-        if (!postedSchedule.isEmpty()) {
-            schedule=bookings.availableSchedule(postedSchedule, doctor, day)
-                       .orElseThrow(()->new IllegalArgumentException("Ca trực đã thay đổi, vui lòng chọn lại."));
+        boolean self = "self".equals(request.bookingType());
+        if (!self && !"relative".equals(request.bookingType()))
+            throw new IllegalArgumentException("Loại đặt lịch không hợp lệ.");
+        Integer target = null;
+        if (self) target = owner;
+        else if (!request.selectedRelativeId().isBlank()) {
+            target = bookings.lockRelative(owner, Integer.parseInt(request.selectedRelativeId()))
+                    .orElseThrow(() -> new IllegalArgumentException("Hồ sơ người thân không thuộc tài khoản này."));
         }
-        int patient = switch (request.bookingType()) {
-            case "self" -> {
-                var details = patientDetails(request.patient());
-                if (!details.empty()) bookings.updateOwner(owner, details);
-                yield owner;
-            }
-            case "relative" -> relative(owner, request);
-            default -> throw new IllegalArgumentException("Loại đặt lịch không hợp lệ.");
-        };
+        Integer schedule = availability.online(doctor, day, slot, request.scheduleId().strip(), target);
+        var details = patientDetails(request.patient());
+        int patient;
+        if (self) {
+            if (!details.empty()) bookings.updateOwner(owner, details);
+            patient = owner;
+        } else {
+            patient = relative(owner, request, target, details);
+        }
         bookings.insert(patient, doctor, day, slot, request.reason(), schedule);
     }
 
@@ -76,15 +81,11 @@ public class PatientBookingService {
         String address = field(input.address(), 255);
         String occupation = field(input.occupation(), 200);
         String workplace = field(input.workplaceOrSchool(), 500);
-        String email = field(input.email(), 100);
-        if (email != null && !email.matches("[^@\\s]+@[^@\\s]+"))
-            throw new IllegalArgumentException("Vui lòng nhập email hợp lệ.");
+        String email = InputRules.optionalEmail(input.email());
         String dob = input.dob().strip();
         LocalDate date;
         try {
-            date = dob.isEmpty() ? null : LocalDate.parse(dob);
-            if (date != null && date.isAfter(LocalDate.now()))
-                throw new IllegalArgumentException("Ngày sinh không được sau ngày hiện tại.");
+            date = dob.isEmpty() ? null : InputRules.birthDate(LocalDate.parse(dob));
         } catch (java.time.format.DateTimeParseException ex) {
             throw new IllegalArgumentException("Vui lòng nhập ngày sinh hợp lệ.");
         }
@@ -95,15 +96,12 @@ public class PatientBookingService {
                 gender == null ? null : Boolean.valueOf(gender));
     }
 
-    private int relative(int owner, BookingRequest request) {
-        var details = patientDetails(request.patient());
+    private int relative(int owner, BookingRequest request, Integer id, BookingDetails details) {
         String name = field(request.patient().fullName(), 100);
         String phone = field(request.patient().phone(), 15);
         if (name == null || phone == null)
             throw new IllegalArgumentException("Vui lòng nhập họ tên và số điện thoại người thân.");
-        if (!request.selectedRelativeId().isBlank()) {
-            int id = bookings.lockRelative(owner, Integer.parseInt(request.selectedRelativeId()))
-                    .orElseThrow(() -> new IllegalArgumentException("Hồ sơ người thân không thuộc tài khoản này."));
+        if (id != null) {
             bookings.updateRelative(owner, id, name, phone, details);
             return id;
         }

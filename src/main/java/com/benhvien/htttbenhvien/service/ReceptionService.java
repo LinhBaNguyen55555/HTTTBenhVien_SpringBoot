@@ -3,6 +3,7 @@ package com.benhvien.htttbenhvien.service;
 import com.benhvien.htttbenhvien.dto.request.WalkInRequest;
 import com.benhvien.htttbenhvien.dto.response.ReceptionBoard;
 import com.benhvien.htttbenhvien.repository.ReceptionRepository;
+import com.benhvien.htttbenhvien.validation.InputRules;
 import java.time.*;
 import java.util.*;
 import org.springframework.stereotype.Service;
@@ -66,6 +67,8 @@ public class ReceptionService {
         String name = request.name(), phone = request.phone();
         int doctor = request.doctor();
         if (name.isEmpty() || phone.isEmpty()) throw new IllegalArgumentException("Vui lòng nhập họ tên và số điện thoại.");
+        InputRules.birthDate(request.dob());
+        String email = InputRules.optionalEmail(request.email());
         requireDoctor(doctor);
         var patients=repository.lockByPhone(phone);
         if(patients.size()>1) throw new IllegalArgumentException("Có nhiều hồ sơ cùng số điện thoại. Vui lòng kiểm tra danh sách bệnh nhân trước khi tiếp nhận.");
@@ -76,7 +79,7 @@ public class ReceptionService {
         values.put("gender", request.gender());
         values.put("Address", request.address());
         values.put("CitizenId", request.citizenId());
-        values.put("Email", request.email());
+        values.put("Email", email);
         values.put("Occupation", request.occupation());
         values.put("WorkplaceOrSchool", request.workplace());
         values.put("BhytCode", request.insurance());

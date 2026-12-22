@@ -224,14 +224,18 @@ class PublicWebsiteTests {
         int first=db.queryForObject("INSERT dbo.Patients(FullName,DOB,Gender,Phone,CreatedByPatientId,CitizenID) OUTPUT inserted.PatientID VALUES(?,'20100101',1,?,?,?)",Integer.class,sample,phone,owner,sample);
         var session=authentication(UsernamePasswordAuthenticationToken.authenticated(
                 new HospitalPrincipal(1,null,owner,sample,Workspace.PATIENT),null,AuthorityUtils.createAuthorityList("ROLE_PATIENT")));
-        var form=post("/Booking/Index").with(csrf()).with(session).param("BookingType","relative")
-                .param("AppDate",LocalDate.now().plusDays(2).toString()).param("TimeSlot","08:00").param("DoctorId",""+doctor)
+        java.util.function.Function<String,org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder> form =
+                slot -> post("/Booking/Index").with(csrf()).with(session).param("BookingType","relative")
+                .param("AppDate",LocalDate.now().plusDays(2).toString()).param("TimeSlot",slot).param("DoctorId",""+doctor)
                 .param("Patient.FullName","Người thứ hai").param("Patient.Phone",phone).param("Patient.Gender","false")
                 .param("Patient.Dob","2012-02-02");
-        mvc.perform(form).andExpect(redirectedUrl("/Booking/Index"));
+        mvc.perform(form.apply("08:00")).andExpect(redirectedUrl("/Booking/Index"));
         int second=db.queryForObject("SELECT PatientID FROM dbo.Patients WHERE CreatedByPatientId=? AND PatientID<>?",Integer.class,owner,first);
-        mvc.perform(form).andExpect(model().attributeExists("formError"));
-        mvc.perform(form.param("SelectedRelativeId",""+second).param("Patient.Email","second@example.org"))
+        mvc.perform(form.apply("08:00")).andExpect(model().attributeExists("formError"));
+        mvc.perform(form.apply("08:00").param("SelectedRelativeId",""+second).param("Patient.Email","duplicate@example.org"))
+            .andExpect(model().attribute("formError",containsString("đã có lịch")));
+        assertThat(db.queryForObject("SELECT Email FROM dbo.Patients WHERE PatientID=?",String.class,second)).isNull();
+        mvc.perform(form.apply("09:00").param("SelectedRelativeId",""+second).param("Patient.Email","second@example.org"))
             .andExpect(redirectedUrl("/Booking/Index"));
         assertThat(db.queryForObject("SELECT Email FROM dbo.Patients WHERE PatientID=?",String.class,second)).isEqualTo("second@example.org");
         assertThat(db.queryForObject("SELECT COUNT(*) FROM dbo.Appointments WHERE PatientID=?",Integer.class,second)).isEqualTo(2);

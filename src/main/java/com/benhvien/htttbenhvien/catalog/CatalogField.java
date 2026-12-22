@@ -1,5 +1,6 @@
 package com.benhvien.htttbenhvien.catalog;
 
+import com.benhvien.htttbenhvien.validation.InputRules;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
@@ -62,7 +63,7 @@ public record CatalogField(String name, String label, Kind kind, boolean require
                     yield Boolean.valueOf(value);
                 }
                 case EMAIL -> {
-                    if (!value.matches("[^\\s@]+@[^\\s@]+")) throw new IllegalArgumentException("Email không hợp lệ.");
+                    if (!InputRules.validEmail(value)) throw new IllegalArgumentException("Email không hợp lệ.");
                     yield value;
                 }
                 default -> value;

@@ -3,6 +3,7 @@ package com.benhvien.htttbenhvien.repository;
 import com.benhvien.htttbenhvien.dto.response.AppointmentDetails;
 import com.benhvien.htttbenhvien.dto.response.AppointmentOptions;
 import java.sql.Date;
+import java.time.LocalDate;
 import java.util.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -20,8 +21,16 @@ public class AppointmentRepository {
             LEFT JOIN dbo.Employees e ON e.EmpID=a.DoctorID
             """;
 
-    public record Current(String Status, Integer ScheduleID, String TimeSlot) {}
-    public record Schedule(Integer ScheduleID, Date WorkDate, Integer DoctorID, String ShiftType) {}
+    public record Current(String Status, Integer ScheduleID, String TimeSlot, Integer PatientID) {}
+    public record Schedule(Integer ScheduleID, Date WorkDate, Integer DoctorID, String ShiftType,
+                           Boolean IsAvailable, Integer MaxAppointments, int booked) {}
+    public record SlotUsage(int total, int samePatient) {}
+
+    private static final String LOCK_SCHEDULE = """
+            SELECT s.ScheduleID,s.WorkDate,s.DoctorID,s.ShiftType,s.IsAvailable,s.MaxAppointments,
+                   %s booked
+            FROM dbo.DoctorSchedules s WITH(UPDLOCK,HOLDLOCK)
+            """.formatted(ScheduleSql.BOOKED);
 
     public List<AppointmentDetails> list(String search, String status, int doctor) {
         return db.sql(SELECT+"""
@@ -36,9 +45,9 @@ public class AppointmentRepository {
     }
 
     public AppointmentOptions options(boolean edit, Integer selected, int doctor) {
-        String available=edit?"(s.WorkDate>=CONVERT(date,GETDATE()) OR s.ScheduleID=:selected)":"s.IsAvailable=1 AND NOT "
-                + ScheduleSql.ENDED + " AND (s.MaxAppointments IS NULL OR s.MaxAppointments > "
-                + ScheduleSql.BOOKED + ")";
+        String available="s.IsAvailable=1 AND NOT " + ScheduleSql.ENDED
+                + " AND (s.MaxAppointments IS NULL OR s.MaxAppointments > " + ScheduleSql.BOOKED + ")";
+        if (edit) available = "(" + available + " OR s.ScheduleID=:selected)";
         var query=db.sql("""
                     SELECT s.ScheduleID id,CONCAT(e.FullName,' - ',CONVERT(char(10),s.WorkDate,103),N' - Ca ',s.ShiftType) label
                     FROM dbo.DoctorSchedules s JOIN dbo.Employees e ON e.EmpID=s.DoctorID WHERE (:doc=0 OR s.DoctorID=:doc) AND
@@ -54,17 +63,29 @@ public class AppointmentRepository {
     }
 
     public Optional<Current> lock(int id, int doctor) {
-        return db.sql("SELECT Status,ScheduleID,TimeSlot FROM dbo.Appointments WITH(UPDLOCK,HOLDLOCK) WHERE AppID=:id AND (:doc=0 OR DoctorID=:doc)")
+        return db.sql("SELECT Status,ScheduleID,TimeSlot,PatientID FROM dbo.Appointments WITH(UPDLOCK,HOLDLOCK) WHERE AppID=:id AND (:doc=0 OR DoctorID=:doc)")
                  .param("id",id).param("doc",doctor).query(Current.class).optional();
     }
 
-    public Optional<Schedule> lockSchedule(String which, int doctor, boolean edit, Integer previous) {
+    public Optional<Schedule> lockSchedule(String which, int doctor) {
+        return db.sql(LOCK_SCHEDULE + " WHERE s.ScheduleID=TRY_CONVERT(int,:id) AND (:doc=0 OR s.DoctorID=:doc)")
+                .param("id",which).param("doc",doctor).query(Schedule.class).optional();
+    }
+
+    public List<Schedule> lockDay(int doctor, LocalDate day) {
+        return db.sql(LOCK_SCHEDULE + " WHERE s.DoctorID=? AND s.WorkDate=? ORDER BY s.ScheduleID")
+                .param(doctor).param(day).query(Schedule.class).list();
+    }
+
+    public SlotUsage lockSlot(int doctor, LocalDate day, String slot, Integer patient, Integer exclude, Set<String> cancelled) {
         return db.sql("""
-                SELECT ScheduleID,WorkDate,DoctorID,ShiftType FROM dbo.DoctorSchedules WITH(UPDLOCK,HOLDLOCK)
-                WHERE ScheduleID=TRY_CONVERT(int,:id) AND (:doc=0 OR DoctorID=:doc)
-                AND ((WorkDate>=CONVERT(date,GETDATE()) AND (:edit=1 OR IsAvailable=1)) OR ScheduleID=:previous)
-                """).param("id",which).param("doc",doctor).param("edit",edit ? 1 : 0).param("previous",previous)
-                    .query(Schedule.class).optional();
+                SELECT COUNT(*) total, COUNT(CASE WHEN PatientID=:patient THEN 1 END) samePatient
+                FROM dbo.Appointments WITH (UPDLOCK,HOLDLOCK)
+                WHERE DoctorID=:doctor AND AppDate>=:day AND AppDate<:tomorrow AND TimeSlot=:slot
+                  AND AppID<>:exclude AND (Status IS NULL OR Status NOT IN (:cancelled))
+                """).param("doctor",doctor).param("day",day).param("tomorrow",day.plusDays(1)).param("slot",slot)
+                .param("patient",patient).param("exclude",exclude == null ? -1 : exclude)
+                .param("cancelled",cancelled).query(SlotUsage.class).single();
     }
 
     public Optional<Integer> patient(String requestedId) {

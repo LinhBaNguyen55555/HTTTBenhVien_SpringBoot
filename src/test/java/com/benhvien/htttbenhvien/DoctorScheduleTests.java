@@ -105,8 +105,9 @@ class DoctorScheduleTests {
            .andExpect(content().string(containsString("name=\"ScheduleId\""))).andExpect(content().string(containsString("name=\"TimeSlot\"")));
         mvc.perform(get(base+"GetTimeSlots").with(reception).param("scheduleId",""+schedule)).andExpect(jsonPath("$[0]").value("07:30"))
            .andExpect(jsonPath("$[7]").value("11:00"));
+        int second=db.queryForObject("INSERT dbo.Patients(FullName,DOB,Gender) OUTPUT inserted.PatientID VALUES(?,'19810101',1)",Integer.class,label+" 2");
         for(int i=1;i<=2;i++) {
-            mvc.perform(post(base+"Create").with(reception).with(csrf()).param("ScheduleId",""+schedule).param("PatientId",""+patient)
+            mvc.perform(post(base+"Create").with(reception).with(csrf()).param("ScheduleId",""+schedule).param("PatientId",""+(i==1?patient:second))
                 .param("TimeSlot","08:30").param("Status","New").param("Reason",label)).andExpect(flash().attributeExists("success"));
             assertThat(db.queryForObject("SELECT TOP(1) Notes FROM dbo.Appointments WHERE ScheduleID=? ORDER BY AppID DESC",String.class,schedule)).startsWith("[STT: "+i+"]");
         }

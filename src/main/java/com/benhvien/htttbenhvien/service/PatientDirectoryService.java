@@ -5,6 +5,7 @@ import com.benhvien.htttbenhvien.dto.response.PatientDirectoryRow;
 import com.benhvien.htttbenhvien.repository.PatientDirectoryRepository;
 import com.benhvien.htttbenhvien.security.HospitalPrincipal;
 import com.benhvien.htttbenhvien.security.Workspace;
+import com.benhvien.htttbenhvien.validation.InputRules;
 import java.io.IOException;
 import java.time.*;
 import java.time.format.DateTimeFormatter;
@@ -19,7 +20,7 @@ public class PatientDirectoryService {
     private final PatientDirectoryRepository directory;
     private final PatientProfileEditor photos;
     private static final Map<String,Integer> LIMITS = Map.ofEntries(Map.entry("FullName",100),Map.entry("CitizenId",20),
-        Map.entry("BhytCode",20),Map.entry("Phone",15),Map.entry("Email",100),Map.entry("Address",255),Map.entry("Notes",500),
+        Map.entry("BhytCode",20),Map.entry("Phone",15),Map.entry("Address",255),Map.entry("Notes",500),
         Map.entry("Occupation",200),Map.entry("WorkplaceOrSchool",500));
 
     public PatientDirectoryService(PatientDirectoryRepository directory, PatientProfileEditor photos) { this.directory=directory; this.photos=photos; }
@@ -68,7 +69,7 @@ public class PatientDirectoryService {
         data.put("CitizenId", clean("CitizenId", form.citizenId()));
         data.put("BhytCode", clean("BhytCode", form.bhytCode()));
         data.put("Phone", clean("Phone", form.phone()));
-        data.put("Email", clean("Email", form.email()));
+        data.put("Email", InputRules.optionalEmail(form.email()));
         data.put("Address", clean("Address", form.address()));
         data.put("Notes", clean("Notes", form.notes()));
         data.put("Occupation", clean("Occupation", form.occupation()));
@@ -77,7 +78,7 @@ public class PatientDirectoryService {
         data.put("PersonalMedicalHistory", clean("PersonalMedicalHistory", form.personalMedicalHistory()));
         if (data.get("FullName")==null || data.get("CitizenId")==null || data.get("Phone")==null)
             throw new IllegalArgumentException("Vui lòng nhập họ tên, số CCCD và số điện thoại.");
-        try { data.put("Dob",LocalDate.parse(form.dob())); }
+        try { data.put("Dob",InputRules.birthDate(LocalDate.parse(form.dob()))); }
         catch(java.time.format.DateTimeParseException ex) { throw new IllegalArgumentException("Vui lòng nhập ngày sinh hợp lệ."); }
         if (!Set.of("true","false").contains(form.gender())) throw new IllegalArgumentException("Vui lòng chọn giới tính.");
         data.put("Gender",Boolean.parseBoolean(form.gender()));

@@ -104,6 +104,16 @@ class AdministrativeWorkflowTests {
                 .isEqualTo(HospitalAuthenticationProvider.legacyStaffHash("Current-test-only"));
     }
 
+    @Test
+    void invalidStaffContactInformationDoesNotChangeProfile() throws Exception {
+        for (String[] invalid : new String[][]{{"not-an-email","0900000000"},{"staff@example.org","0".repeat(16)}}) {
+            mvc.perform(post("/Admin/Account/Profile").with(as(Workspace.DOCTOR)).with(csrf())
+                            .param("FullName", tag + "-draft").param("Email", invalid[0]).param("Phone",invalid[1]))
+                    .andExpect(status().isOk()).andExpect(model().attributeExists("error"));
+        }
+        assertThat(db.queryForObject("SELECT FullName FROM dbo.Employees WHERE EmpID=?", String.class, doctor)).isEqualTo(tag);
+    }
+
     private int schedule(LocalDate date, String shift) {
         return id("""
                 INSERT dbo.DoctorSchedules(DoctorID,WorkDate,ShiftType,IsAvailable,MaxAppointments)

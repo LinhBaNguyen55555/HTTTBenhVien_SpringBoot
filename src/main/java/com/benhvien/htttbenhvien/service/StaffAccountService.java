@@ -10,6 +10,7 @@ import com.benhvien.htttbenhvien.repository.StaffAccountRepository;
 import com.benhvien.htttbenhvien.security.HospitalAuthenticationProvider;
 import com.benhvien.htttbenhvien.security.HospitalPrincipal;
 import com.benhvien.htttbenhvien.security.Workspace;
+import com.benhvien.htttbenhvien.validation.InputRules;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -35,6 +36,10 @@ public class StaffAccountService {
         boolean changePassword = request.changesPassword();
         String error = null;
         if (request.name().isBlank()) error = "Vui lòng nhập họ và tên.";
+        else if (request.name().length() > 100) error = "Họ và tên không được vượt quá 100 ký tự.";
+        else if (request.phone() != null && request.phone().length() > 15) error = "Số điện thoại không được vượt quá 15 ký tự.";
+        else if (request.email() != null && !request.email().isBlank() && !InputRules.validEmail(request.email().strip()))
+            error = "Vui lòng nhập email hợp lệ.";
         else if (changePassword) {
             if (request.oldPassword().isEmpty() || request.newPassword().isEmpty()) error = "Vui lòng nhập cả mật khẩu cũ và mật khẩu mới để đổi mật khẩu.";
             else if (!HospitalAuthenticationProvider.matchesStaffPassword(request.oldPassword(), current)) error = "Mật khẩu cũ không chính xác.";
@@ -47,7 +52,7 @@ public class StaffAccountService {
         }
         if (error != null) return Optional.of(error);
 
-        repository.updateProfile(request.name(), request.phone(), request.email(), request.gender(), image, user.employeeId());
+        repository.updateProfile(request.name(), request.phone(), request.email() == null ? null : request.email().strip(), request.gender(), image, user.employeeId());
         if (changePassword) {
             repository.changePassword(user.accountId(), HospitalAuthenticationProvider.legacyStaffHash(request.newPassword()));
         }

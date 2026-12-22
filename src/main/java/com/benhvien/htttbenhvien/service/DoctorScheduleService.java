@@ -46,7 +46,15 @@ public class DoctorScheduleService {
             throw new IllegalArgumentException("Vui lòng kiểm tra ca trực, giới hạn số ca khám và ghi chú.");
         if (repository.doctorCount(doctor)==0)
             throw new IllegalArgumentException("Vui lòng chọn bác sĩ trong danh sách.");
-        if (id!=null && repository.lock(id).isEmpty()) throw DoctorVisitService.missing();
+        if (id != null) {
+            if (repository.lock(id).isEmpty()) throw DoctorVisitService.missing();
+            var existing = get(id);
+            if (existing.booked() > 0 && (doctor != existing.DoctorID()
+                    || !date.toString().equals(existing.WorkDate()) || !shift.equals(existing.ShiftType())))
+                throw new IllegalArgumentException("Ca đã có lịch hẹn, không thể thay đổi bác sĩ, ngày hoặc buổi trực.");
+            if (capacity < existing.booked())
+                throw new IllegalArgumentException("Giới hạn không được thấp hơn số lịch hẹn đang có.");
+        }
         var conflicts=repository.conflicts(doctor, date, shift);
         if (conflicts.stream().anyMatch(other->!other.equals(id)))
             throw new IllegalArgumentException("Bác sĩ này đã có lịch làm việc trong ca và ngày được chọn.");

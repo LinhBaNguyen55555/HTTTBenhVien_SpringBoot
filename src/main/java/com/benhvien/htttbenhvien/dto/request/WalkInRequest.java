@@ -7,8 +7,11 @@ public record WalkInRequest(String name, String phone, LocalDate dob, boolean ge
                             String address, String citizenId, String email, String occupation,
                             String workplace, String insurance, String reason) {
     public static WalkInRequest from(Map<String,String> form, LocalDate dob, int doctor) {
+        String gender = form.get("Gender");
+        if (!"Nam".equals(gender) && !"Nữ".equals(gender))
+            throw new IllegalArgumentException("Vui lòng chọn giới tính.");
         return new WalkInRequest(form.getOrDefault("FullName","").strip(), form.getOrDefault("PhoneNumber","").strip(),
-                dob, "Nam".equals(form.get("Gender")), doctor, field(form,"Address"), field(form,"CitizenId"),
+                dob, "Nam".equals(gender), doctor, field(form,"Address"), field(form,"CitizenId"),
                 field(form,"Email"), field(form,"Occupation"), field(form,"WorkplaceOrSchool"),
                 field(form,"BhytCode"), form.get("Reason"));
     }

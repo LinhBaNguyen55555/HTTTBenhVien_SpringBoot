@@ -3,6 +3,7 @@ package com.benhvien.htttbenhvien.service;
 import com.benhvien.htttbenhvien.dto.request.ProfileUpdateRequest;
 import com.benhvien.htttbenhvien.entity.Patient;
 import com.benhvien.htttbenhvien.repository.PatientProfileRepository;
+import com.benhvien.htttbenhvien.validation.InputRules;
 import java.io.IOException;
 import java.nio.file.*;
 import java.time.LocalDate;
@@ -34,10 +35,10 @@ public class PatientProfileEditor {
     @Transactional(rollbackFor=IOException.class)
     public void update(int owner, ProfileUpdateRequest input, MultipartFile photo) throws IOException {
         String fullName = input.fullName();
-        LocalDate dob = input.dob();
+        LocalDate dob = InputRules.birthDate(input.dob());
         boolean gender = input.gender();
         if (fullName == null || fullName.isBlank()) throw new IllegalArgumentException("Vui lòng nhập Họ và tên.");
-        if (dob == null) throw new IllegalArgumentException("Vui lòng nhập ngày sinh.");
+        String email = InputRules.optionalEmail(input.email());
         String citizen = field(input.citizenId(),20);
         String insurance = field(input.bhytCode(),20);
         if (citizen != null || insurance != null) {
@@ -48,7 +49,7 @@ public class PatientProfileEditor {
         if (citizen != null) p.setCitizenId(citizen);
         if (insurance != null) p.setBhytCode(insurance);
         p.setFullName(field(fullName,100)); p.setDateOfBirth(dob); p.setGender(gender);
-        if (input.email() != null) p.setEmail(field(input.email(),100));
+        if (input.email() != null) p.setEmail(email);
         if (input.address() != null) p.setAddress(field(input.address(),255));
         if (input.occupation() != null) p.setOccupation(field(input.occupation(),200));
         if (input.workplaceOrSchool() != null) p.setWorkplaceOrSchool(field(input.workplaceOrSchool(),500));

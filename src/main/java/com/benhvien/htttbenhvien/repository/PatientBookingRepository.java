@@ -41,20 +41,6 @@ public class PatientBookingRepository {
                 .param("id",doctor).query(Integer.class).optional();
     }
 
-    public int countSlot(int doctor, LocalDate day, String slot, Set<String> cancelled) {
-        return db.sql("""
-                SELECT COUNT(*) FROM dbo.Appointments WITH (UPDLOCK,HOLDLOCK)
-                WHERE DoctorID=:doctor AND AppDate>=:day AND AppDate<DATEADD(day,1,:day) AND TimeSlot=:slot
-                AND (Status IS NULL OR Status NOT IN (:cancelled))
-                """).param("doctor",doctor).param("day",day).param("slot",slot)
-                .param("cancelled",cancelled).query(Integer.class).single();
-    }
-
-    public Optional<Integer> availableSchedule(String postedSchedule, int doctor, LocalDate day) {
-        return db.sql("SELECT ScheduleID FROM dbo.DoctorSchedules WITH(HOLDLOCK) WHERE ScheduleID=TRY_CONVERT(int,?) AND DoctorID=? AND WorkDate=? AND IsAvailable=1")
-                       .param(postedSchedule).param(doctor).param(day).query(Integer.class).optional();
-    }
-
     public void insert(int patient, int doctor, LocalDate day, String slot, String reason, Integer schedule) {
         db.sql("""
                 INSERT dbo.Appointments(PatientID,DoctorID,AppDate,TimeSlot,Reason,Status,CreatedDate,ScheduleID)
@@ -97,7 +83,6 @@ public class PatientBookingRepository {
         var params = fields(owner, details);
         params.put("FullName", name);
         params.put("Phone", phone);
-        params.putIfAbsent("gender", false);
         return params;
     }
 
@@ -106,7 +91,7 @@ public class PatientBookingRepository {
         params.put("id", id);
         db.sql("""
                     UPDATE dbo.Patients SET FullName=:FullName,Phone=:Phone,Email=COALESCE(:Email,Email),
-                    DOB=COALESCE(:dob,DOB),Gender=:gender,Address=COALESCE(:Address,Address),CitizenID=COALESCE(:CitizenId,CitizenID),
+                    DOB=COALESCE(:dob,DOB),Gender=COALESCE(:gender,Gender),Address=COALESCE(:Address,Address),CitizenID=COALESCE(:CitizenId,CitizenID),
                     BHYT_Code=COALESCE(:BhytCode,BHYT_Code),Occupation=COALESCE(:Occupation,Occupation),
                     WorkplaceOrSchool=COALESCE(:WorkplaceOrSchool,WorkplaceOrSchool) WHERE PatientID=:id AND CreatedByPatientId=:owner
                     """).params(params).update();
@@ -124,6 +109,7 @@ public class PatientBookingRepository {
 
     public int insertRelative(int owner, String name, String phone, BookingDetails details, String code) {
         var params = relativeFields(owner, name, phone, details);
+        params.putIfAbsent("gender", false);
         params.put("code", code);
         return db.sql("""
                 INSERT dbo.Patients(FullName,Phone,Email,DOB,Gender,Address,CitizenID,BHYT_Code,Occupation,WorkplaceOrSchool,CreatedByPatientId,PatientCode)

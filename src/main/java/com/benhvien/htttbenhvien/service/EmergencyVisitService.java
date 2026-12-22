@@ -5,6 +5,7 @@ import com.benhvien.htttbenhvien.dto.request.EmergencyIdentity;
 import com.benhvien.htttbenhvien.dto.request.EmergencyRequest;
 import com.benhvien.htttbenhvien.dto.response.VitalObservation;
 import com.benhvien.htttbenhvien.repository.EmergencyVisitRepository;
+import com.benhvien.htttbenhvien.validation.InputRules;
 import java.math.*;
 import java.time.*;
 import java.time.format.DateTimeFormatter;
@@ -158,7 +159,7 @@ public class EmergencyVisitService {
         String name = identity.name();
         if(name==null) throw new IllegalArgumentException("Vui lòng nhập họ tên thật.");
         String dob = identity.dob();
-        repository.identify(patient, name, dob == null ? null : LocalDate.parse(dob), identity.gender(),
+        repository.identify(patient, name, dob == null ? null : InputRules.birthDate(LocalDate.parse(dob)), identity.gender(),
                 identity.phone(), identity.address(), identity.citizenId());
     }
 
