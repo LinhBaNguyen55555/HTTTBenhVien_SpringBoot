@@ -2,9 +2,9 @@ package com.benhvien.htttbenhvien.repository;
 
 import com.benhvien.htttbenhvien.catalog.Catalog;
 import com.benhvien.htttbenhvien.dto.response.InventoryAlerts;
+import com.benhvien.htttbenhvien.dto.response.StockPage;
 import com.benhvien.htttbenhvien.dto.response.StockRow;
 import java.util.List;
-import java.util.Map;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -40,8 +40,8 @@ public class StockRepository {
         };
     }
 
-    public Map<String,Object> stockDetails(Catalog catalog, String id) {
-        return db.sql("SELECT "+EXPIRY+" FROM dbo."+catalog.table+" WHERE "+catalog.key+"=?").param(id).query().singleRow();
+    public StockPage.Expiry stockDetails(Catalog catalog, String id) {
+        return db.sql("SELECT "+EXPIRY+" FROM dbo."+catalog.table+" WHERE "+catalog.key+"=?").param(id).query(StockPage.Expiry.class).single();
     }
 
     public int medicineUses(String id) {

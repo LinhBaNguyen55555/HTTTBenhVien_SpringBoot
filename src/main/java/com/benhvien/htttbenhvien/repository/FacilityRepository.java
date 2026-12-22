@@ -6,10 +6,10 @@ import com.benhvien.htttbenhvien.dto.response.DepartmentEmployee;
 import com.benhvien.htttbenhvien.dto.response.DepartmentRoom;
 import com.benhvien.htttbenhvien.dto.response.DepartmentRow;
 import com.benhvien.htttbenhvien.dto.response.EmployeeRow;
+import com.benhvien.htttbenhvien.dto.response.FacilityDirectory;
 import com.benhvien.htttbenhvien.dto.response.RoomBed;
 import com.benhvien.htttbenhvien.dto.response.RoomRow;
 import java.util.List;
-import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -78,8 +78,8 @@ public class FacilityRepository {
             """).param(bedId).query(BedStatus.class).list();
     }
 
-    public Map<String,Object> bedLocation(String id) {
-        return db.sql("SELECT r.RoomNumber,d.DeptName FROM dbo.Beds b LEFT JOIN dbo.Rooms r ON b.RoomID=r.RoomID LEFT JOIN dbo.Departments d ON r.DeptID=d.DeptID WHERE b.BedID=?").param(id).query().singleRow();
+    public FacilityDirectory.BedLocation bedLocation(String id) {
+        return db.sql("SELECT r.RoomNumber,d.DeptName FROM dbo.Beds b LEFT JOIN dbo.Rooms r ON b.RoomID=r.RoomID LEFT JOIN dbo.Departments d ON r.DeptID=d.DeptID WHERE b.BedID=?").param(id).query(FacilityDirectory.BedLocation.class).single();
     }
 
     public List<EmployeeRow> employees(String searchString) {

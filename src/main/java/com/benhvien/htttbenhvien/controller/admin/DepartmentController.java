@@ -3,7 +3,7 @@ package com.benhvien.htttbenhvien.controller.admin;
 import com.benhvien.htttbenhvien.catalog.Catalog;
 import com.benhvien.htttbenhvien.catalog.CatalogStore;
 import com.benhvien.htttbenhvien.dto.request.CatalogSaveRequest;
-import com.benhvien.htttbenhvien.repository.FacilityRepository;
+import com.benhvien.htttbenhvien.service.FacilityService;
 import java.util.*;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -16,20 +16,21 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @Controller
 @RequestMapping("/Admin/Department")
 public class DepartmentController {
-    private final FacilityRepository repository;
+    private final FacilityService facilities;
     private final CatalogStore store;
     private static final Catalog DEPARTMENT = Catalog.DEPARTMENT;
     private static final String VIEWS = "Areas/Admin/Department/";
 
-    public DepartmentController(FacilityRepository repository,CatalogStore store) { this.repository=repository; this.store=store; }
+    public DepartmentController(FacilityService facilities,CatalogStore store) { this.facilities=facilities; this.store=store; }
 
     @GetMapping({"","/Index"})
     String index(@RequestParam(defaultValue="") String searchString,
                  @RequestParam(required=false) Integer deptTypeId,Model model) {
-        model.addAttribute("rows",repository.departments(searchString, deptTypeId));
+        var page = facilities.departments(searchString, deptTypeId);
+        model.addAttribute("rows",page.rows());
         model.addAttribute("searchString",searchString);
         model.addAttribute("deptTypeId",deptTypeId);
-        model.addAttribute("types",store.options(DEPARTMENT).get("DeptTypeID"));
+        model.addAttribute("types",page.types());
         return VIEWS+"Index";
     }
 
@@ -67,8 +68,9 @@ public class DepartmentController {
     String details(@PathVariable(required=false) Integer departmentId,@RequestParam(required=false) Integer id,Model model) {
         String key=id(departmentId,id);
         load(key,model);
-        model.addAttribute("employees",repository.departmentEmployees(key));
-        model.addAttribute("rooms",repository.departmentRooms(key));
+        var contents = facilities.contents(key);
+        model.addAttribute("employees",contents.employees());
+        model.addAttribute("rooms",contents.rooms());
         return VIEWS+"Details";
     }
 

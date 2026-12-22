@@ -1,9 +1,9 @@
 package com.benhvien.htttbenhvien.controller.admin;
 
 import com.benhvien.htttbenhvien.dto.response.InventoryAlerts;
-import com.benhvien.htttbenhvien.repository.StockRepository;
 import com.benhvien.htttbenhvien.security.HospitalPrincipal;
 import com.benhvien.htttbenhvien.security.Workspace;
+import com.benhvien.htttbenhvien.service.StockCatalogService;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -15,8 +15,8 @@ import org.thymeleaf.context.LazyContextVariable;
 
 @ControllerAdvice(basePackageClasses=AdminLayout.class)
 public class AdminLayout {
-    private final StockRepository repository;
-    public AdminLayout(StockRepository repository) { this.repository = repository; }
+    private final StockCatalogService inventory;
+    public AdminLayout(StockCatalogService inventory) { this.inventory = inventory; }
 
     public String mask(String value) {
         if (value == null || value.isBlank()) return "—";
@@ -39,7 +39,7 @@ public class AdminLayout {
         if (user.role() == Workspace.ADMIN) {
             model.addAttribute("inventoryAlerts", new LazyContextVariable<InventoryAlerts>() {
                 @Override protected InventoryAlerts loadValue() {
-                    return repository.inventoryAlerts();
+                    return inventory.inventoryAlerts();
                 }
             });
         }

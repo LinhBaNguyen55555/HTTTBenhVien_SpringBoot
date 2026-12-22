@@ -2,8 +2,7 @@ package com.benhvien.htttbenhvien.controller.admin;
 
 import com.benhvien.htttbenhvien.catalog.*;
 import com.benhvien.htttbenhvien.dto.request.CatalogSaveRequest;
-import com.benhvien.htttbenhvien.dto.response.IcdRow;
-import com.benhvien.htttbenhvien.repository.ClinicalCatalogRepository;
+import com.benhvien.htttbenhvien.service.ClinicalCatalogService;
 import com.benhvien.htttbenhvien.service.DoctorVisitService;
 import java.util.*;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -18,19 +17,15 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class IcdDictionaryController {
     private static final String VIEWS="Areas/Admin/IcdDictionary/";
     private static final String INDEX="redirect:/Admin/IcdDictionary/Index";
-    private final ClinicalCatalogRepository repository;
+    private final ClinicalCatalogService clinical;
     private final CatalogStore store;
-    public IcdDictionaryController(ClinicalCatalogRepository repository,CatalogStore store) {this.repository=repository;this.store=store;}
+    public IcdDictionaryController(ClinicalCatalogService clinical,CatalogStore store) {this.clinical=clinical;this.store=store;}
 
     @GetMapping({"","/","/Index"})
     String index(@RequestParam(defaultValue="") String searchString,@RequestParam(defaultValue="") String chapterFilter,Model model) {
-        var rows=repository.icdEntries(searchString, chapterFilter);
-        var entries = rows.stream().map(row -> new IcdRow(
-                (String) row.get("ICD_Code"), (String) row.get("DiseaseName"),
-                (String) row.get("Chapter"), (Boolean) row.get("IsActive"),
-                store.version(Catalog.ICD, row))).toList();
-        model.addAttribute("rows",entries);
-        model.addAttribute("chapters",repository.chapters());
+        var page = clinical.diagnoses(searchString, chapterFilter);
+        model.addAttribute("rows",page.rows());
+        model.addAttribute("chapters",page.chapters());
         model.addAttribute("searchString",searchString);
         model.addAttribute("chapterFilter",chapterFilter);
         return VIEWS+"Index";
@@ -48,12 +43,8 @@ public class IcdDictionaryController {
         var row=store.get(Catalog.ICD,key);
         model.addAttribute("row",row);
         model.addAttribute("version",store.version(Catalog.ICD,row));
-        if(page.equals("Delete")) model.addAttribute("used",uses(key));
+        if(page.equals("Delete")) model.addAttribute("used",clinical.icdUses(key));
         return VIEWS+page;
-    }
-
-    private int uses(String code) {
-        return repository.icdUses(code);
     }
 
     private String key(String path,String posted) {
@@ -63,10 +54,6 @@ public class IcdDictionaryController {
         return key;
     }
 
-    private String version(String key,String version) {
-        return version!=null?version:store.version(Catalog.ICD,store.get(Catalog.ICD,key));
-    }
-
     @PostMapping({"/{page:Create|Edit}","/Edit/{code}"})
     String save(@PathVariable(required=false) String page,@PathVariable(required=false) String code,
                 @RequestParam Map<String,String> form,Model model,RedirectAttributes flash) {
@@ -74,7 +61,7 @@ public class IcdDictionaryController {
         String id=edit?key(code!=null?code:form.get("id"),form.get("IcdCode")):null;
         var fields=new HashMap<>(form);
         fields.put("ICD_Code",form.get("IcdCode"));
-        String version=edit?version(id,form.get("version")):null;
+        String version=edit?clinical.version(id,form.get("version")):null;
         try {
             store.save(Catalog.ICD, CatalogSaveRequest.from(Catalog.ICD, id, version, fields, false), null);
             flash.addFlashAttribute("success",edit?"Cập nhật mã bệnh thành công!":"Thêm mã bệnh mới thành công!");
@@ -92,8 +79,7 @@ public class IcdDictionaryController {
     String toggle(@PathVariable(required=false) String code,@RequestParam(required=false) String id,
                   @RequestParam(required=false) String version,RedirectAttributes flash) {
         String key=key(code,id);
-        store.toggleIcd(key,version(key,version));
-        boolean active=Boolean.TRUE.equals(store.get(Catalog.ICD,key).get("IsActive"));
+        boolean active = clinical.toggleIcd(key, version);
         flash.addFlashAttribute("success",(active?"Đã kích hoạt mã bệnh ":"Đã vô hiệu hóa mã bệnh ")+key+".");
         return INDEX;
     }
@@ -102,8 +88,7 @@ public class IcdDictionaryController {
     String delete(@PathVariable(required=false) String code,@RequestParam Map<String,String> form,RedirectAttributes flash) {
         String key=key(code!=null?code:form.get("id"),form.get("IcdCode"));
         try {
-            if(uses(key)>0) throw new IllegalArgumentException("Mã bệnh đang được sử dụng trong hồ sơ bệnh án.");
-            store.delete(Catalog.ICD,key,version(key,form.get("version")));
+            clinical.deleteIcd(key, form.get("version"));
             flash.addFlashAttribute("success","Xóa mã bệnh thành công!");
         } catch (IllegalArgumentException|DataIntegrityViolationException ex) {
             flash.addFlashAttribute("error","Không thể xóa mã bệnh đang được sử dụng trong hồ sơ bệnh án.");

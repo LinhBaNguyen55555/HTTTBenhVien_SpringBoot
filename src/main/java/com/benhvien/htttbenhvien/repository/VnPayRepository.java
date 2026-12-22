@@ -32,7 +32,4 @@ public class VnPayRepository {
                 .param(due).param(insurance).param(discount).param(notes).param(id).update();
     }
 
-    public String databaseName() {
-        return db.sql("SELECT DB_NAME()").query(String.class).single();
-    }
 }

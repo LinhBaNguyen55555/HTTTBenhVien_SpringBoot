@@ -8,15 +8,8 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public class RevenueSource {
-    // Shared with the admin dashboard.
-    public static final String PAID = RevenueRepository.PAID;
-    public static final String RECEIVED = RevenueRepository.RECEIVED;
     private final PrescriptionPayments payments;
     private final RevenueRepository repository;
-
-    public String transactions() {
-        return repository.transactions(payments.enabled());
-    }
 
     public BigDecimal outstanding() {
         var debt = repository.invoiceDebt(CashierBilling.DEBT_STATUSES);

@@ -1,6 +1,6 @@
 package com.benhvien.htttbenhvien.service;
 
-import com.benhvien.htttbenhvien.repository.VnPayRepository;
+import com.benhvien.htttbenhvien.repository.DatabaseStatusRepository;
 import jakarta.annotation.PostConstruct;
 import java.util.Map;
 import org.slf4j.Logger;
@@ -13,8 +13,8 @@ import org.springframework.stereotype.Component;
 @Profile("vnpay-sandbox")
 public class SandboxPaymentAudit {
     private static final Logger LOG=LoggerFactory.getLogger(SandboxPaymentAudit.class);
-    private final VnPayRepository repository;
-    public SandboxPaymentAudit(VnPayRepository repository){this.repository=repository;}
+    private final DatabaseStatusRepository repository;
+    public SandboxPaymentAudit(DatabaseStatusRepository repository){this.repository=repository;}
     @PostConstruct
     void verifyDatabase(){
         if(!"HTTTBENHVIEN_SPRING_TEST".equalsIgnoreCase(repository.databaseName()))

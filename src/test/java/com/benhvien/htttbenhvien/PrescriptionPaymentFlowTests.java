@@ -79,7 +79,7 @@ class PrescriptionPaymentFlowTests {
         var february=monthly.apply(2);
         when(receipts.enabled()).thenReturn(true);
         // Supply rows inline without installing or writing the proposed receipt tables.
-        String source=revenue.transactions().replace("dbo.PrescriptionPayments pp","""
+        String source=revenueRepository.transactions(true).replace("dbo.PrescriptionPayments pp","""
             (SELECT %d InvoiceID,1 PrescriptionID,CONVERT(decimal(18,2),37500) TotalAmount,
                     CONVERT(datetime2,'20250201') PaymentDate,N'Tiền mặt tại nhà thuốc' PaymentMethod
              UNION ALL SELECT %d,2,12500,NULL,NULL) pp

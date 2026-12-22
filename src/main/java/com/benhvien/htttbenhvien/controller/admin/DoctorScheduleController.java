@@ -1,5 +1,6 @@
 package com.benhvien.htttbenhvien.controller.admin;
 
+import com.benhvien.htttbenhvien.dto.request.DoctorScheduleRequest;
 import com.benhvien.htttbenhvien.security.HospitalPrincipal;
 import com.benhvien.htttbenhvien.service.*;
 import java.time.LocalDate;
@@ -57,13 +58,14 @@ public class DoctorScheduleController {
         boolean edit=!"Create".equals(page);
         Integer id=edit?(scheduleId==null?posted:scheduleId):null;
         if (edit && (id==null || (posted!=null && !id.equals(posted)))) throw DoctorVisitService.missing();
+        var request = DoctorScheduleRequest.from(form);
         try {
-            schedules.save(id,form);
+            schedules.save(id,request);
             flash.addFlashAttribute("success",edit?"Cập nhật lịch làm việc thành công!":"Thêm lịch làm việc thành công!");
             return INDEX;
         } catch (IllegalArgumentException ex) {
             var row=new HashMap<String,Object>(form);
-            row.put("IsAvailable",Boolean.parseBoolean(form.get("IsAvailable")));
+            row.put("IsAvailable",request.available());
             row.put("ScheduleId",id);
             model.addAttribute("row",row);
             model.addAttribute("error",ex.getMessage());
