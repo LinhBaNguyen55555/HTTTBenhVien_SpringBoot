@@ -1,11 +1,11 @@
 package com.benhvien.htttbenhvien.controller;
 
-import java.time.LocalDate;
-import java.util.Map;
+import com.benhvien.htttbenhvien.dto.request.BookingRequest;
 import com.benhvien.htttbenhvien.security.HospitalPrincipal;
 import com.benhvien.htttbenhvien.service.PatientBookingService;
+import java.time.LocalDate;
+import java.util.Map;
 import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -13,25 +13,20 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @SitePage
 public class BookingController {
-    private static final String PATIENT = "SELECT PatientID,FullName,Phone,Email,CONVERT(char(10),DOB,23) AS DOB,Gender,CitizenID,BHYT_Code,Address,Occupation,WorkplaceOrSchool FROM dbo.Patients ";
     private final PatientBookingService bookings;
-    private final JdbcClient db;
-    BookingController(PatientBookingService bookings,JdbcClient db) { this.bookings=bookings; this.db=db; }
+
+    BookingController(PatientBookingService bookings) { this.bookings = bookings; }
 
     @GetMapping({"/Booking","/Booking/Index"})
     String index(@AuthenticationPrincipal HospitalPrincipal user,@RequestParam(required=false) Integer khoa,
                  @RequestParam(required=false) Integer doctorId,Model model) {
-        int id=user.patientId();
-        model.addAttribute("patient",db.sql(PATIENT+"WHERE PatientID=:id").param("id",id).query().singleRow());
-        model.addAttribute("relatives",db.sql(PATIENT+"WHERE CreatedByPatientId=:id ORDER BY FullName").param("id",id).query().listOfRows());
-        var doctors=db.sql("SELECT EmpID,DeptID,FullName,Specialty FROM dbo.Employees WHERE JobTitle LIKE N'%Bác sĩ%' ORDER BY FullName").query().listOfRows();
-        model.addAttribute("doctors",doctors);
-        model.addAttribute("departments",db.sql("""
-                SELECT d.DeptID,d.DeptName FROM dbo.Departments d JOIN dbo.DeptTypes t ON t.DeptTypeID=d.DeptTypeID
-                WHERE t.DeptTypeName=N'Lâm sàng' ORDER BY d.DeptName
-                """).query().listOfRows());
-        model.addAttribute("selectedDept",doctorId==null ? khoa : doctors.stream().filter(d->doctorId.equals(d.get("EmpID"))).map(d->d.get("DeptID")).findFirst().orElse(khoa));
-        model.addAttribute("selectedDoctor",doctorId);
+        var page = bookings.page(user.patientId(), khoa, doctorId);
+        model.addAttribute("patient", page.patient());
+        model.addAttribute("relatives", page.relatives());
+        model.addAttribute("doctors", page.doctors());
+        model.addAttribute("departments", page.departments());
+        model.addAttribute("selectedDept", page.selectedDept());
+        model.addAttribute("selectedDoctor", page.selectedDoctor());
         model.addAttribute("today",LocalDate.now());
         return "Booking/Index";
     }
@@ -39,7 +34,7 @@ public class BookingController {
     @PostMapping("/Booking/Index")
     String save(@AuthenticationPrincipal HospitalPrincipal user,@RequestParam Map<String,String> form,Model model,RedirectAttributes flash) {
         try {
-            bookings.book(user.patientId(),form);
+            bookings.book(user.patientId(), BookingRequest.from(form));
             flash.addFlashAttribute("notice","Đặt lịch khám thành công! Chúng tôi sẽ liên hệ xác nhận trong thời gian sớm nhất.");
             return "redirect:/Booking/Index";
         } catch (IllegalArgumentException | java.time.DateTimeException ex) {

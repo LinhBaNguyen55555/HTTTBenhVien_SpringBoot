@@ -23,12 +23,12 @@ public class PatientAvatarController {
 
     @GetMapping("/Admin/Patient/Avatar/{id}")
     ResponseEntity<?> staff(@AuthenticationPrincipal HospitalPrincipal user,@PathVariable int id) throws IOException {
-        return image((String)directory.patient(id,user).get("AvatarUrl"));
+        return image(directory.patient(id,user).AvatarUrl());
     }
 
     @GetMapping("/Profile/Avatar/{id}")
     ResponseEntity<?> family(@AuthenticationPrincipal HospitalPrincipal user,@PathVariable int id) throws IOException {
-        return image(profiles.member(user.patientId(),id).getAvatarUrl());
+        return image(profiles.member(user.patientId(),id).avatarUrl());
     }
 
     private ResponseEntity<?> image(String name) throws IOException {

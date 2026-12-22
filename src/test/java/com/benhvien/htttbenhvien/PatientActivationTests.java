@@ -161,4 +161,77 @@ class PatientActivationTests {
                 .andExpect(model().attribute("formError","Hồ sơ người thân không thuộc tài khoản này."));
         assertThat(number("SELECT COUNT(*) FROM dbo.Patients WHERE PatientID=? AND FullName=?",patient,name)).isOne();
     }
+
+    private int doctorForBooking() {
+        int dept = number("INSERT dbo.Departments(DeptName) OUTPUT inserted.DeptID VALUES(?)", name);
+        return number("INSERT dbo.Employees(FullName,JobTitle,DeptID) OUTPUT inserted.EmpID VALUES(?,N'Bác sĩ',?)", name, dept);
+    }
+
+    @Test void activationAlsoRevokesNotificationAndAvatarAccess() throws Exception {
+        int doctor = doctorForBooking();
+        db.update("""
+                INSERT dbo.Appointments(DoctorID,PatientID,AppDate,TimeSlot,Status)
+                VALUES(?,?,DATEADD(day,2,GETDATE()),'08:00','Confirmed')
+                """, doctor, patient);
+        String path = "/Profile/GetNotifications";
+        mvc.perform(get(path).with(as(Workspace.PATIENT))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data[0].patientId").value(patient))
+                .andExpect(jsonPath("$.data[0].patientName").value(name))
+                .andExpect(jsonPath("$.data[0].time").value("08:00"))
+                .andExpect(jsonPath("$.data[0].phone").doesNotExist());
+        mvc.perform(register(name,phone).param("ActivationCode",issue()))
+                .andExpect(redirectedUrl("/Account/Login"));
+        em.clear();
+        mvc.perform(get(path).with(as(Workspace.PATIENT))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data").isEmpty());
+        mvc.perform(get("/Profile/Avatar/" + patient).with(as(Workspace.PATIENT)))
+                .andExpect(status().isForbidden());
+        assertThat(number("SELECT COUNT(*) FROM dbo.Appointments WHERE PatientID=?",patient)).isOne();
+    }
+
+    @Test void fullSlotDoesNotWriteProfileAndCancellationFreesOnePlace() throws Exception {
+        int doctor = doctorForBooking();
+        LocalDate day = LocalDate.now().plusDays(3);
+        db.update("UPDATE dbo.Patients SET Address=N'Địa chỉ cũ' WHERE PatientID=?",owner);
+        for (int i = 0; i < 15; i++) {
+            int other = number("INSERT dbo.Patients(FullName,DOB,Gender) OUTPUT inserted.PatientID VALUES(?,'19980101',0)",
+                    name + i);
+            db.update("""
+                    INSERT dbo.Appointments(DoctorID,PatientID,AppDate,TimeSlot,Status)
+                    VALUES(?,?,?,'08:00','Confirmed')
+                    """, doctor, other, day);
+        }
+        var booking = post("/Booking/Index").with(as(Workspace.PATIENT)).with(csrf())
+                .param("DoctorId", "" + doctor).param("AppDate", day.toString()).param("TimeSlot", "08:00")
+                .param("Patient.Address", "Địa chỉ mới").param("BookingType","self")
+                .param("SelectedRelativeId","" + patient).param("Patient.PatientID","" + patient);
+        mvc.perform(booking).andExpect(status().isOk())
+                .andExpect(model().attribute("formError", "Khung giờ đã đủ 15 người, vui lòng chọn giờ khác."));
+        assertThat(number("SELECT COUNT(*) FROM dbo.Appointments WHERE PatientID=?",owner)).isZero();
+        assertThat(number("SELECT COUNT(*) FROM dbo.Patients WHERE PatientID=? AND Address=N'Địa chỉ cũ'",owner)).isOne();
+        db.update("UPDATE TOP (1) dbo.Appointments SET Status='Cancelled' WHERE DoctorID=?",doctor);
+        mvc.perform(booking).andExpect(redirectedUrl("/Booking/Index"));
+        assertThat(number("SELECT COUNT(*) FROM dbo.Appointments WHERE PatientID=? AND DoctorID=?",owner,doctor)).isOne();
+        assertThat(number("SELECT COUNT(*) FROM dbo.Patients WHERE PatientID=? AND Address=N'Địa chỉ mới'",owner)).isOne();
+        assertThat(number("SELECT COUNT(*) FROM dbo.Patients WHERE PatientID=? AND Address IS NULL",patient)).isOne();
+    }
+
+    @Test void profileEditDistinguishesOmittedFieldsFromClearedFields() throws Exception {
+        db.update("""
+                UPDATE dbo.Patients SET Email='old@example.org', Occupation=N'Giáo viên', CitizenID=?, BHYT_Code=?
+                WHERE PatientID=?
+                """, phone, "BH" + phone, owner);
+        mvc.perform(post("/Profile/Edit").with(as(Workspace.PATIENT)).with(csrf())
+                .param("PatientID","" + patient).param("FullName","Người đặt hộ").param("Dob","1980-01-01")
+                .param("Gender","true").param("Email","").param("CitizenId","").param("BhytCode",""))
+                .andExpect(redirectedUrl("/Profile/Index"));
+        em.flush();
+        em.clear();
+        assertThat(number("""
+                SELECT COUNT(*) FROM dbo.Patients WHERE PatientID=? AND Email IS NULL AND Occupation=N'Giáo viên'
+                AND CitizenID=? AND BHYT_Code=?
+                """, owner, phone, "BH" + phone)).isOne();
+        unchanged();
+    }
 }

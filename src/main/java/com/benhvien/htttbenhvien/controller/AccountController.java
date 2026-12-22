@@ -1,5 +1,6 @@
 package com.benhvien.htttbenhvien.controller;
 
+import com.benhvien.htttbenhvien.dto.request.RegistrationRequest;
 import com.benhvien.htttbenhvien.security.HospitalPrincipal;
 import com.benhvien.htttbenhvien.service.PatientRegistrationService;
 import org.springframework.dao.DuplicateKeyException;
@@ -25,7 +26,7 @@ public class AccountController {
                   @RequestParam(name="ActivationCode",required=false) String code, org.springframework.ui.Model model,
                   org.springframework.web.servlet.mvc.support.RedirectAttributes flash) {
         if (user != null) return "redirect:/";
-        try { registration.register(name,phone.strip(),password,confirmation,code); }
+        try { registration.register(new RegistrationRequest(name, phone.strip(), password, confirmation, code)); }
         catch (IllegalArgumentException | DuplicateKeyException ex) {
             model.addAttribute("fullName",name);
             model.addAttribute("phoneNumber",phone);

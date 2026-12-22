@@ -3,9 +3,7 @@ package com.benhvien.htttbenhvien.service;
 import com.benhvien.htttbenhvien.dto.response.*;
 import com.benhvien.htttbenhvien.repository.PublicDirectoryRepository;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -51,15 +49,6 @@ public class PublicDirectory {
                 row.DeptName(),avatar.initials(),avatar.path());
     }
 
-    // Danh sách lịch hẹn còn dùng các cột riêng của truy vấn lịch khám.
-    static Map<String,Object> withAvatar(Map<String,Object> row) {
-        var avatar = avatar((String) row.get("AvatarUrl"),(String) row.get("FullName"));
-        var result = new LinkedHashMap<>(row);
-        result.put("initials",avatar.initials());
-        result.put("avatar",avatar.path());
-        return result;
-    }
-
     private record Avatar(String initials, String path) {}
 
     private static Avatar avatar(String name,String displayName) {
@@ -67,12 +56,16 @@ public class PublicDirectory {
         String[] words = fullName.split("\\s+");
         String initials = fullName.isEmpty() ? "D" : words[0].substring(0,1);
         if (words.length > 1) initials += words[words.length-1].substring(0,1);
+        return new Avatar(initials.toUpperCase(java.util.Locale.ROOT), avatarPath(name));
+    }
+
+    static String avatarPath(String name) {
         String path = null;
         if (name != null && !name.isBlank()) {
             if (name.startsWith("https://") || name.startsWith("http://")) path = name;
             else if (!name.contains("/") && !name.contains("\\") && !name.contains(":"))
                 path = "/assets/img/imagedoctor/" + name;
         }
-        return new Avatar(initials.toUpperCase(java.util.Locale.ROOT),path);
+        return path;
     }
 }

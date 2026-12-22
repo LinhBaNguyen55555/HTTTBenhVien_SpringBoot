@@ -1,5 +1,6 @@
 package com.benhvien.htttbenhvien.service;
 
+import com.benhvien.htttbenhvien.repository.ScheduleSql;
 import java.time.LocalDate;
 import java.util.*;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -9,23 +10,12 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class DoctorScheduleService {
     private final JdbcClient db;
-    // Half-hour slots finish at 11:30, 17:30 and 21:00 respectively.
-    static final String ENDED = """
-            (s.WorkDate < CONVERT(date,GETDATE()) OR
-             (s.WorkDate = CONVERT(date,GETDATE()) AND CONVERT(time,GETDATE()) >=
-               CASE s.ShiftType WHEN N'Sáng' THEN '11:30' WHEN N'Chiều' THEN '17:30'
-                    WHEN N'Tối' THEN '21:00' ELSE '23:59:59' END))
-            """;
-    static final String BOOKED = """
-            (SELECT COUNT(*) FROM dbo.Appointments ap WHERE ap.ScheduleID=s.ScheduleID
-             AND (ap.Status IS NULL OR ap.Status NOT IN ('Cancelled','Canceled','Huy','DaHuy',N'Đã hủy')))
-            """;
     private static final String SELECT="""
         SELECT s.ScheduleID,s.DoctorID,CONVERT(char(10),s.WorkDate,23) WorkDate,
                CONVERT(char(10),s.WorkDate,103) date,s.ShiftType,s.IsAvailable,s.MaxAppointments,s.Notes,e.FullName,e.Specialty,
                    CAST(CASE WHEN %s THEN 1 ELSE 0 END AS bit) ended, %s booked
         FROM dbo.DoctorSchedules s JOIN dbo.Employees e ON e.EmpID=s.DoctorID
-        """.formatted(ENDED, BOOKED);
+        """.formatted(ScheduleSql.ENDED, ScheduleSql.BOOKED);
     private static final String DOCTOR="""
         (e.JobTitle LIKE N'%Bác sĩ%' OR e.JobTitle LIKE '%Doctor%' OR EXISTS
          (SELECT 1 FROM dbo.Accounts a WHERE a.EmpID=e.EmpID AND a.RoleName IN (N'Bác sĩ','BacSi','Doctor')))

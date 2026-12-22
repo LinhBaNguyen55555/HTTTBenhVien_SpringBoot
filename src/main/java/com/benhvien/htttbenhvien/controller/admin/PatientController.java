@@ -1,5 +1,6 @@
 package com.benhvien.htttbenhvien.controller.admin;
 
+import com.benhvien.htttbenhvien.dto.request.PatientDirectoryRequest;
 import com.benhvien.htttbenhvien.security.HospitalPrincipal;
 import com.benhvien.htttbenhvien.security.Workspace;
 import com.benhvien.htttbenhvien.service.*;
@@ -29,7 +30,7 @@ public class PatientController {
     String index(@RequestParam(defaultValue="") String searchString,@AuthenticationPrincipal HospitalPrincipal user,Model model) {
         var patients=directory.find(searchString,user);
         model.addAttribute("patients",patients);
-        model.addAttribute("maleCount",patients.stream().filter(row->Boolean.TRUE.equals(row.get("Gender"))).count());
+        model.addAttribute("maleCount",patients.stream().filter(row->Boolean.TRUE.equals(row.Gender())).count());
         model.addAttribute("searchString",searchString);
         return VIEWS+"Index";
     }
@@ -71,7 +72,7 @@ public class PatientController {
         Integer id=edit?(patientId==null?posted:patientId):null;
         if (edit && (id==null || (posted!=null && !id.equals(posted)))) throw DoctorVisitService.missing();
         try {
-            directory.save(id,user,form,photo);
+            directory.save(id, user, PatientDirectoryRequest.from(form), photo);
             flash.addFlashAttribute("success",edit?"Cập nhật hồ sơ bệnh nhân thành công!":"Thêm hồ sơ bệnh nhân thành công!");
             return INDEX;
         } catch (IllegalArgumentException|DataIntegrityViolationException|IOException ex) {
@@ -79,7 +80,7 @@ public class PatientController {
             if (edit) {
                 var original=directory.patient(id,user);
                 values.put("PatientID",id);values.put("PatientId",id);
-                values.put("PatientCode",original.get("PatientCode"));values.put("AvatarUrl",original.get("AvatarUrl"));
+                values.put("PatientCode",original.PatientCode());values.put("AvatarUrl",original.AvatarUrl());
             }
             model.addAttribute("p",values);
             model.addAttribute("error",ex instanceof IllegalArgumentException?ex.getMessage():

@@ -1,7 +1,8 @@
 package com.benhvien.htttbenhvien.service;
 
+import com.benhvien.htttbenhvien.dto.request.ProfileUpdateRequest;
 import com.benhvien.htttbenhvien.entity.Patient;
-import jakarta.persistence.EntityManager;
+import com.benhvien.htttbenhvien.repository.PatientProfileRepository;
 import java.io.IOException;
 import java.nio.file.*;
 import java.time.LocalDate;
@@ -17,10 +18,10 @@ import org.springframework.web.multipart.MultipartFile;
 @Service
 public class PatientProfileEditor {
     private final Path directory;
-    private final EntityManager em;
+    private final PatientProfileRepository profiles;
 
-    public PatientProfileEditor(EntityManager em, @Value("${hospital.patient-avatars:.local/patient-avatars}") Path directory) {
-        this.em = em;
+    public PatientProfileEditor(PatientProfileRepository profiles, @Value("${hospital.patient-avatars:.local/patient-avatars}") Path directory) {
+        this.profiles = profiles;
         this.directory = directory.toAbsolutePath().normalize();
     }
 
@@ -31,29 +32,27 @@ public class PatientProfileEditor {
     }
 
     @Transactional(rollbackFor=IOException.class)
-    public void update(int owner, String fullName, LocalDate dob, boolean gender, Map<String,String> input,
-                       MultipartFile photo) throws IOException {
+    public void update(int owner, ProfileUpdateRequest input, MultipartFile photo) throws IOException {
+        String fullName = input.fullName();
+        LocalDate dob = input.dob();
+        boolean gender = input.gender();
         if (fullName == null || fullName.isBlank()) throw new IllegalArgumentException("Vui lòng nhập Họ và tên.");
         if (dob == null) throw new IllegalArgumentException("Vui lòng nhập ngày sinh.");
-        String citizen = field(input.get("CitizenId"),20);
-        String insurance = field(input.get("BhytCode"),20);
+        String citizen = field(input.citizenId(),20);
+        String insurance = field(input.bhytCode(),20);
         if (citizen != null || insurance != null) {
-            var conflicts = em.createQuery("""
-                    select p.patientId from Patient p where p.patientId <> :owner
-                    and (p.citizenId = :citizen or p.bhytCode = :insurance)
-                    """, Integer.class).setParameter("owner",owner).setParameter("citizen",citizen)
-                    .setParameter("insurance",insurance).setMaxResults(1).getResultList();
-            if (!conflicts.isEmpty()) throw new IllegalArgumentException("CCCD/CMND hoặc mã thẻ BHYT đã được sử dụng.");
+            if (profiles.identifiersInUse(owner, citizen, insurance))
+                throw new IllegalArgumentException("CCCD/CMND hoặc mã thẻ BHYT đã được sử dụng.");
         }
-        Patient p = em.find(Patient.class, owner);
+        Patient p = profiles.find(owner);
         if (citizen != null) p.setCitizenId(citizen);
         if (insurance != null) p.setBhytCode(insurance);
         p.setFullName(field(fullName,100)); p.setDateOfBirth(dob); p.setGender(gender);
-        if (input.containsKey("Email")) p.setEmail(field(input.get("Email"),100));
-        if (input.containsKey("Address")) p.setAddress(field(input.get("Address"),255));
-        if (input.containsKey("Occupation")) p.setOccupation(field(input.get("Occupation"),200));
-        if (input.containsKey("WorkplaceOrSchool")) p.setWorkplaceOrSchool(field(input.get("WorkplaceOrSchool"),500));
-        if (input.containsKey("PersonalMedicalHistory")) p.setPersonalMedicalHistory(input.get("PersonalMedicalHistory"));
+        if (input.email() != null) p.setEmail(field(input.email(),100));
+        if (input.address() != null) p.setAddress(field(input.address(),255));
+        if (input.occupation() != null) p.setOccupation(field(input.occupation(),200));
+        if (input.workplaceOrSchool() != null) p.setWorkplaceOrSchool(field(input.workplaceOrSchool(),500));
+        if (input.personalMedicalHistory() != null) p.setPersonalMedicalHistory(input.personalMedicalHistory());
         if (photo != null && !photo.isEmpty()) p.setAvatarUrl(savePhoto(owner,photo));
     }
 

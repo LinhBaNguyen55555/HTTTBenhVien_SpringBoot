@@ -1,5 +1,7 @@
 package com.benhvien.htttbenhvien.controller.admin;
 
+import com.benhvien.htttbenhvien.dto.request.AppointmentRequest;
+import com.benhvien.htttbenhvien.dto.response.AppointmentOptions;
 import com.benhvien.htttbenhvien.security.HospitalPrincipal;
 import com.benhvien.htttbenhvien.service.*;
 import java.util.*;
@@ -23,7 +25,7 @@ public class AppointmentController {
                  @AuthenticationPrincipal HospitalPrincipal user,Model model) {
         var rows=visits.list(searchString,statusFilter,user);
         var counts=new HashMap<String,Integer>();
-        for(var row:rows) counts.merge(Objects.toString(row.get("Status"),""),1,Integer::sum);
+        for(var row:rows) counts.merge(Objects.toString(row.Status(),""),1,Integer::sum);
         model.addAttribute("rows",rows);
         model.addAttribute("counts",counts);
         model.addAttribute("statusFilter",statusFilter);
@@ -36,10 +38,15 @@ public class AppointmentController {
         return visits.slots(scheduleId,user);
     }
 
+    private void options(Model model, AppointmentOptions options) {
+        model.addAttribute("patients", options.patients());
+        model.addAttribute("schedules", options.schedules());
+    }
+
     @GetMapping("/Create")
     String create(@AuthenticationPrincipal HospitalPrincipal user,Model model) {
         model.addAttribute("row",Map.of());
-        model.addAllAttributes(visits.options(false,null,user));
+        options(model, visits.options(false,null,user));
         return VIEWS+"Create";
     }
 
@@ -50,7 +57,7 @@ public class AppointmentController {
         if (key==null) throw DoctorVisitService.missing();
         var row=visits.get(key,user);
         model.addAttribute("row",row);
-        if ("Edit".equals(page)) model.addAllAttributes(visits.options(true,(Integer)row.get("ScheduleID"),user));
+        if ("Edit".equals(page)) options(model, visits.options(true,row.ScheduleId(),user));
         return VIEWS+page;
     }
 
@@ -62,14 +69,14 @@ public class AppointmentController {
         Integer id=edit?(appId==null?posted:appId):null;
         if (edit && (id==null || (posted!=null && !id.equals(posted)))) throw DoctorVisitService.missing();
         try {
-            visits.save(id,form,user);
+            visits.save(id, AppointmentRequest.from(form), user);
             flash.addFlashAttribute("success",edit?"Cập nhật lịch hẹn thành công!":"Thêm lịch hẹn thành công!");
             return INDEX;
         } catch(IllegalArgumentException|DataIntegrityViolationException ex) {
             var row=new HashMap<String,Object>(form);
             row.put("AppId",id);
-            Integer existing=edit?(Integer)visits.get(id,user).get("ScheduleID"):null;
-            model.addAllAttributes(visits.options(edit,existing,user));
+            Integer existing=edit?visits.get(id,user).ScheduleId():null;
+            options(model, visits.options(edit,existing,user));
             model.addAttribute("row",row);
             model.addAttribute("error",ex instanceof IllegalArgumentException?ex.getMessage():"Vui lòng kiểm tra thông tin lịch hẹn.");
             return VIEWS+(edit?"Edit":"Create");
