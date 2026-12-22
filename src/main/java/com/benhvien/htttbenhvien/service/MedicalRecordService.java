@@ -83,6 +83,10 @@ public class MedicalRecordService {
         if (db.sql("SELECT COUNT(*) FROM dbo.Employees WHERE EmpID=:doctor AND (JobTitle=N'Bác sĩ' OR EmpID=:old OR EmpID=:scoped)")
                 .param("doctor",doctor).param("old",old.get("DoctorID")).param("scoped",scope(user)).query(Integer.class).single()!=1)
             throw new IllegalArgumentException("Bác sĩ không có trong danh sách.");
+        if (id!=null && !patient.equals(old.get("PatientID")) &&
+            db.sql("SELECT COUNT(*) FROM dbo.Invoices WITH(HOLDLOCK) WHERE RecordID=?")
+                .param(id).query(Integer.class).single()>0)
+            throw new IllegalArgumentException("Không thể đổi bệnh nhân của bệnh án đã có hóa đơn.");
         if (appointment!=null && db.sql("SELECT COUNT(*) FROM dbo.Appointments WITH(HOLDLOCK) WHERE AppID=? AND DoctorID=? AND PatientID=?")
                 .param(appointment).param(doctor).param(patient).query(Integer.class).single()!=1)
             throw new IllegalArgumentException("Lịch hẹn không thuộc bệnh nhân và bác sĩ đã chọn.");

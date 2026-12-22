@@ -90,7 +90,7 @@ public class InvoiceService {
         if (id!=null && !lock(id)) throw DoctorVisitService.missing();
         String record=form.getFirst("RecordId"),patient=form.getFirst("PatientId");
         if (record==null || record.isBlank() || patient==null || patient.isBlank() ||
-            db.sql("SELECT COUNT(*) FROM dbo.MedicalRecords WHERE RecordID=TRY_CONVERT(int,?) AND PatientID=TRY_CONVERT(int,?)")
+            db.sql("SELECT COUNT(*) FROM dbo.MedicalRecords WITH(HOLDLOCK) WHERE RecordID=TRY_CONVERT(int,?) AND PatientID=TRY_CONVERT(int,?)")
               .param(record).param(patient).query(Integer.class).single()!=1)
             throw new IllegalArgumentException("Vui lòng chọn bệnh án của bệnh nhân lập hóa đơn.");
         var existing=db.sql("SELECT InvoiceID FROM dbo.Invoices WITH(UPDLOCK,HOLDLOCK) WHERE RecordID=?").param(record).query(Integer.class).list();

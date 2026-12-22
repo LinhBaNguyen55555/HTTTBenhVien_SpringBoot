@@ -32,6 +32,8 @@ public class DoctorBilling {
                     OUTPUT inserted.InvoiceID VALUES(?,?,0,0,0,0,'ChuaChot',N'Tiền mặt',N'Hóa đơn tự động sinh từ Bàn khám')
                     """).param(patient).param(record).query(Integer.class).single();
         } else {
+            if (!Objects.equals(bill.get("PatientID"),patient))
+                throw new IllegalArgumentException("Hóa đơn không thuộc bệnh nhân của bệnh án này.");
             String status=Objects.toString(bill.get("Status"),"");
             if (serviceChange && PAID.contains(status)) {
                 throw new IllegalArgumentException("Hóa đơn đã thanh toán. Vui lòng liên hệ quầy Thu ngân để làm thủ tục hoàn trả nếu cần.");

@@ -210,6 +210,22 @@ class CashierWorkspaceTests {
                 .andExpect(status().isOk()).andExpect(content().string(containsString(message)));
     }
 
+    @Test void createAndEditRejectAnotherPatientsRecord() throws Exception {
+        int id=invoice("Pending");
+        int other=db.queryForObject("INSERT dbo.Patients(FullName,DOB,Gender) OUTPUT inserted.PatientID VALUES(?,'19800101',1)",Integer.class,name+" B");
+        int record=db.queryForObject("SELECT RecordID FROM dbo.Invoices WHERE InvoiceID=?",Integer.class,id);
+        int free=db.queryForObject("INSERT dbo.MedicalRecords(PatientID,DoctorID) OUTPUT inserted.RecordID SELECT PatientID,DoctorID FROM dbo.MedicalRecords WHERE RecordID=?",Integer.class,record);
+        for (String action : List.of("Create","Edit/"+id)) {
+            mvc.perform(post("/Admin/Invoice/"+action).with(cashier).with(csrf())
+                    .param("PatientId",""+other).param("RecordId",""+(action.equals("Create")?free:record))
+                    .param("Status","ChuaThanhToan").param("ItemNames","Khám").param("ItemQuantities","1").param("ItemPrices","150000"))
+                    .andExpect(flash().attribute("error","Vui lòng chọn bệnh án của bệnh nhân lập hóa đơn."));
+        }
+        assertThat(db.queryForObject("SELECT COUNT(*) FROM dbo.Invoices WHERE RecordID=?",Integer.class,free)).isZero();
+        assertThat(db.queryForObject("SELECT COUNT(*) FROM dbo.Invoices WHERE InvoiceID=? AND RecordID=? AND PatientID=? AND TotalAmount=250000",
+                Integer.class,id,record,patient)).isOne();
+    }
+
     @Test void invoiceEditRejectsExcessReductionBeforeChangingHeaderOrLines() throws Exception {
         int id=invoice("Pending");
         int record=db.queryForObject("SELECT RecordID FROM dbo.Invoices WHERE InvoiceID=?",Integer.class,id);

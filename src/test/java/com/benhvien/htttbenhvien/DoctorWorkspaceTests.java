@@ -347,6 +347,31 @@ class DoctorWorkspaceTests {
         assertThat(number("SELECT COUNT(*) FROM dbo.MedicalRecords WHERE AppointmentID=?",app)).isOne();
     }
 
+    private MockHttpServletRequestBuilder editOwner(int id,int owner) {
+        return post("/Admin/MedicalRecord/Edit/"+id).with(staff).with(csrf())
+                .param("RecordId",""+id).param("PatientId",""+owner).param("DoctorId",""+doctor)
+                .param("VisitDate","2026-10-12").param("Symptoms","Sau khám").param("Diagnosis",name);
+    }
+
+    @Test void billedRecordRejectsReassignmentButAcceptsClinicalEdits() throws Exception {
+        int other=number("INSERT dbo.Patients(FullName,DOB,Gender) OUTPUT inserted.PatientID VALUES(?,'19800101',1)",name+" B");
+        int id=number("INSERT dbo.MedicalRecords(PatientID,DoctorID) OUTPUT inserted.RecordID VALUES(?,?)",patient,doctor);
+        db.update("INSERT dbo.Invoices(PatientID,RecordID,Status,TotalAmount) VALUES(?,?,'Paid',250000)",patient,id);
+        mvc.perform(editOwner(id,other)).andExpect(status().isOk())
+                .andExpect(model().attribute("error","Không thể đổi bệnh nhân của bệnh án đã có hóa đơn."));
+        assertThat(number("SELECT PatientID FROM dbo.MedicalRecords WHERE RecordID=?",id)).isEqualTo(patient);
+        assertThat(number("SELECT PatientID FROM dbo.Invoices WHERE RecordID=?",id)).isEqualTo(patient);
+        mvc.perform(editOwner(id,patient)).andExpect(flash().attributeExists("success"));
+        assertThat(number("SELECT COUNT(*) FROM dbo.MedicalRecords WHERE RecordID=? AND PatientID=? AND Diagnosis=?",id,patient,name)).isOne();
+    }
+
+    @Test void unbilledRecordWithoutAppointmentCanStillBeCorrected() throws Exception {
+        int other=number("INSERT dbo.Patients(FullName,DOB,Gender) OUTPUT inserted.PatientID VALUES(?,'19800101',1)",name+" B");
+        int id=number("INSERT dbo.MedicalRecords(PatientID,DoctorID) OUTPUT inserted.RecordID VALUES(?,?)",patient,doctor);
+        mvc.perform(editOwner(id,other)).andExpect(flash().attributeExists("success"));
+        assertThat(number("SELECT PatientID FROM dbo.MedicalRecords WHERE RecordID=?",id)).isEqualTo(other);
+    }
+
     @Test void manageMedicalRecordsThroughOriginalMvcForms() throws Exception {
         String path="/Admin/MedicalRecord/";
         mvc.perform(get(path+"Create").with(staff)).andExpect(status().isOk())
