@@ -23,15 +23,21 @@ public class DepartmentController {
     public DepartmentController(JdbcClient db,CatalogStore store) { this.db=db; this.store=store; }
 
     @GetMapping({"","/Index"})
-    String index(@RequestParam(defaultValue="") String searchString,Model model) {
+    String index(@RequestParam(defaultValue="") String searchString,
+                 @RequestParam(required=false) Integer deptTypeId,Model model) {
         model.addAttribute("rows",db.sql("""
                 SELECT d.*, t.DeptTypeName DeptTypeIDLabel, CASE t.DeptTypeName WHEN N'Lâm sàng' THEN 'badge-primary'
                     WHEN N'Cận lâm sàng' THEN 'badge-success' WHEN N'Hỗ trợ' THEN 'badge-warning' ELSE 'badge-secondary' END badge,
                     (SELECT COUNT(*) FROM dbo.Employees e WHERE e.DeptID=d.DeptID) employeeCount,
                     (SELECT COUNT(*) FROM dbo.Rooms r WHERE r.DeptID=d.DeptID) roomCount FROM dbo.Departments d
-                LEFT JOIN dbo.DeptTypes t ON t.DeptTypeID=d.DeptTypeID WHERE :q='' OR CHARINDEX(:q,d.DeptName)>0 ORDER BY d.DeptID
-                """).param("q",searchString).query().listOfRows());
+                LEFT JOIN dbo.DeptTypes t ON t.DeptTypeID=d.DeptTypeID
+                WHERE (:q='' OR CHARINDEX(:q,d.DeptName)>0)
+                  AND (:typeId IS NULL OR d.DeptTypeID=:typeId)
+                ORDER BY d.DeptID
+                """).param("q",searchString).param("typeId",deptTypeId).query().listOfRows());
         model.addAttribute("searchString",searchString);
+        model.addAttribute("deptTypeId",deptTypeId);
+        model.addAttribute("types",store.options(DEPARTMENT).get("DeptTypeID"));
         return VIEWS+"Index";
     }
 

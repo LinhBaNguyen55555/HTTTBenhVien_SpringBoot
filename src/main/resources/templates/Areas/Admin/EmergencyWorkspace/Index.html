@@ -77,7 +77,7 @@
                 <h5 class="modal-title font-weight-bold" id="triageRegisterModalLabel">
                     <i class="fas fa-ambulance mr-2"></i> Tiếp nhận và phân loại cấp cứu
                 </h5>
-                <button type="button" class="close text-white" data-dismiss="alert" aria-label="Close" onclick="$('#triageRegisterModal').modal('hide')">
+                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
                     <span aria-hidden="true">&times;</span>
                 </button>
             </div>
@@ -107,14 +107,14 @@
                         </div>
                         <div class="col-md-3">
                             <label class="font-weight-bold small text-muted">Giới tính <span class="text-danger">*</span></label>
-                            <select class="form-control form-control-lg border-0 shadow-sm" name="Gender" style="background: #f8f9fa;">
+                            <select class="form-control form-control-lg border-0 shadow-sm" id="Gender" name="Gender" style="background: #f8f9fa;">
                                 <option value="true">Nam</option>
                                 <option value="false">Nữ</option>
                             </select>
                         </div>
                         <div class="col-md-3">
                             <label class="font-weight-bold small text-muted">Tuổi ước lượng / Tuổi thực <span class="text-danger">*</span></label>
-                            <input type="number" class="form-control form-control-lg border-0 shadow-sm" name="Age" placeholder="VD: 30" style="background: #f8f9fa;" required>
+                            <input type="number" class="form-control form-control-lg border-0 shadow-sm" id="Age" name="Age" placeholder="VD: 30" min="0" max="150" style="background: #f8f9fa;" required>
                         </div>
                     </div>
 
@@ -130,7 +130,7 @@
                         </div>
                         <div class="col-md-6">
                             <label class="font-weight-bold small text-muted">Địa chỉ cư trú</label>
-                            <input type="text" class="form-control form-control-lg border-0 shadow-sm" name="Address" placeholder="Địa chỉ" style="background: #f8f9fa;">
+                            <input type="text" class="form-control form-control-lg border-0 shadow-sm" id="Address" name="Address" placeholder="Địa chỉ" style="background: #f8f9fa;">
                         </div>
                     </div>
 
@@ -309,7 +309,10 @@
             if (data.success) {
                 lookedUpName = data.fullName;
                 name.value = data.fullName;
-                alert('Tìm thấy bệnh nhân: ' + data.fullName);
+                if (data.age != null) document.getElementById('Age').value = data.age;
+                if (data.gender != null) document.getElementById('Gender').value = String(data.gender);
+                if (data.address != null) document.getElementById('Address').value = data.address;
+                alert('Tìm thấy bệnh nhân: ' + data.fullName + (data.patientCode ? ' (' + data.patientCode + ')' : ''));
             } else if (data.ambiguous) {
                 alert('Nhiều hồ sơ cùng số điện thoại. Vui lòng xác minh danh tính trước khi tiếp nhận theo số này.');
             } else {

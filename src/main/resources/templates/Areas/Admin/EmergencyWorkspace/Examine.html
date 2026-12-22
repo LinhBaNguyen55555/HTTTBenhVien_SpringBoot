@@ -91,7 +91,7 @@
     }
 </style>
 
-<div class="container-fluid examine-container mt-4">
+<div class="container-fluid examine-container mt-4" th:with="finished=${r.RecordType != 'Cấp cứu'}">
     
     <!-- Top Patient Info Banner -->
     <div class="card-premium emergency-identity p-3 mb-4">
@@ -112,16 +112,22 @@
                         🚑 CẤP CỨU (MỨC [[${r.TriageLevel}]])
                     </div>
                 </th:block>
+                <span th:if="${finished}" class="badge badge-secondary py-1 px-3 text-uppercase small">
+                    [[${r.RecordType}]]
+                </span>
             </div>
             
             <div class="d-flex gap-2">
-                <button class="btn btn-outline-primary btn-sm rounded-pill font-weight-bold" data-toggle="modal" data-target="#identifyPatientModal">
+                <button th:unless="${finished}" class="btn btn-outline-primary btn-sm rounded-pill font-weight-bold" data-toggle="modal" data-target="#identifyPatientModal">
                     <i class="fas fa-id-card mr-1"></i> Cập nhật danh tính
                 </button>
                 <a href="/Admin/EmergencyWorkspace/Index" class="btn btn-outline-secondary btn-sm rounded-pill font-weight-bold">
                     <i class="fas fa-arrow-left mr-1"></i> Bàn Triage
                 </a>
             </div>
+        </div>
+        <div th:if="${finished}" class="alert alert-info mb-0 mt-3 py-2 small">
+            <i class="fas fa-lock mr-1"></i> Hồ sơ đã kết thúc xử lý cấp cứu (<strong>[[${r.RecordType}]]</strong>) — Chế độ chỉ xem.
         </div>
 
         <div class="row mt-3 border-top pt-3 small text-muted">
@@ -185,15 +191,15 @@
                     </div>
 
                     <!-- Add new vital reading form -->
-                    <button class="btn btn-outline-danger btn-block btn-sm" data-toggle="collapse" data-target="#addVitalsForm">
+                    <button th:unless="${finished}" class="btn btn-outline-danger btn-block btn-sm" data-toggle="collapse" data-target="#addVitalsForm">
                         <i class="fas fa-plus mr-1"></i> Ghi sinh hiệu mới
                     </button>
 
-                    <div class="collapse mt-3" id="addVitalsForm">
+                    <div th:unless="${finished}" class="collapse mt-3" id="addVitalsForm">
                         <form th:action="@{/Admin/EmergencyWorkspace/SaveRecord}" method="post" class="border-top pt-3">
  <input type="hidden" name="section" value="vitals">
                             
-                            <input type="hidden" name="RecordId" th:value="${r.RecordId}">
+                            <input type="hidden" name="RecordId" th:value="${r.RecordID}">
                             <input type="hidden" name="Symptoms" th:value="${r.Symptoms}">
                             <input type="hidden" name="Diagnosis" th:value="${r.Diagnosis}">
                             <input type="hidden" name="Conclusion" th:value="${r.Conclusion}">
@@ -209,15 +215,15 @@
                                 </div>
                                 <div class="col-6 mb-2">
                                     <label class="small font-weight-bold">Mạch (bpm)</label>
-                                    <input type="number" class="form-control form-control-sm" name="PulseRate" th:value="${r.PulseRate}" placeholder="80">
+                                    <input type="number" class="form-control form-control-sm" name="PulseRate" th:value="${r.PulseRate}" min="0" max="300" placeholder="80">
                                 </div>
                                 <div class="col-6 mb-2">
                                     <label class="small font-weight-bold">Nhiệt (°C)</label>
-                                    <input type="number" step="0.1" class="form-control form-control-sm" name="Temperature" th:value="${r.Temperature}" placeholder="37.0">
+                                    <input type="number" step="0.1" class="form-control form-control-sm" name="Temperature" th:value="${r.Temperature}" min="25" max="45" placeholder="37.0">
                                 </div>
                                 <div class="col-6 mb-2">
                                     <label class="small font-weight-bold">SpO2 (%)</label>
-                                    <input type="number" class="form-control form-control-sm" name="SpO2" th:value="${r.SpO2}" placeholder="98">
+                                    <input type="number" class="form-control form-control-sm" name="SpO2" th:value="${r.SpO2}" min="0" max="100" placeholder="98">
                                 </div>
                             </div>
                             <button type="submit" class="btn btn-danger btn-sm btn-block mt-2">Lưu chỉ số</button>
@@ -260,7 +266,7 @@
                     <form th:action="@{/Admin/EmergencyWorkspace/SaveRecord}" method="post">
  <input type="hidden" name="section" value="clinical">
                         
-                        <input type="hidden" name="RecordId" th:value="${r.RecordId}">
+                        <input type="hidden" name="RecordId" th:value="${r.RecordID}">
                         
                         <!-- Auto-fill values from current sinh hiệu to prevent overwriting them -->
                         <input type="hidden" name="BloodPressure" th:value="${r.BloodPressure}">
@@ -292,7 +298,7 @@
                             </div>
                             <div class="col-md-6">
                                 <label class="font-weight-bold small text-muted">Loại hình bệnh án</label>
-                                <input type="text" class="form-control text-danger font-weight-bold" name="RecordType" value="Cấp cứu" readonly style="background: #fff5f5;">
+                                <input type="text" class="form-control text-danger font-weight-bold" name="RecordType" th:value="${r.RecordType}" readonly style="background: #fff5f5;">
                             </div>
                         </div>
 
@@ -306,7 +312,7 @@
                             <input type="text" class="form-control form-control-premium text-primary font-weight-bold" name="Conclusion" th:value="${r.Conclusion}" placeholder="Kết luận: VD Bệnh nhân tỉnh táo, cơn đau giảm...">
                         </div>
 
-                        <button type="submit" class="btn btn-danger btn-block font-weight-bold py-2 shadow-sm" style="border-radius: 8px;">
+                        <button th:unless="${finished}" type="submit" class="btn btn-danger btn-block font-weight-bold py-2 shadow-sm" style="border-radius: 8px;">
                             <i class="fas fa-save mr-2"></i> LƯU HỒ SƠ LÂM SÀNG
                         </button>
                     </form>
@@ -356,6 +362,16 @@
                                                 <th:block th:unless="${!#strings.isEmpty(rs.ResultValue)}">
                                                     <span class="text-muted italic">Đang đợi kết quả...</span>
                                                 </th:block>
+                                                <div th:if="${rs.imageLinks != null and !#lists.isEmpty(rs.imageLinks)}" class="mt-1 d-flex flex-wrap gap-1">
+                                                    <a th:each="imgUrl, st : ${rs.imageLinks}" th:href="${imgUrl}" target="_blank" rel="noopener" class="badge badge-info mr-1 mb-1">
+                                                        <i class="fas fa-image mr-1"></i>Ảnh [[${st.index + 1}]]
+                                                    </a>
+                                                </div>
+                                                <form th:if="${!finished and !paid and rs.displayStatus == 'Chờ thực hiện'}" th:action="@{/Admin/EmergencyWorkspace/DeleteEmergencyService}" method="post" class="d-inline ml-1" onsubmit="return confirm('Hủy chỉ định cận lâm sàng này?');">
+                                                    <input type="hidden" name="RecordId" th:value="${r.RecordID}">
+                                                    <input type="hidden" name="rsId" th:value="${rs.RsId}">
+                                                    <button type="submit" class="btn btn-xs btn-outline-danger py-0 px-1" title="Hủy chỉ định chưa thực hiện"><i class="fas fa-times"></i> Hủy</button>
+                                                </form>
                                             </td>
                                         </tr>
                                     </th:block>
@@ -376,16 +392,16 @@
             <div class="card-premium">
                 <div class="card-header text-primary"><i class="fas fa-prescription mr-2"></i> Chỉ định dịch vụ cận lâm sàng khẩn</div>
                 <div class="card-body p-3">
-                    <form th:unless="${paid}" th:action="@{/Admin/EmergencyWorkspace/AddEmergencyService}" method="post">
+                    <form th:unless="${finished or paid}" th:action="@{/Admin/EmergencyWorkspace/AddEmergencyService}" method="post">
                         
-                        <input type="hidden" name="RecordId" th:value="${r.RecordId}">
+                        <input type="hidden" name="RecordId" th:value="${r.RecordID}">
                         
                         <div class="form-group mb-2">
                             <label class="small font-weight-bold">Dịch vụ CLS</label>
                             <select class="form-control form-control-sm select2" name="ServiceId" required>
                                 <option value="">-- Chọn xét nghiệm / Siêu âm --</option>
                                 <th:block th:each="svc : ${services}">
-                                    <option th:value="${svc.ServiceId}">[[${svc.ServiceName}]] ([[${#numbers.formatDecimal(svc.BasePrice ?: 0,1,'POINT',0,'COMMA')}]] VNĐ)</option>
+                                    <option th:value="${svc.ServiceID}">[[${svc.ServiceName}]] ([[${#numbers.formatDecimal(svc.BasePrice ?: 0,1,'POINT',0,'COMMA')}]] VNĐ)</option>
                                 </th:block>
                             </select>
                         </div>
@@ -397,6 +413,9 @@
                             <i class="fas fa-plus mr-1"></i> Chỉ định CLS gấp
                         </button>
                     </form>
+                    <div th:if="${finished or paid}" class="alert alert-light border text-muted small mb-0">
+                        <i class="fas fa-info-circle mr-1"></i> [[${finished ? 'Hồ sơ đã hoàn tất xử lý cấp cứu — không thể chỉ định thêm CLS.' : 'Hóa đơn cấp cứu đã thanh toán — không thể chỉ định thêm trên hóa đơn này.'}]]
+                    </div>
                 </div>
             </div>
 
@@ -404,25 +423,25 @@
             <div class="card-premium">
                 <div class="card-header text-warning" style="color: #d4ac0d !important;"><i class="fas fa-capsules mr-2"></i> Kê đơn thuốc cấp cứu khẩn</div>
                 <div class="card-body p-3">
-                    <form th:unless="${paid}" th:action="@{/Admin/EmergencyWorkspace/AddPrescription}" method="post" id="medicinePrescriptionForm">
+                    <form th:unless="${finished or paid}" th:action="@{/Admin/EmergencyWorkspace/AddPrescription}" method="post" id="medicinePrescriptionForm">
                         
-                        <input type="hidden" name="RecordId" th:value="${r.RecordId}">
+                        <input type="hidden" name="RecordId" th:value="${r.RecordID}">
 
                         <div id="medicineRowsContainer">
                             <div class="row medicine-row mb-2">
                                 <div class="col-7 pr-1">
-                                    <select class="form-control form-control-sm medicine-select" name="MedicineIds" style="width:100%;">
+                                    <select class="form-control form-control-sm medicine-select" name="MedicineIds" style="width:100%;" required>
                                         <option value="">-- Chọn thuốc --</option>
                                         <th:block th:each="med : ${medicines}">
-                                            <option th:value="${med.MedicineId}">[[${med.MedicineName}]] ([[${#numbers.formatDecimal(med.Price ?: 0,1,'POINT',0,'COMMA')}]] đ)</option>
+                                            <option th:if="${(med.StockQuantity ?: 0) > 0}" th:value="${med.MedicineID}">[[${med.MedicineName}]] ([[${#numbers.formatDecimal(med.Price ?: 0,1,'POINT',0,'COMMA')}]] đ - Tồn: [[${med.StockQuantity ?: 0}]])</option>
                                         </th:block>
                                     </select>
                                 </div>
                                 <div class="col-2 px-1">
-                                    <input type="number" class="form-control form-control-sm" name="Quantities" placeholder="SL" min="1" value="1">
+                                    <input type="number" class="form-control form-control-sm" name="Quantities" placeholder="SL" min="1" value="1" required>
                                 </div>
                                 <div class="col-3 pl-1">
-                                    <input type="text" class="form-control form-control-sm" name="Dosages" placeholder="Liều lượng">
+                                    <input type="text" class="form-control form-control-sm" name="Dosages" placeholder="Liều lượng" required>
                                 </div>
                             </div>
                         </div>
@@ -435,6 +454,9 @@
                             <i class="fas fa-pills mr-1"></i> Kê đơn khẩn cấp
                         </button>
                     </form>
+                    <div th:if="${finished or paid}" class="alert alert-light border text-muted small mb-0">
+                        <i class="fas fa-info-circle mr-1"></i> [[${finished ? 'Hồ sơ đã hoàn tất xử lý cấp cứu — không thể kê đơn mới.' : 'Hóa đơn cấp cứu đã thanh toán — không thể kê thêm đơn thuốc.'}]]
+                    </div>
                 </div>
             </div>
 
@@ -456,14 +478,14 @@
                                             <a th:href="@{/Admin/PharmacyWorkspace/PrintPrescription/{id}(id=${p.PrescriptionID})}" target="_blank" class="btn btn-xs btn-outline-primary" style="padding: 0.15rem 0.3rem; font-size: 0.7rem;" title="In đơn thuốc">
                                                 <i class="fas fa-print"></i>
                                             </a>
-                                            <button type="button" th:unless="${paid}" class="btn btn-xs btn-outline-warning btn-edit-prescription" 
+                                            <button type="button" th:unless="${finished or paid}" class="btn btn-xs btn-outline-warning btn-edit-prescription"
                                                     th:data-id="${p.PrescriptionID}" 
                                                     th:attr="data-details=${rxJson[p.PrescriptionID]}" 
                                                     style="padding: 0.15rem 0.3rem; font-size: 0.7rem;"
                                                     title="Sửa đơn thuốc">
                                                 <i class="fas fa-edit"></i>
                                             </button>
-                                            <button type="button" th:unless="${paid}" class="btn btn-xs btn-outline-danger btn-delete-prescription" 
+                                            <button type="button" th:unless="${finished or paid}" class="btn btn-xs btn-outline-danger btn-delete-prescription"
                                                     th:data-id="${p.PrescriptionID}" 
                                                     style="padding: 0.15rem 0.3rem; font-size: 0.7rem;"
                                                     title="Xóa đơn thuốc">
@@ -511,7 +533,13 @@
                                 </div>
                             </th:block>
 
-                            <div class="badge badge-danger text-uppercase font-weight-bold py-1 px-3 d-block text-center mt-3" style="font-size: 0.8rem;">
+                            <div th:if="${paid}" class="badge badge-success text-uppercase font-weight-bold py-1 px-3 d-block text-center mt-3" style="font-size: 0.8rem;">
+                                TRẠNG THÁI: ĐÃ THANH TOÁN
+                            </div>
+                            <div th:if="${!paid and r.InvoiceStatus == 'ChuaThanhToan'}" class="badge badge-warning text-uppercase font-weight-bold py-1 px-3 d-block text-center mt-3" style="font-size: 0.8rem;">
+                                TRẠNG THÁI: CHỜ THANH TOÁN
+                            </div>
+                            <div th:if="${!paid and r.InvoiceStatus != 'ChuaThanhToan'}" class="badge badge-danger text-uppercase font-weight-bold py-1 px-3 d-block text-center mt-3" style="font-size: 0.8rem;">
                                 TRẠNG THÁI: GHI NỢ CẤP CỨU
                             </div>
                         </div>
@@ -531,12 +559,13 @@
 <!-- ======================================================== -->
 <!-- FLOATING ACTIONS FOOTER BAR (Discharge, Transfer, etc)   -->
 <!-- ======================================================== -->
-<div class="sticky-actions-bar d-flex justify-content-between align-items-center">
+<div class="sticky-actions-bar d-flex justify-content-between align-items-center" th:with="finished=${r.RecordType != 'Cấp cứu'}">
     <div>
         <span class="small text-muted">Đang điều trị: <strong>[[${r.PatientName}]]</strong></span>
+        <span th:if="${finished}" class="badge badge-secondary ml-2">[[${r.RecordType}]]</span>
     </div>
     
-    <div class="d-flex gap-3">
+    <div th:unless="${finished}" class="d-flex gap-3">
         <!-- Chuyển khoa nhập viện -->
         <button class="btn btn-outline-primary font-weight-bold px-4 py-2" data-toggle="modal" data-target="#transferModal" style="border-radius: 12px;">
             <i class="fas fa-hospital-symbol mr-2"></i> Chuyển khoa nhập viện
@@ -551,6 +580,11 @@
         <button class="btn btn-danger font-weight-bold px-4 py-2" data-toggle="modal" data-target="#dischargeModal" style="border-radius: 12px; box-shadow: 0 4px 12px rgba(220, 53, 69, 0.35);">
             <i class="fas fa-door-open mr-2"></i> Kết thúc cấp cứu & Cho về
         </button>
+    </div>
+    <div th:if="${finished}" class="d-flex gap-3">
+        <a href="/Admin/EmergencyWorkspace/Index" class="btn btn-outline-secondary font-weight-bold px-4 py-2" style="border-radius: 12px;">
+            <i class="fas fa-arrow-left mr-2"></i> Quay lại Bàn Triage
+        </a>
     </div>
 </div>
 
@@ -568,8 +602,8 @@
             </div>
             <form th:action="@{/Admin/EmergencyWorkspace/UpdatePatientInfo}" method="post">
                 
-                <input type="hidden" name="patientId" th:value="${r.PatientId}">
-                <input type="hidden" name="recordId" th:value="${r.RecordId}">
+                <input type="hidden" name="patientId" th:value="${r.PatientID}">
+                <input type="hidden" name="recordId" th:value="${r.RecordID}">
                 <div class="modal-body p-4">
                     <p class="small text-muted">Điền thông tin chính xác khi đã tìm thấy hoặc làm rõ được danh tính của bệnh nhân cấp cứu ẩn danh.</p>
                     
@@ -595,7 +629,7 @@
                         </div>
                         <div class="col-md-6 mb-3">
                             <label class="font-weight-bold small text-muted">Số CMND / Căn cước công dân</label>
-                            <input type="text" class="form-control" name="citizenId" th:value="${r.CitizenId}" placeholder="CMND / CCCD">
+                            <input type="text" class="form-control" name="citizenId" th:value="${r.CitizenID}" placeholder="CMND / CCCD">
                         </div>
                         <div class="col-md-12 mb-3">
                             <label class="font-weight-bold small text-muted">Địa chỉ thường trú</label>
@@ -626,7 +660,7 @@
             </div>
             <form th:action="@{/Admin/EmergencyWorkspace/Transfer}" method="post">
                 
-                <input type="hidden" name="recordId" th:value="${r.RecordId}">
+                <input type="hidden" name="recordId" th:value="${r.RecordID}">
                 <input type="hidden" name="transferType" value="ChuyenKhoa">
                 <div class="modal-body p-4">
                     <p class="small text-muted">Chuyển bệnh nhân <strong>[[${r.PatientName}]]</strong> nhập viện tại khoa chuyên môn lâm sàng nội bộ bệnh viện.</p>
@@ -635,7 +669,7 @@
                         <label class="font-weight-bold small text-muted">Khoa tiếp nhận</label>
                         <select class="form-control" name="targetDeptId" required>
                             <th:block th:each="dept : ${departments}">
-                                <option th:value="${dept.DeptId}">[[${dept.DeptName}]]</option>
+                                <option th:value="${dept.DeptID}">[[${dept.DeptName}]]</option>
                             </th:block>
                         </select>
                     </div>
@@ -668,7 +702,7 @@
             </div>
             <form th:action="@{/Admin/EmergencyWorkspace/Transfer}" method="post">
                 
-                <input type="hidden" name="recordId" th:value="${r.RecordId}">
+                <input type="hidden" name="recordId" th:value="${r.RecordID}">
                 <input type="hidden" name="transferType" value="ChuyenVien">
                 <div class="modal-body p-4">
                     <p class="small text-muted">Chuyển bệnh nhân <strong>[[${r.PatientName}]]</strong> tới cơ sở y tế tuyến trên.</p>
@@ -706,7 +740,7 @@
             </div>
             <form th:action="@{/Admin/EmergencyWorkspace/Discharge}" method="post">
                 
-                <input type="hidden" name="recordId" th:value="${r.RecordId}">
+                <input type="hidden" name="recordId" th:value="${r.RecordID}">
                 <div class="modal-body p-4">
                     <p class="small text-muted">Hoàn tất xử trí khẩn cấp. Cho bệnh nhân <strong>[[${r.PatientName}]]</strong> xuất viện theo dõi ngoại trú.</p>
                     
@@ -733,7 +767,7 @@
 <form id="formDeletePrescription" th:action="@{/Admin/EmergencyWorkspace/DeletePrescription}" method="post" style="display:none;">
     
     <input type="hidden" name="id" id="delete-prescription-id" />
-    <input type="hidden" name="recordId" th:value="${r.RecordId}" />
+    <input type="hidden" name="recordId" th:value="${r.RecordID}" />
 </form>
 
 <!-- Template dòng thuốc cho Modal Sửa cấp cứu -->
@@ -744,7 +778,7 @@
             <select name="MedicineIds" class="form-control form-control-sm select-medicine-edit" required>
                 <option value="">-- Chọn thuốc --</option>
                 <th:block th:each="m : ${medicines}">
-                    <option th:value="${m.MedicineId}" th:attr="data-stock=${m.StockQuantity}">[[${m.MedicineName}]] ([[${#numbers.formatDecimal(m.Price ?: 0,1,'POINT',0,'COMMA')}]] đ)</option>
+                    <option th:value="${m.MedicineID}" th:attr="data-stock=${m.StockQuantity}">[[${m.MedicineName}]] ([[${#numbers.formatDecimal(m.Price ?: 0,1,'POINT',0,'COMMA')}]] đ)</option>
                 </th:block>
             </select>
         </div>
@@ -770,7 +804,7 @@
         <form th:action="@{/Admin/EmergencyWorkspace/EditPrescription}" method="post">
             
             <input type="hidden" name="PrescriptionId" id="edit-PrescriptionId" />
-            <input type="hidden" name="RecordId" th:value="${r.RecordId}" />
+            <input type="hidden" name="RecordId" th:value="${r.RecordID}" />
             <div class="modal-content glass-modal border-0 shadow-lg">
                 <div class="modal-header bg-warning text-dark border-0 py-3">
                     <h5 class="modal-title font-weight-bold" id="modalEditPrescriptionLabel"><i class="fas fa-edit mr-2"></i>Sửa đơn thuốc cấp cứu</h5>
@@ -841,12 +875,14 @@
         var reversedData = [...data].reverse();
         reversedData.forEach(function(item) {
             var time = new Date(item.time);
-            var timeStr = time.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) + ' ' + time.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' });
+            var timeStr = Number.isNaN(time.getTime())
+                ? (item.time || '--')
+                : time.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) + ' ' + time.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' });
             
             var isCrit = false;
             var spo2 = parseInt(item.spO2);
             var pulse = parseInt(item.pulseRate);
-            if (spo2 < 93 || pulse > 100 || pulse < 60) isCrit = true;
+            if ((!Number.isNaN(spo2) && spo2 < 93) || (!Number.isNaN(pulse) && (pulse > 100 || pulse < 60))) isCrit = true;
             
             var div = document.createElement("div");
             div.className = "trend-item " + (isCrit ? "critical" : "");
@@ -885,7 +921,7 @@
         }
         
         function series(field, min, max, color, label) {
-            var path = '', dots = '', connected = false;
+            var path = '', dots = '', connected = false, count = 0;
             data.forEach(function(item, index) {
                 var raw = item[field];
                 var value = Number(raw);
@@ -898,9 +934,11 @@
                 var y = height - padding - ((bounded - min) / (max - min)) * (height - padding * 2);
                 path += (connected ? ' L ' : ' M ') + x + ' ' + y;
                 connected = true;
+                count++;
                 dots += '<circle cx="' + x + '" cy="' + y + '" r="4" fill="' + color + '" class="chart-dot"><title>' + label + value + '</title></circle>';
             });
-            return '<path d="' + path + '" fill="none" stroke="' + color + '" stroke-width="2.5"></path>' + dots;
+            if (!count) return '';
+            return (count > 1 ? '<path d="' + path + '" fill="none" stroke="' + color + '" stroke-width="2.5"></path>' : '') + dots;
         }
         var svgContent = gridHtml + series('pulseRate', pulseMin, pulseMax, '#dc3545', 'Mạch: ')
             + series('spO2', spo2Min, spo2Max, '#007bff', 'SpO2: ');

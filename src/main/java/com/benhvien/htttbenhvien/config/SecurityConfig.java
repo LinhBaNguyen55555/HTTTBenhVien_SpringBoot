@@ -135,6 +135,8 @@ public class SecurityConfig {
                     auth.requestMatchers("/admin/vendor/fontawesome-free/**").permitAll();
                     auth.requestMatchers("/Admin", "/Admin/Home", "/Admin/Home/Index","/admin/css/**","/admin/img/**","/admin/js/**","/admin/vendor/**")
                             .hasAnyRole("ADMIN","DOCTOR","NURSE","RECEPTION","LAB","PHARMACY","CASHIER","ACCOUNTING","EMERGENCY");
+                    auth.requestMatchers(org.springframework.http.HttpMethod.GET, "/lab-results/**")
+                            .hasAnyRole("ADMIN","LAB","DOCTOR","EMERGENCY","PATIENT");
                     auth.requestMatchers(org.springframework.http.HttpMethod.POST, "/Contact/Index", "/Account/Register", "/AiChat/SendMessage").permitAll();
                     auth.requestMatchers("/danh-muc").hasAnyRole("ADMIN", "PHARMACY", "LAB");
                     for (var catalog : Catalog.values()) {

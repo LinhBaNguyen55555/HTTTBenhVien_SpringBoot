@@ -42,6 +42,9 @@ class PrintTemplateTests {
         assertThat(page.text()).containsIgnoringCase(expected);
         assertThat(page.select(".paper-identity h2").text()).isEqualTo("BỆNH VIỆN ĐẠI HỌC VINH");
         assertThat(page.select("link[media=print][href$=print-a4.css]")).hasSize(1);
+        if (file.startsWith("03-result-images")) {
+            assertThat(page.select(".result-images img")).hasSize(file.endsWith("-long") ? 12 : 2);
+        }
         if (file.startsWith("07-")) {
             assertThat(page.text()).contains("Bệnh nhân đã thanh toán").doesNotContain("Bệnh nhân cần thanh toán");
         }
@@ -83,6 +86,9 @@ class PrintTemplateTests {
             info.put("ResultValue", "Kết quả mẫu dùng để kiểm tra định dạng.\n".repeat(stress ? 90 : 3));
             info.put("ResultImages", stress ? "https://example.org/" + "x".repeat(180) : "");
             render("03-result"+suffix, "LabWorkspace/PrintResult", Map.of("row",info,"imageLinks",List.of()), "PHIẾU KẾT QUẢ");
+            var scans = IntStream.rangeClosed(1,stress ? 12 : 2).mapToObj(i -> "/lab-results/sample-"+i+".png").toList();
+            info.put("ResultImages", String.join(", ", scans));
+            render("03-result-images"+suffix, "LabWorkspace/PrintResult", Map.of("row",info,"imageLinks",scans), "PHIẾU KẾT QUẢ");
             info.put("Note", "Dữ liệu minh họa, không có giá trị điều trị.");
             info.put("rxStatus", "ChoCapPhat");
             for (boolean done : List.of(false, true)) {

@@ -274,7 +274,7 @@
                                                     </div>
                                                 </div>
 
-                                                <th:block th:if="${!#strings.isEmpty(sr.result.resultImages)}">
+                                                <th:block th:if="${!#lists.isEmpty(sr.images())}">
                                                     <div>
                                                         <label class="text-muted fw-bold d-block mb-2" style="font-size: 0.85rem;"><i class="fas fa-images text-danger me-1"></i> Hình ảnh chẩn đoán</label>
                                                         <div class="row g-3">

@@ -101,7 +101,8 @@ public class PatientProfileService {
         }
 
         public List<String> images() {
-            return ResultImageLinks.read(result.getResultImages());
+            return LabResultAccess.released(result.getStatus())
+                    ? ResultImageLinks.read(result.getResultImages()) : List.of();
         }
     }
 }

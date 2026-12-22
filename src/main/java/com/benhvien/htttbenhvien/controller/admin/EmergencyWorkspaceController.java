@@ -76,6 +76,10 @@ public class EmergencyWorkspaceController {
                  @AuthenticationPrincipal HospitalPrincipal user,RedirectAttributes flash) {
         return save(()->emergency.order(id,user.employeeId(),service,note),"Chỉ định dịch vụ cận lâm sàng khẩn cấp thành công!",id,flash);
     }
+    @PostMapping(BASE+"/DeleteEmergencyService")
+    String deleteOrder(@RequestParam("RecordId") int id,@RequestParam("rsId") int rsId,RedirectAttributes flash) {
+        return save(()->emergency.deleteOrder(id,rsId),"Đã hủy chỉ định cận lâm sàng thành công!",id,flash);
+    }
     @PostMapping(BASE+"/{action:AddPrescription|EditPrescription}")
     String prescribe(@PathVariable String action,@RequestParam("RecordId") int id,@RequestParam(name="PrescriptionId",required=false) Integer rx,
                      @AuthenticationPrincipal HospitalPrincipal user,@RequestParam MultiValueMap<String,String> data,RedirectAttributes flash) {

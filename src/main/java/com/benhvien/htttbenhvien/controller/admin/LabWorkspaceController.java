@@ -1,13 +1,16 @@
 package com.benhvien.htttbenhvien.controller.admin;
 
 import com.benhvien.htttbenhvien.service.DoctorBilling;
+import com.benhvien.htttbenhvien.service.LabImageStorage;
 import com.benhvien.htttbenhvien.service.ResultImageLinks;
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
@@ -33,12 +36,14 @@ public class LabWorkspaceController {
             "FROM dbo.RecordServices rs JOIN dbo.MedicalRecords r ON r.RecordID=rs.RecordID JOIN dbo.Patients p ON p.PatientID=r.PatientID "+
             "JOIN dbo.MedicalServices s ON s.ServiceID=rs.ServiceID LEFT JOIN dbo.Employees e ON e.EmpID=rs.DoctorID ";
     private final JdbcClient db;
-    public LabWorkspaceController(JdbcClient db) {this.db=db;}
+    private final LabImageStorage images;
+    public LabWorkspaceController(JdbcClient db, LabImageStorage images) {this.db=db;this.images=images;}
 
     @GetMapping({"","/Index"})
     String index(Model model) {
         var rows=db.sql(SELECT+" ORDER BY rs.RS_ID DESC")
                 .param("paidStatuses", DoctorBilling.PAID).query().listOfRows();
+        rows.forEach(r->r.put("imageLinks",ResultImageLinks.read((String)r.get("ResultImages"))));
         var pending=rows.stream().filter(r->"pending".equals(r.get("state"))).toList();
         var active=rows.stream().filter(r->"active".equals(r.get("state"))).toList();
         var done=rows.stream().filter(r->"done".equals(r.get("state"))).toList();
@@ -73,20 +78,34 @@ public class LabWorkspaceController {
         return BACK;
     }
 
-    @PostMapping("/SubmitResult")
-    String result(@RequestParam int rsId,@RequestParam String resultValue,@RequestParam(defaultValue="") String resultImages,RedirectAttributes flash) {
+    @org.springframework.transaction.annotation.Transactional
+    @PostMapping({"/SubmitResult","/UpdateResult"})
+    String result(@RequestParam int rsId,@RequestParam String resultValue,@RequestParam(defaultValue="") String resultImages,
+                  @RequestParam(value="imageFiles",required=false) List<MultipartFile> imageFiles,
+                  HttpServletRequest request,RedirectAttributes flash) {
         if(resultValue.isBlank()) {
             flash.addFlashAttribute("error","Vui lòng nhập kết quả thực hiện.");
             return BACK;
         }
-        if (!resultImages.isBlank() && ResultImageLinks.read(resultImages).isEmpty()) {
-            flash.addFlashAttribute("error","Đường dẫn hình ảnh kết quả không hợp lệ.");
+        boolean update=request.getRequestURI().endsWith("/UpdateResult");
+        String expectedState=update?DONE:ACTIVE;
+        var old=db.sql("SELECT COALESCE(rs.ResultImages,N'') FROM dbo.RecordServices rs WITH(UPDLOCK,HOLDLOCK) "+
+                "WHERE rs.RS_ID=? AND "+expectedState).param(rsId).query(String.class).optional();
+        if (old.isEmpty()) {
+            flash.addFlashAttribute("error",update?"Chỉ có thể cập nhật phiếu đã hoàn thành.":"Phiếu không ở trạng thái đang thực hiện.");
             return BACK;
         }
-        int count=db.sql("UPDATE rs SET ResultValue=?,ResultImages=?,Status='HoanThanh',ExecuteDate=GETDATE() FROM dbo.RecordServices rs WHERE RS_ID=? AND "+ACTIVE)
-                .param(resultValue).param(resultImages).param(rsId).update();
-        if(count==0) flash.addFlashAttribute("error","Phiếu không ở trạng thái đang thực hiện.");
-        else flash.addFlashAttribute("success","Đã trả kết quả cho phiếu #"+rsId+" thành công!");
+        String stored;
+        try {
+            stored=images.combine(resultImages,old.get(),imageFiles);
+        } catch (IllegalArgumentException ex) {
+            flash.addFlashAttribute("error",ex.getMessage());
+            return BACK;
+        }
+        int count=db.sql("UPDATE rs SET ResultValue=?,ResultImages=?,Status='HoanThanh',ExecuteDate=GETDATE() FROM dbo.RecordServices rs WHERE RS_ID=? AND "+expectedState)
+                .param(resultValue.strip()).param(stored).param(rsId).update();
+        if(count==0) flash.addFlashAttribute("error",update?"Chỉ có thể cập nhật phiếu đã hoàn thành.":"Phiếu không ở trạng thái đang thực hiện.");
+        else flash.addFlashAttribute("success",(update?"Đã cập nhật kết quả & hình ảnh cho phiếu #":"Đã trả kết quả cho phiếu #")+rsId+" thành công!");
         return BACK;
     }
 

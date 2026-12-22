@@ -6,6 +6,7 @@ import java.time.LocalDate;
 import java.util.*;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -20,7 +21,11 @@ public class RecordServiceDirectory {
         LEFT JOIN dbo.Employees e ON e.EmpID=rs.DoctorID
         """;
     private static final String SCOPE="(:doctor IS NULL OR rs.DoctorID=:doctor)";
-    public RecordServiceDirectory(JdbcClient db){this.db=db;}
+    private final LabImageStorage images;
+    public RecordServiceDirectory(JdbcClient db, LabImageStorage images) {
+        this.db=db;
+        this.images=images;
+    }
 
     static Integer doctor(HospitalPrincipal user) {
         if(user.role()!=Workspace.DOCTOR) return null;
@@ -79,7 +84,7 @@ public class RecordServiceDirectory {
                 """).param(record).param(service).query(Integer.class).single()>0;
     }
     @Transactional
-    public void save(HospitalPrincipal user,Integer id,Map<String,String> f) {
+    public void save(HospitalPrincipal user,Integer id,Map<String,String> f,List<MultipartFile> files) {
         Map<String,Object> old=id==null?Map.of():get(user,id,true);
         int record=Integer.parseInt(f.get("RecordId")),service=Integer.parseInt(f.get("ServiceId")),doctor=Integer.parseInt(f.get("DoctorId"));
         Integer scope=doctor(user);
@@ -92,9 +97,6 @@ public class RecordServiceDirectory {
                 && billed((int)old.get("RecordID"),(int)old.get("ServiceID")))
             throw new IllegalArgumentException("Chỉ định đã có trên hóa đơn. Hãy điều chỉnh dịch vụ từ màn hình khám.");
         String img=f.get("ResultImages");
-        if(img!=null && !img.isBlank() && !Objects.equals(img,old.get("ResultImages")) &&
-                ResultImageLinks.read(img).isEmpty())
-            throw new IllegalArgumentException("Đường dẫn kết quả không hợp lệ.");
         String raw=f.get("ExecuteDate"),status=f.get("Status");
         LocalDate date=raw==null || raw.isBlank()?null:LocalDate.parse(raw);
         if(status==null || status.isBlank()) status="Chờ thực hiện";
@@ -111,6 +113,11 @@ public class RecordServiceDirectory {
                 throw new IllegalArgumentException("Chỉ định đang chờ thanh toán. Vui lòng đối chiếu với quầy thu ngân.");
         }
         if(id!=null && Objects.equals(state((String)old.get("Status")),status)) status=(String)old.get("Status");
+        String previous = (String)old.get("ResultImages");
+        boolean sameRecord = Objects.equals(record, old.get("RecordID"));
+        if (!Objects.equals(img, previous) || !sameRecord || (files != null && files.stream().anyMatch(file -> !file.isEmpty()))) {
+            img = images.combine(img, sameRecord ? previous : null, files);
+        }
         String sql=id==null?"""
             INSERT dbo.RecordServices(RecordID,ServiceID,DoctorID,ResultValue,ResultImages,Status,ExecuteDate)
             VALUES(:record,:service,:doctor,:result,:img,:status,COALESCE(:date,GETDATE()))

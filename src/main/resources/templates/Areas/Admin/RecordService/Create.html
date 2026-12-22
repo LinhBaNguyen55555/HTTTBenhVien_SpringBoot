@@ -12,7 +12,7 @@
             <h6 class="m-0 font-weight-bold"><i class="fas fa-plus-circle mr-2"></i>Tạo chỉ định dịch vụ cận lâm sàng</h6>
         </div>
         <div class="card-body p-4">
-            <form th:action="@{/Admin/RecordService/Create}" method="post">
+            <form th:action="@{/Admin/RecordService/Create}" method="post" enctype="multipart/form-data">
                 <div th:if="${!#strings.isEmpty(error)}" th:text="${error}" class="text-danger mb-3"></div>
 
                 <h5 class="border-bottom pb-2 mb-4" style="color: #f5576c;"><i class="fas fa-link mr-2"></i>Liên kết dữ liệu</h5>
@@ -71,6 +71,15 @@
                         <div class="form-group mb-3">
                             <label for="ResultImages" class="font-weight-bold">Link ảnh kết quả</label>
                             <input name="ResultImages" id="ResultImages" th:value="${row['ResultImages']}" class="form-control" placeholder="URL hình ảnh (nếu có)" />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-12">
+                        <div class="form-group mb-3">
+                            <label for="imageFiles" class="font-weight-bold"><i class="fas fa-upload mr-1"></i> Tải lên hình ảnh kết quả (JPG, PNG, WEBP, AVIF, GIF - tối đa 5MB/ảnh)</label>
+                            <input type="file" name="imageFiles" id="imageFiles" class="form-control-file" accept="image/*" multiple />
                         </div>
                     </div>
                 </div>

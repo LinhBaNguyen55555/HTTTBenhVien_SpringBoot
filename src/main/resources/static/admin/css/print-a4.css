@@ -116,6 +116,15 @@ pre, .note-text { white-space: pre-wrap; overflow-wrap: anywhere; orphans: 3; wi
 .admission-details tr:last-child td:last-child { font-style: normal !important; }
 .admission-details td:first-child { width: 34% !important; }
 .result-box pre { border: 0; white-space: pre-wrap; }
+.result-images { display: block !important; }
+.result-images a {
+    width: 49%;
+    text-align: center;
+    vertical-align: middle;
+    break-inside: avoid;
+    margin-bottom: 2mm;
+}
+.result-images img { max-width: 100% !important; max-height: 56mm !important; }
 .paper-document .warning-notice, .paper-document .note-section {
     border: 0;
     border-left: 2pt solid #45535b;

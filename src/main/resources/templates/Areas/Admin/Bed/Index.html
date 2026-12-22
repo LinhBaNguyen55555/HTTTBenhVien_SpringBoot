@@ -70,10 +70,23 @@
     </div>
 
     <div class="card card-ajax">
-        <div class="card-header card-header-ajax d-flex justify-content-between align-items-center">
+        <div class="card-header card-header-ajax d-flex justify-content-between align-items-center flex-wrap">
             <span><i class="fas fa-list mr-2"></i>Danh sách giường bệnh</span>
-            <div class="d-flex align-items-center">
+            <div class="d-flex align-items-center flex-wrap">
                 <form th:action="@{/Admin/Bed/Index}" method="get" class="form-inline mr-3 mb-0">
+                    <select name="deptId" class="form-control form-control-sm mr-2" aria-label="Lọc theo khoa" onchange="this.form.submit()">
+                        <option value="">Tất cả khoa</option>
+                        <option th:each="d : ${departments}" th:value="${d.value}" th:selected="${deptId != null and d.value == #strings.toString(deptId)}" th:text="${d.label}"></option>
+                    </select>
+                    <select name="roomId" class="form-control form-control-sm mr-2" aria-label="Lọc theo phòng" onchange="this.form.submit()">
+                        <option value="">Tất cả phòng</option>
+                        <option th:each="rm : ${rooms}" th:value="${rm.value}" th:selected="${roomId != null and rm.value == #strings.toString(roomId)}" th:text="${rm.label}"></option>
+                    </select>
+                    <select name="status" class="form-control form-control-sm mr-2" aria-label="Lọc theo trạng thái giường" onchange="this.form.submit()">
+                        <option value="">Tất cả trạng thái</option>
+                        <option value="empty" th:selected="${status == 'empty'}">Trống</option>
+                        <option value="occupied" th:selected="${status == 'occupied'}">Có bệnh nhân</option>
+                    </select>
                     <div class="input-group input-group-sm">
                         <input type="text" name="searchString" th:value="${searchString}" class="form-control" placeholder="Tìm số giường..." style="border-radius: 20px 0 0 20px; outline: none; box-shadow: none;" />
                         <div class="input-group-append">
@@ -81,6 +94,10 @@
                         </div>
                     </div>
                 </form>
+                <a th:if="${roomId != null or deptId != null or !#strings.isEmpty(status) or !#strings.isEmpty(searchString)}"
+                   th:href="@{/Admin/Bed/Index}" class="btn btn-sm btn-outline-secondary mr-2">
+                    <i class="fas fa-undo mr-1"></i> Tất cả
+                </a>
                 <a th:href="@{/Admin/Bed/Create}" class="btn btn-sm btn-gradient">
                     <i class="fas fa-plus mr-1"></i> Thêm giường mới
                 </a>
@@ -118,16 +135,26 @@
                                         </span>
                                     </td>
                                     <td class="text-center">
+                                        <div class="d-inline-flex align-items-center">
 <th:block th:if="${item.IsOccupied == true}">
                                             <span class="badge badge-danger badge-loai">Có bệnh nhân</span>
 </th:block>
 <th:block th:unless="${item.IsOccupied == true}">
                                             <span class="badge badge-success badge-loai">Trống</span>
 </th:block>
+                                            <form th:action="@{/Admin/Bed/ToggleOccupied}" method="post" class="d-inline ml-2">
+                                                <input type="hidden" name="bedId" th:value="${item.BedID}" />
+                                                <button type="submit" class="btn btn-xs btn-outline-secondary py-0 px-1"
+                                                        th:title="${item.IsOccupied == true ? 'Chuyển sang Trống' : 'Đánh dấu Có bệnh nhân'}">
+                                                    <i class="fas fa-exchange-alt"></i>
+                                                </button>
+                                            </form>
+                                        </div>
                                     </td>
                                     <td class="text-center">
                                         <div class="btn-group btn-action-group shadow-sm" role="group">
                                             <a th:href="@{/Admin/Bed/Edit/{id}(id=${item.BedID})}" class="btn btn-action-edit" title="Sửa"><i class="fas fa-edit"></i></a>
+                                            <a th:href="@{/Admin/Bed/Details/{id}(id=${item.BedID})}" class="btn btn-action-middle" title="Chi tiết"><i class="fas fa-eye"></i></a>
                                             <a th:href="@{/Admin/Bed/Delete/{id}(id=${item.BedID})}" class="btn btn-action-delete" title="Xóa"><i class="fas fa-trash"></i></a>
                                         </div>
                                     </td>

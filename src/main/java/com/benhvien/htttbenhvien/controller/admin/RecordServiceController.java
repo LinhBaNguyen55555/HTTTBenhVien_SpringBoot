@@ -9,6 +9,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
@@ -46,14 +47,18 @@ public class RecordServiceController {
     }
     @PostMapping({"/{action:Create|Edit|Delete}","/{action:Edit|Delete}/{key}"})
     String save(@AuthenticationPrincipal HospitalPrincipal user,@PathVariable String action,@PathVariable(required=false) Integer key,
-                @RequestParam(name="RsId",required=false) Integer id,@RequestParam Map<String,String> form,Model model,RedirectAttributes flash){
+                @RequestParam(name="RsId",required=false) Integer id,@RequestParam Map<String,String> form,
+                @RequestParam(value="imageFiles",required=false) List<MultipartFile> imageFiles,
+                Model model,RedirectAttributes flash){
         if(!action.equals("Create") && (id==null || key!=null && !key.equals(id))) throw DoctorVisitService.missing();
+        var data=new LinkedHashMap<>(form);
         try {
-            if(action.equals("Delete"))orders.delete(user,id);else orders.save(user,action.equals("Create")?null:id,form);
+            if(action.equals("Delete")) orders.delete(user,id);
+            else orders.save(user,action.equals("Create")?null:id,data,imageFiles);
         } catch(IllegalArgumentException|DateTimeException|DataIntegrityViolationException ex){
             String message=ex instanceof IllegalArgumentException && !(ex instanceof NumberFormatException)?ex.getMessage():"Vui lòng kiểm tra bệnh án, dịch vụ, bác sĩ và ngày thực hiện.";
             if(action.equals("Delete")){flash.addFlashAttribute("error",message);return INDEX;}
-            model.addAttribute("row",form);
+            model.addAttribute("row",data);
             model.addAttribute("options",orders.options(user));
             model.addAttribute("error",message);
             return VIEWS+action;

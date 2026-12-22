@@ -25,6 +25,11 @@ import org.springframework.transaction.annotation.Transactional;
 @TestPropertySource("classpath:hospital-test.properties")
 class EmergencyWorkspaceTests {
     private static final String BASE="/Admin/EmergencyWorkspace/";
+    @org.junit.jupiter.api.io.TempDir static java.nio.file.Path uploadDir;
+    @org.springframework.test.context.DynamicPropertySource
+    static void uploadProps(org.springframework.test.context.DynamicPropertyRegistry registry) {
+        registry.add("hospital.lab-upload-dir", () -> uploadDir.toAbsolutePath().toString());
+    }
     @Autowired MockMvc mvc;
     @Autowired JdbcTemplate db;
     int doctor,dept,id,patient;
@@ -268,5 +273,57 @@ class EmergencyWorkspaceTests {
         mvc.perform(submit("Transfer").param("transferType","ChuyenVien").param("targetHospital",marker))
              .andExpect(flash().attributeExists("success"));
         assertThat(db.queryForObject("SELECT Conclusion FROM dbo.MedicalRecords WHERE RecordID=?",String.class,id)).contains(marker);
+    }
+
+    @Test void examineRendersRealFormIdentifiersAndAllowsCancelingUnstartedClsOrder() throws Exception {
+        int service=number("INSERT dbo.MedicalServices(ServiceName,BasePrice) OUTPUT inserted.ServiceID VALUES(?,100000)",marker);
+        int medicine=number("INSERT dbo.Medicines(MedicineName,StockQuantity,Price,IsActive) OUTPUT inserted.MedicineID VALUES(?,12,5000,1)",marker);
+        String html=mvc.perform(get(BASE+"Examine").with(staff).param("recordId",""+id)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        var doc=org.jsoup.Jsoup.parse(html);
+        assertThat(doc.select("form[action*='/Admin/EmergencyWorkspace/'] input[name=RecordId]")
+                .stream().map(el->el.val())).allMatch(v->(""+id).equals(v));
+        assertThat(doc.select("form[action*='/Admin/EmergencyWorkspace/'] input[name=recordId]")
+                .stream().map(el->el.val())).allMatch(v->(""+id).equals(v));
+        assertThat(doc.selectFirst("#identifyPatientModal input[name=patientId]").val()).isEqualTo(""+patient);
+        assertThat(doc.selectFirst("select[name=ServiceId] option[value="+service+"]")).isNotNull();
+        assertThat(doc.selectFirst("select[name=MedicineIds] option[value="+medicine+"]")).isNotNull();
+        assertThat(doc.selectFirst("select[name=targetDeptId] option[value="+dept+"]")).isNotNull();
+
+        mvc.perform(submit("AddEmergencyService").param("ServiceId",""+service).param("Note","Chụp gấp"))
+                .andExpect(flash().attributeExists("success"));
+        int rsId=number("SELECT RS_ID FROM dbo.RecordServices WHERE RecordID=? AND ServiceID=?",id,service);
+        assertThat(amount()).isEqualTo(250000);
+        mvc.perform(submit("DeleteEmergencyService").param("rsId",""+rsId)).andExpect(flash().attributeExists("success"));
+        assertThat(number("SELECT COUNT(*) FROM dbo.RecordServices WHERE RS_ID=?",rsId)).isZero();
+        assertThat(amount()).isEqualTo(150000);
+
+        mvc.perform(submit("AddEmergencyService").param("ServiceId",""+service)).andExpect(flash().attributeExists("success"));
+        int startedId=number("SELECT RS_ID FROM dbo.RecordServices WHERE RecordID=? AND ServiceID=?",id,service);
+        var lab=employee(Workspace.LAB);
+        mvc.perform(post("/Admin/LabWorkspace/AcceptRequest").with(lab).with(csrf()).param("rsId",""+startedId))
+                .andExpect(flash().attributeExists("success"));
+        mvc.perform(submit("DeleteEmergencyService").param("rsId",""+startedId)).andExpect(flash().attributeExists("error"));
+        assertThat(number("SELECT COUNT(*) FROM dbo.RecordServices WHERE RS_ID=?",startedId)).isOne();
+        var out = new java.io.ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(new java.awt.image.BufferedImage(4,4,1), "png", out);
+        var scan = new org.springframework.mock.web.MockMultipartFile("imageFiles","xray.png","image/png",out.toByteArray());
+        mvc.perform(multipart("/Admin/LabWorkspace/SubmitResult").file(scan).with(lab).with(csrf()).param("rsId",""+startedId)
+                .param("resultValue","Bình thường"))
+                .andExpect(flash().attributeExists("success"));
+
+        String afterLab=mvc.perform(get(BASE+"Examine").with(staff).param("recordId",""+id)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        var imageUrl = db.queryForObject("SELECT ResultImages FROM dbo.RecordServices WHERE RS_ID=?",String.class,startedId);
+        assertThat(imageUrl).startsWith("/lab-results/");
+        assertThat(afterLab).contains(imageUrl);
+        mvc.perform(get(imageUrl).with(staff)).andExpect(status().isOk()).andExpect(content().contentType("image/png"));
+
+        mvc.perform(submit("Discharge").param("conclusion",marker)).andExpect(flash().attributeExists("success"));
+        String readOnlyHtml=mvc.perform(get(BASE+"Examine").with(staff).param("recordId",""+id)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        var finishedDoc=org.jsoup.Jsoup.parse(readOnlyHtml);
+        assertThat(finishedDoc.text()).contains("Chế độ chỉ xem");
+        assertThat(finishedDoc.select("form[action$='/AddEmergencyService'], form[action$='/AddPrescription'], button[data-target='#dischargeModal']")).isEmpty();
     }
 }

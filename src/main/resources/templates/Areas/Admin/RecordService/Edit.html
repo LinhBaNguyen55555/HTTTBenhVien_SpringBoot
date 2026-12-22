@@ -12,7 +12,7 @@
             <h6 class="m-0 font-weight-bold"><i class="fas fa-edit mr-2"></i>Cập nhật chỉ định #[[${row.RsId}]]</h6>
         </div>
         <div class="card-body p-4">
-            <form th:action="@{/Admin/RecordService/Edit}" method="post">
+            <form th:action="@{/Admin/RecordService/Edit}" method="post" enctype="multipart/form-data">
                 <div th:if="${!#strings.isEmpty(error)}" th:text="${error}" class="text-danger mb-3"></div>
                 <input type="hidden" name="RsId" id="RsId" th:value="${row['RsId']}" />
 
@@ -23,7 +23,7 @@
                             <label for="RecordId" class="font-weight-bold">Bệnh án <span class="text-danger">*</span></label>
                             <select name="RecordId" id="RecordId" class="form-control" required>
                                 <option value="">-- Chọn Bệnh án --</option>
-                            <option th:each="dept : ${options['RecordId']}" th:value="${dept.id}" th:text="${dept.label}" th:selected="${#strings.toString(dept.id) == #strings.toString(row['RecordId'])}"></option></select>
+                            <option th:each="dept : ${options['RecordId']}" th:value="${dept.id}" th:text="${dept.label}" th:selected="${#strings.toString(dept.id) == #strings.toString(row['RecordId'] ?: row['RecordID'])}"></option></select>
                         </div>
                     </div>
                     <div class="col-md-4">
@@ -31,7 +31,7 @@
                             <label for="ServiceId" class="font-weight-bold">Dịch vụ CLS <span class="text-danger">*</span></label>
                             <select name="ServiceId" id="ServiceId" class="form-control" required>
                                 <option value="">-- Chọn Dịch vụ --</option>
-                            <option th:each="dept : ${options['ServiceId']}" th:value="${dept.id}" th:text="${dept.label}" th:selected="${#strings.toString(dept.id) == #strings.toString(row['ServiceId'])}"></option></select>
+                            <option th:each="dept : ${options['ServiceId']}" th:value="${dept.id}" th:text="${dept.label}" th:selected="${#strings.toString(dept.id) == #strings.toString(row['ServiceId'] ?: row['ServiceID'])}"></option></select>
                         </div>
                     </div>
                     <div class="col-md-4">
@@ -39,7 +39,7 @@
                             <label for="DoctorId" class="font-weight-bold">Bác sĩ thực hiện <span class="text-danger">*</span></label>
                             <select name="DoctorId" id="DoctorId" class="form-control" required>
                                 <option value="">-- Chọn Bác sĩ --</option>
-                            <option th:each="dept : ${options['DoctorId']}" th:value="${dept.id}" th:text="${dept.label}" th:selected="${#strings.toString(dept.id) == #strings.toString(row['DoctorId'])}"></option></select>
+                            <option th:each="dept : ${options['DoctorId']}" th:value="${dept.id}" th:text="${dept.label}" th:selected="${#strings.toString(dept.id) == #strings.toString(row['DoctorId'] ?: row['DoctorID'])}"></option></select>
                         </div>
                     </div>
                 </div>
@@ -65,7 +65,21 @@
                     <div class="col-md-4">
                         <div class="form-group mb-3">
                             <label for="ResultImages" class="font-weight-bold">Link ảnh kết quả</label>
-                            <input name="ResultImages" id="ResultImages" th:value="${row['ResultImages']}" class="form-control" placeholder="URL hình ảnh" />
+                            <input name="ResultImages" id="ResultImages" th:value="${row['ResultImages']}" class="form-control" placeholder="URL hình ảnh (VD: /lab-results/... hoặc https://...)" />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-12">
+                        <div class="form-group mb-3">
+                            <label for="imageFiles" class="font-weight-bold"><i class="fas fa-upload mr-1"></i> Tải lên hình ảnh kết quả (JPG, PNG, WEBP, AVIF, GIF - tối đa 5MB/ảnh)</label>
+                            <input type="file" name="imageFiles" id="imageFiles" class="form-control-file" accept="image/*" multiple />
+                            <div th:if="${imageLinks != null and !#lists.isEmpty(imageLinks)}" class="d-flex flex-wrap mt-2">
+                                <a th:each="img : ${imageLinks}" th:href="${img}" target="_blank" rel="noopener" class="mr-2 mb-2">
+                                    <img th:src="${img}" alt="Ảnh kết quả" style="width:90px;height:70px;object-fit:cover;border:1px solid #dee2e6;border-radius:6px;" />
+                                </a>
+                            </div>
                         </div>
                     </div>
                 </div>

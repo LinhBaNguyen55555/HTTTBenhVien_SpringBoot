@@ -35,10 +35,18 @@
     <h1 class="h3 mb-4 text-gray-800 font-weight-bold">Danh sách phòng</h1>
 
     <div class="card card-ajax">
-        <div class="card-header card-header-ajax d-flex justify-content-between align-items-center">
+        <div class="card-header card-header-ajax d-flex justify-content-between align-items-center flex-wrap">
             <span class="his-count">Tổng số phòng <strong>[[${rows.size()}]]</strong></span>
-            <div class="d-flex align-items-center">
+            <div class="d-flex align-items-center flex-wrap">
                 <form th:action="@{/Admin/Room/Index}" method="get" class="form-inline mr-3 mb-0">
+                    <select name="deptId" class="form-control form-control-sm mr-2" aria-label="Lọc theo khoa" onchange="this.form.submit()">
+                        <option value="">Tất cả khoa</option>
+                        <option th:each="d : ${departments}" th:value="${d.value}" th:selected="${deptId != null and d.value == #strings.toString(deptId)}" th:text="${d.label}"></option>
+                    </select>
+                    <select name="roomTypeId" class="form-control form-control-sm mr-2" aria-label="Lọc theo loại phòng" onchange="this.form.submit()">
+                        <option value="">Tất cả loại phòng</option>
+                        <option th:each="t : ${roomTypes}" th:value="${t.value}" th:selected="${roomTypeId != null and t.value == #strings.toString(roomTypeId)}" th:text="${t.label}"></option>
+                    </select>
                     <div class="input-group input-group-sm">
                         <input type="text" name="searchString" th:value="${searchString}" class="form-control" placeholder="Tìm số phòng..." style="border-radius: 20px 0 0 20px; outline: none; box-shadow: none;" />
                         <div class="input-group-append">
@@ -58,10 +66,11 @@
                         <thead>
                             <tr>
                                 <th width="5%" class="text-center"><i class="fas fa-hashtag"></i></th>
-                                <th width="20%"><i class="fas fa-door-closed mr-1"></i> Số phòng</th>
+                                <th width="18%"><i class="fas fa-door-closed mr-1"></i> Số phòng</th>
                                 <th width="25%"><i class="fas fa-hospital mr-1"></i> Thuộc khoa</th>
-                                <th width="25%"><i class="fas fa-tag mr-1"></i> Loại phòng</th>
-                                <th width="25%" class="text-center"><i class="fas fa-cog mr-1"></i> Thao tác</th>
+                                <th width="22%"><i class="fas fa-tag mr-1"></i> Loại phòng</th>
+                                <th width="15%" class="text-center"><i class="fas fa-bed mr-1"></i> Giường bệnh</th>
+                                <th width="15%" class="text-center"><i class="fas fa-cog mr-1"></i> Thao tác</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -74,6 +83,9 @@
                                     </td>
                                     <td>
                                         <span class="badge badge-success badge-loai">[[${item.RoomTypeName}]]</span>
+                                    </td>
+                                    <td class="text-center">
+                                        <span class="badge badge-warning badge-loai">[[${item.occupiedCount}]]/[[${item.bedCount}]] đang dùng</span>
                                     </td>
                                     <td class="text-center">
                                         <div class="btn-group btn-action-group shadow-sm" role="group">

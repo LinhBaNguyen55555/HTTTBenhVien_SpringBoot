@@ -49,7 +49,7 @@
                         <div class="form-group mb-3">
                             <label class="control-label font-weight-bold">Trạng thái ban đầu</label>
                             <div class="custom-control custom-switch mt-2">
-                                <input type="checkbox" class="custom-control-input" id="IsOccupied" name="IsOccupied" value="true">
+                                <input type="checkbox" class="custom-control-input" id="IsOccupied" name="IsOccupied" value="true" th:checked="${#strings.toString(row['IsOccupied']) == 'true'}">
                                 <input type="hidden" name="IsOccupied" value="false">
                                 <label class="custom-control-label" for="IsOccupied">Đang có bệnh nhân nằm</label>
                             </div>

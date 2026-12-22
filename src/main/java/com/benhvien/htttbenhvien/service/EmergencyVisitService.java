@@ -104,9 +104,23 @@ public class EmergencyVisitService {
 
     public Map<String,Object> lookup(String phone) {
         if (phone.isBlank()) return Map.of("success",false);
-        var rows=db.sql("SELECT TOP(2) FullName FROM dbo.Patients WHERE Phone=? ORDER BY PatientID").param(phone).query(String.class).list();
+        var rows=db.sql("""
+            SELECT TOP(2) FullName,PatientCode,Gender,COALESCE(YEAR(GETDATE())-YEAR(DOB),30) age,COALESCE(Address,'') Address
+            FROM dbo.Patients WHERE Phone=? ORDER BY PatientID
+            """).param(phone).query().listOfRows();
         if (rows.size()>1) return Map.of("success",false,"ambiguous",true);
-        return rows.size()==1?Map.of("success",true,"fullName",rows.getFirst()):Map.of("success",false);
+        if (rows.size()==1) {
+            var row=rows.getFirst();
+            return Map.of(
+                "success",true,
+                "fullName",Objects.toString(row.get("FullName"),""),
+                "patientCode",Objects.toString(row.get("PatientCode"),""),
+                "age",row.get("age"),
+                "gender",Boolean.TRUE.equals(row.get("Gender")),
+                "address",Objects.toString(row.get("Address"),"")
+            );
+        }
+        return Map.of("success",false);
     }
 
     private int patient(Map<String,String> form) {
@@ -221,6 +235,21 @@ public class EmergencyVisitService {
         db.sql("INSERT dbo.InvoiceDetails(InvoiceID,ItemType,ItemID,ItemName,Quantity,UnitPrice) VALUES(?,N'Dịch vụ',?,?,1,?)")
             .param(invoice).param(service).param(item.get("ServiceName")).param(item.get("BasePrice")).update();
         billing.adjust(invoice,(BigDecimal)item.get("BasePrice"));
+    }
+
+    @Transactional
+    public void deleteOrder(int id,int rsId) {
+        int invoice=(int)record(id,Access.BILLING).get("InvoiceID");
+        var item=db.sql("SELECT ServiceID,Status FROM dbo.RecordServices WITH(UPDLOCK,HOLDLOCK) WHERE RS_ID=? AND RecordID=?")
+            .param(rsId).param(id).query().listOfRows().stream().findFirst().orElseThrow(DoctorVisitService::missing);
+        if(!"Chờ thực hiện".equals(Objects.toString(item.get("Status"),"")))
+            throw new IllegalArgumentException("Chỉ có thể hủy chỉ định khi dịch vụ chưa được thực hiện.");
+        db.sql("DELETE FROM dbo.RecordServices WHERE RS_ID=? AND RecordID=?").param(rsId).param(id).update();
+        BigDecimal removed=db.sql("""
+            DELETE TOP(1) FROM dbo.InvoiceDetails OUTPUT deleted.Quantity*deleted.UnitPrice
+            WHERE InvoiceID=? AND ItemType=N'Dịch vụ' AND ItemID=?
+            """).param(invoice).param(item.get("ServiceID")).query(BigDecimal.class).optional().orElse(BigDecimal.ZERO);
+        if(removed.signum()>0) billing.adjust(invoice,removed.negate());
     }
 
     @Transactional
