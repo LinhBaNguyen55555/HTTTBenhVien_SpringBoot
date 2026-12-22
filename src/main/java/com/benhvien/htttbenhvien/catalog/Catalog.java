@@ -1,16 +1,15 @@
 package com.benhvien.htttbenhvien.catalog;
 
-import static com.benhvien.htttbenhvien.catalog.CatalogField.Kind.*;
-import static com.benhvien.htttbenhvien.catalog.CatalogField.field;
-import static com.benhvien.htttbenhvien.catalog.CatalogField.reference;
-import static com.benhvien.htttbenhvien.catalog.CatalogField.text;
-
 import com.benhvien.htttbenhvien.catalog.CatalogField.Lookup;
 import com.benhvien.htttbenhvien.security.Workspace;
 import java.util.Arrays;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
+import static com.benhvien.htttbenhvien.catalog.CatalogField.Kind.*;
+import static com.benhvien.htttbenhvien.catalog.CatalogField.field;
+import static com.benhvien.htttbenhvien.catalog.CatalogField.reference;
+import static com.benhvien.htttbenhvien.catalog.CatalogField.text;
 
 public enum Catalog {
     DEPARTMENT("khoa", "Khoa", "Departments", "DeptID", "DeptName", List.of("DeptName"),
@@ -87,7 +86,7 @@ public enum Catalog {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 
-    Object id(String value) {
+    public Object id(String value) {
         if (this == ICD && !value.isBlank() && value.length() <= 10) return value;
         if (this != ICD) {
             try { return Integer.valueOf(value); } catch (NumberFormatException ignored) {}

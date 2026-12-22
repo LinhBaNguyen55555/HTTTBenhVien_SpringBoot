@@ -1,14 +1,15 @@
 package com.benhvien.htttbenhvien.controller;
 
-import org.springframework.jdbc.core.simple.JdbcClient;
+import com.benhvien.htttbenhvien.dto.request.ContactRequest;
+import com.benhvien.htttbenhvien.service.ContactService;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @SitePage
 public class ContactController {
-    private final JdbcClient db;
-    ContactController(JdbcClient db) { this.db = db; }
+    private final ContactService contacts;
+    ContactController(ContactService contacts) { this.contacts = contacts; }
 
     @GetMapping({"/Contact","/Contact/Index"})
     String index() { return "Contact/Index"; }
@@ -17,15 +18,10 @@ public class ContactController {
     String send(@RequestParam("FullName") String name,@RequestParam("Email") String email,
                 @RequestParam(name="Phone",defaultValue="") String phone,@RequestParam("Subject") String subject,
                 @RequestParam("MessageContent") String message, Model model, RedirectAttributes flash) {
-        if (name.isBlank() || name.length()>100 || !email.matches("[^@\\s]+@[^@\\s]+") || email.length()>100
-                || phone.length()>15 || subject.isBlank() || subject.length()>200 || message.isBlank()) {
+        if (!contacts.submit(new ContactRequest(name,email,phone,subject,message))) {
             model.addAttribute("formError","Vui lòng kiểm tra lại thông tin liên hệ.");
             return "Contact/Index";
         }
-        db.sql("""
-                INSERT dbo.Contacts(FullName,Email,Phone,Subject,MessageContent,Status,SubmitDate)
-                VALUES(:name,:email,:phone,:subject,:message,'New',GETDATE())
-                """).param("name",name).param("email",email).param("phone",phone).param("subject",subject).param("message",message).update();
         flash.addFlashAttribute("sent","Cảm ơn bạn đã liên hệ. Bệnh viện đã nhận được lời nhắn của bạn.");
         return "redirect:/Contact/Index";
     }

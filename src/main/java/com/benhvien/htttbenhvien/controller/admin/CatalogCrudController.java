@@ -2,13 +2,14 @@ package com.benhvien.htttbenhvien.controller.admin;
 
 import com.benhvien.htttbenhvien.catalog.Catalog;
 import com.benhvien.htttbenhvien.catalog.CatalogStore;
-import java.util.Map;
+import com.benhvien.htttbenhvien.dto.request.CatalogSaveRequest;
 import java.util.Locale;
-import org.springframework.web.multipart.MultipartFile;
+import java.util.Map;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
@@ -59,7 +60,8 @@ abstract class CatalogCrudController {
         String redirect="redirect:/Admin/"+screen+"/Index";
         try {
             if(action.equals("Delete")) store.delete(catalog,id,form.get("version"));
-            else store.save(catalog,id,form.get("version"),form,catalog==Catalog.EMPLOYEE?avatar:image,Boolean.parseBoolean(form.get("RemoveAvatar")));
+            else store.save(catalog, CatalogSaveRequest.from(catalog, id, form.get("version"), form,
+                    Boolean.parseBoolean(form.get("RemoveAvatar"))), catalog == Catalog.EMPLOYEE ? avatar : image);
         } catch (IllegalArgumentException|DataIntegrityViolationException ex) {
             String message=ex instanceof IllegalArgumentException?ex.getMessage():"Dữ liệu không hợp lệ hoặc đang được sử dụng.";
             if(action.equals("Delete")) {

@@ -1,18 +1,16 @@
 package com.benhvien.htttbenhvien.controller;
 
+import com.benhvien.htttbenhvien.service.PublicDirectory;
 import org.springframework.web.bind.annotation.GetMapping;
 
 @SitePage
 public class AboutController {
-    private final org.springframework.jdbc.core.simple.JdbcClient db;
-    AboutController(org.springframework.jdbc.core.simple.JdbcClient db) { this.db = db; }
+    private final PublicDirectory directory;
+    AboutController(PublicDirectory directory) { this.directory = directory; }
 
     @GetMapping({"/About", "/About/Index"})
     String index(org.springframework.ui.Model model) {
-        model.addAttribute("departments", db.sql("""
-                SELECT TOP (8) d.DeptID,d.DeptName,d.Location,t.DeptTypeName FROM dbo.Departments d
-                JOIN dbo.DeptTypes t ON t.DeptTypeID=d.DeptTypeID WHERE t.DeptTypeName=N'Lâm sàng' ORDER BY d.DeptName
-                """).query().listOfRows());
+        model.addAttribute("departments", directory.featuredDepartments());
         return "About/Index";
     }
 

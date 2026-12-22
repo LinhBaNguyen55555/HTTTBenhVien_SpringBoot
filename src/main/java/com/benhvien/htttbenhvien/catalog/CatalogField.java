@@ -13,7 +13,7 @@ public record CatalogField(String name, String label, Kind kind, boolean require
         ROOM_TYPE("RoomTypes", "RoomTypeID", "RoomTypeName"),
         ROOM("Rooms", "RoomID", "RoomNumber");
 
-        final String table, key, label;
+        public final String table, key, label;
         Lookup(String table, String key, String label) {
             this.table = table;
             this.key = key;

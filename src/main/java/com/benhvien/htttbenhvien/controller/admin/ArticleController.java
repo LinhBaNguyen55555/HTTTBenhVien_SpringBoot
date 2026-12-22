@@ -1,5 +1,6 @@
 package com.benhvien.htttbenhvien.controller.admin;
 
+import com.benhvien.htttbenhvien.dto.request.ArticleRequest;
 import com.benhvien.htttbenhvien.service.ArticleService;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
@@ -23,7 +24,9 @@ public class ArticleController {
                  @RequestParam(defaultValue="") String statusFilter,Model model) {
         var rows=articles.list(searchString,categoryFilter,statusFilter);
         model.addAttribute("rows",rows);
-        for(String key:java.util.List.of("drafts","published","views")) model.addAttribute(key,rows.isEmpty()?0:rows.getFirst().get(key));
+        model.addAttribute("drafts", rows.isEmpty() ? 0 : rows.getFirst().drafts());
+        model.addAttribute("published", rows.isEmpty() ? 0 : rows.getFirst().published());
+        model.addAttribute("views", rows.isEmpty() ? 0 : rows.getFirst().views());
         model.addAttribute("categoryFilter",categoryFilter);
         model.addAttribute("statusFilter",statusFilter);
         model.addAttribute("searchString",searchString);
@@ -44,7 +47,7 @@ public class ArticleController {
         var row=articles.get(selected);
         model.addAttribute("row",row);
         if(action.equals("Details")) model.addAttribute("safeContent",org.jsoup.Jsoup.clean(
-                row.get("Content").toString().replace("\n","<br>"),"/",org.jsoup.safety.Safelist.relaxed().preserveRelativeLinks(true)));
+                row.Content().replace("\n","<br>"),"/",org.jsoup.safety.Safelist.relaxed().preserveRelativeLinks(true)));
         if(action.equals("Edit")) model.addAttribute("authors",articles.authors());
         return VIEWS+action;
     }
@@ -60,7 +63,7 @@ public class ArticleController {
             return INDEX;
         }
         Integer selected=action.equals("Create")?null:id;
-        try {articles.save(selected,form,photo);}
+        try {articles.save(selected,ArticleRequest.from(form),photo);}
         catch(IllegalArgumentException | org.springframework.dao.DataIntegrityViolationException ex) {
             model.addAttribute("row",form);
             model.addAttribute("authors",articles.authors());

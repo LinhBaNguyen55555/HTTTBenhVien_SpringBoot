@@ -12,6 +12,8 @@ import com.benhvien.htttbenhvien.catalog.Catalog;
 import com.benhvien.htttbenhvien.catalog.CatalogStore;
 import com.benhvien.htttbenhvien.security.HospitalPrincipal;
 import com.benhvien.htttbenhvien.security.Workspace;
+import com.benhvien.htttbenhvien.dto.request.CatalogSaveRequest;
+import java.util.HashMap;
 import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 import org.jsoup.Jsoup;
@@ -130,5 +132,42 @@ class FacilityManagementTests {
         mvc.perform(get("/Admin/Department/Index").with(emergency)).andExpect(status().isForbidden());
         mvc.perform(get("/Admin/Room/Index").with(emergency)).andExpect(status().isForbidden());
         mvc.perform(get("/Admin/Bed/Index").with(emergency)).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void bothDepartmentEditorsRespectTheSameVersion() throws Exception {
+        int type = db.queryForObject("INSERT dbo.DeptTypes(DeptTypeName) OUTPUT inserted.DeptTypeID VALUES(?)",
+                Integer.class, tag);
+        String id = db.queryForObject("""
+                INSERT dbo.Departments(DeptName,DeptTypeID,Location) OUTPUT inserted.DeptID VALUES(?,?,?)
+                """, String.class, tag, type, "Tầng 1");
+        String version = (String) mvc.perform(get("/Admin/Department/Edit/" + id).with(admin))
+                .andExpect(status().isOk()).andReturn().getModelAndView().getModel().get("version");
+        assertThat(version).isNotBlank();
+        mvc.perform(post(Catalog.DEPARTMENT.path() + "/luu").with(admin).with(csrf())
+                .param("id", id).param("version", version).param("DeptName", tag)
+                .param("Location", "Tầng 2").param("DeptTypeID", String.valueOf(type)))
+                .andExpect(status().is3xxRedirection());
+        mvc.perform(post("/Admin/Department/Edit/" + id).with(admin).with(csrf())
+                .param("DeptID", id).param("version", version).param("DeptName", tag)
+                .param("Location", "Tầng 3").param("DeptTypeID", String.valueOf(type)))
+                .andExpect(status().isConflict());
+        assertThat(db.queryForObject("SELECT Location FROM dbo.Departments WHERE DeptID=?", String.class, id))
+                .isEqualTo("Tầng 2");
+    }
+
+    @Test
+    void employeeRequestAcceptsOnlyEditableFieldsAndKeepsNulls() {
+        var form = new HashMap<String,String>();
+        form.put("EmpID", "55");
+        form.put("FullName", tag);
+        form.put("AvatarUrl", "untrusted.png");
+        form.put("Role", "ADMIN");
+        form.put("Email", null);
+        var request = CatalogSaveRequest.from(
+                Catalog.EMPLOYEE, "1", "v1", form, false);
+        form.put("FullName", "Changed");
+        assertThat(request.fields()).containsEntry("FullName", tag).containsEntry("Email", null)
+                .doesNotContainKeys("EmpID", "AvatarUrl", "Role");
     }
 }

@@ -1,5 +1,6 @@
 package com.benhvien.htttbenhvien.controller.admin;
 
+import com.benhvien.htttbenhvien.dto.request.WebMenuRequest;
 import com.benhvien.htttbenhvien.service.WebMenuService;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
@@ -51,7 +52,7 @@ public class WebMenuController {
             return INDEX;
         }
         Integer selected=action.equals("Create")?null:id;
-        try {menus.save(selected,form);}
+        try {menus.save(selected,WebMenuRequest.from(form));}
         catch(IllegalArgumentException ex) {
             model.addAttribute("row",form);
             model.addAttribute("parents",menus.parents(selected));

@@ -1,5 +1,7 @@
 package com.benhvien.htttbenhvien.catalog;
 
+import com.benhvien.htttbenhvien.dto.request.CatalogQuery;
+import com.benhvien.htttbenhvien.dto.request.CatalogSaveRequest;
 import com.benhvien.htttbenhvien.security.HospitalPrincipal;
 import java.util.Arrays;
 import java.util.Map;
@@ -40,7 +42,7 @@ public class CatalogController {
                 @RequestParam(defaultValue = "") String filter, @RequestParam(defaultValue = "1") int page, Model model) {
         var c = Catalog.find(slug);
         model.addAttribute("c", c);
-        model.addAttribute("result", store.list(c, q, filter, page));
+        model.addAttribute("result", store.list(c, new CatalogQuery(q, filter, page)));
         model.addAttribute("q", q);
         model.addAttribute("filter", filter);
         if (c == Catalog.ICD) model.addAttribute("chapters", store.chapters());
@@ -76,7 +78,7 @@ public class CatalogController {
         var c = Catalog.find(slug);
         String saved;
         try {
-            saved = store.save(c, id, version, values, image, removeImage);
+            saved = store.save(c, CatalogSaveRequest.from(c, id, version, values, removeImage), image);
         } catch (IllegalArgumentException ex) {
             model.addAttribute("error", ex.getMessage());
             return form(c, id, version, values, model);

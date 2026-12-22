@@ -2,10 +2,11 @@ package com.benhvien.htttbenhvien.controller.admin;
 
 import com.benhvien.htttbenhvien.catalog.Catalog;
 import com.benhvien.htttbenhvien.catalog.CatalogStore;
+import com.benhvien.htttbenhvien.dto.request.CatalogSaveRequest;
+import com.benhvien.htttbenhvien.repository.FacilityRepository;
 import java.util.*;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -15,26 +16,17 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @Controller
 @RequestMapping("/Admin/Department")
 public class DepartmentController {
-    private final JdbcClient db;
+    private final FacilityRepository repository;
     private final CatalogStore store;
     private static final Catalog DEPARTMENT = Catalog.DEPARTMENT;
     private static final String VIEWS = "Areas/Admin/Department/";
 
-    public DepartmentController(JdbcClient db,CatalogStore store) { this.db=db; this.store=store; }
+    public DepartmentController(FacilityRepository repository,CatalogStore store) { this.repository=repository; this.store=store; }
 
     @GetMapping({"","/Index"})
     String index(@RequestParam(defaultValue="") String searchString,
                  @RequestParam(required=false) Integer deptTypeId,Model model) {
-        model.addAttribute("rows",db.sql("""
-                SELECT d.*, t.DeptTypeName DeptTypeIDLabel, CASE t.DeptTypeName WHEN N'Lâm sàng' THEN 'badge-primary'
-                    WHEN N'Cận lâm sàng' THEN 'badge-success' WHEN N'Hỗ trợ' THEN 'badge-warning' ELSE 'badge-secondary' END badge,
-                    (SELECT COUNT(*) FROM dbo.Employees e WHERE e.DeptID=d.DeptID) employeeCount,
-                    (SELECT COUNT(*) FROM dbo.Rooms r WHERE r.DeptID=d.DeptID) roomCount FROM dbo.Departments d
-                LEFT JOIN dbo.DeptTypes t ON t.DeptTypeID=d.DeptTypeID
-                WHERE (:q='' OR CHARINDEX(:q,d.DeptName)>0)
-                  AND (:typeId IS NULL OR d.DeptTypeID=:typeId)
-                ORDER BY d.DeptID
-                """).param("q",searchString).param("typeId",deptTypeId).query().listOfRows());
+        model.addAttribute("rows",repository.departments(searchString, deptTypeId));
         model.addAttribute("searchString",searchString);
         model.addAttribute("deptTypeId",deptTypeId);
         model.addAttribute("types",store.options(DEPARTMENT).get("DeptTypeID"));
@@ -75,8 +67,8 @@ public class DepartmentController {
     String details(@PathVariable(required=false) Integer departmentId,@RequestParam(required=false) Integer id,Model model) {
         String key=id(departmentId,id);
         load(key,model);
-        model.addAttribute("employees",db.sql("SELECT TOP (10) FullName,JobTitle,Specialty FROM dbo.Employees WHERE DeptID=? ORDER BY EmpID").param(key).query().listOfRows());
-        model.addAttribute("rooms",db.sql("SELECT r.RoomNumber,t.RoomTypeName FROM dbo.Rooms r LEFT JOIN dbo.RoomTypes t ON t.RoomTypeID=r.RoomTypeID WHERE r.DeptID=? ORDER BY r.RoomID").param(key).query().listOfRows());
+        model.addAttribute("employees",repository.departmentEmployees(key));
+        model.addAttribute("rooms",repository.departmentRooms(key));
         return VIEWS+"Details";
     }
 
@@ -93,7 +85,7 @@ public class DepartmentController {
 
     private String save(String id,Map<String,String> values,Model model,RedirectAttributes flash) {
         try {
-            store.save(DEPARTMENT,id,values.get("version"),values,null,false);
+            store.save(DEPARTMENT, CatalogSaveRequest.from(DEPARTMENT, id, values.get("version"), values, false), null);
             flash.addFlashAttribute("success",id==null?"Thêm khoa mới thành công!":"Cập nhật khoa thành công!");
             return "redirect:/Admin/Department/Index";
         } catch (DataIntegrityViolationException | IllegalArgumentException ex) {

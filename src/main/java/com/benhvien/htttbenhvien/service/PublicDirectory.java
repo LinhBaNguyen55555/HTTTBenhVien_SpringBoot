@@ -1,66 +1,78 @@
 package com.benhvien.htttbenhvien.service;
 
+import com.benhvien.htttbenhvien.dto.response.*;
+import com.benhvien.htttbenhvien.repository.PublicDirectoryRepository;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.LinkedHashMap;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
+@RequiredArgsConstructor
 public class PublicDirectory {
-    private static final String DOCTORS = """
-            e.EmpID,e.FullName,e.AvatarUrl,e.Specialty,e.JobTitle,e.Phone,e.Email,d.DeptName
-            FROM dbo.Employees e LEFT JOIN dbo.Departments d ON d.DeptID=e.DeptID
-            """;
-    private final JdbcClient db;
-    public PublicDirectory(JdbcClient db) { this.db = db; }
+    private final PublicDirectoryRepository directory;
 
-    public List<Map<String,Object>> latestNews() {
-        return db.sql("""
-                SELECT TOP (3) Title, Slug, Category, CONVERT(varchar(10),PublishDate,103) AS dateShort
-                FROM dbo.Articles WHERE Status='Published' ORDER BY PublishDate DESC, ArticleID ASC
-                """).query().listOfRows();
+    public List<NewsPreview> latestNews() { return directory.latestNews(); }
+    public HospitalOverview overview() { return directory.overview(); }
+    public List<Specialty> featuredDepartments() { return directory.featuredDepartments(); }
+    public List<Specialist> specialists(int id) { return directory.specialists(id); }
+    public List<ServicePrice> prices(boolean lab,boolean imaging) { return directory.prices(lab,imaging); }
+
+    public Specialty department(int id) {
+        return directory.department(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 
-    public Map<String,Object> overview() {
-        return db.sql("""
-                SELECT (SELECT COUNT(*) FROM dbo.Employees WHERE JobTitle LIKE N'%Bác sĩ%') AS doctors,
-                       (SELECT COUNT(*) FROM dbo.Departments d JOIN dbo.DeptTypes t ON t.DeptTypeID=d.DeptTypeID
-                        WHERE TRIM(t.DeptTypeName) IN (N'Lâm sàng',N'Cận lâm sàng',N'Cấp cứu')) AS departments,
-                       (SELECT COUNT(*) FROM dbo.MedicalServices) AS services
-                """).query().singleRow();
+    public List<Specialty> group(String type,List<String> icons) {
+        var rows = directory.departments(type);
+        var result = new ArrayList<Specialty>(rows.size());
+        for (var row : rows) {
+            result.add(new Specialty(row.DeptID(),row.DeptName(),row.Location(),row.DeptTypeName(),
+                    icons.get(result.size() % icons.size())));
+        }
+        return result;
     }
 
-    public List<Map<String,Object>> doctors(boolean featured) {
-        String sql = (featured ? "SELECT TOP (6) " : "SELECT ") + DOCTORS + " WHERE e.JobTitle LIKE N'%Bác sĩ%' ORDER BY "
-                + (featured ? "e.FullName,e.EmpID" : "d.DeptName,e.FullName,e.EmpID");
-        return db.sql(sql).query().listOfRows().stream().map(PublicDirectory::withAvatar).toList();
+    public List<DoctorCard> doctors(boolean featured) {
+        return directory.doctors(featured).stream().map(PublicDirectory::withAvatar).toList();
     }
 
-    public Map<String,Object> doctor(int id) {
-        var rows = db.sql("SELECT " + DOCTORS + " WHERE e.EmpID=:id AND e.JobTitle LIKE N'%Bác sĩ%'")
-                .param("id",id).query().listOfRows();
-        if (rows.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
-        return withAvatar(rows.getFirst());
+    public DoctorCard doctor(int id) {
+        return directory.doctor(id).map(PublicDirectory::withAvatar)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 
+    private static DoctorCard withAvatar(PublicDirectoryRepository.Doctor row) {
+        var avatar = avatar(row.AvatarUrl(),row.FullName());
+        return new DoctorCard(row.EmpID(),row.FullName(),row.Specialty(),row.JobTitle(),row.Phone(),row.Email(),
+                row.DeptName(),avatar.initials(),avatar.path());
+    }
+
+    // Danh sách lịch hẹn còn dùng các cột riêng của truy vấn lịch khám.
     static Map<String,Object> withAvatar(Map<String,Object> row) {
+        var avatar = avatar((String) row.get("AvatarUrl"),(String) row.get("FullName"));
         var result = new LinkedHashMap<>(row);
-        String name = (String)row.get("AvatarUrl");
-        String fullName = java.util.Objects.toString(row.get("FullName"), "").strip();
+        result.put("initials",avatar.initials());
+        result.put("avatar",avatar.path());
+        return result;
+    }
+
+    private record Avatar(String initials, String path) {}
+
+    private static Avatar avatar(String name,String displayName) {
+        String fullName = java.util.Objects.toString(displayName,"").strip();
         String[] words = fullName.split("\\s+");
         String initials = fullName.isEmpty() ? "D" : words[0].substring(0,1);
         if (words.length > 1) initials += words[words.length-1].substring(0,1);
-        result.put("initials", initials.toUpperCase(java.util.Locale.ROOT));
         String path = null;
         if (name != null && !name.isBlank()) {
             if (name.startsWith("https://") || name.startsWith("http://")) path = name;
             else if (!name.contains("/") && !name.contains("\\") && !name.contains(":"))
                 path = "/assets/img/imagedoctor/" + name;
         }
-        result.put("avatar",path);
-        return result;
+        return new Avatar(initials.toUpperCase(java.util.Locale.ROOT),path);
     }
 }

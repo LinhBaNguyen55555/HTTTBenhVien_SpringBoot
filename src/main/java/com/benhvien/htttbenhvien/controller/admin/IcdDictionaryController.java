@@ -1,11 +1,13 @@
 package com.benhvien.htttbenhvien.controller.admin;
 
 import com.benhvien.htttbenhvien.catalog.*;
+import com.benhvien.htttbenhvien.dto.request.CatalogSaveRequest;
+import com.benhvien.htttbenhvien.dto.response.IcdRow;
+import com.benhvien.htttbenhvien.repository.ClinicalCatalogRepository;
 import com.benhvien.htttbenhvien.service.DoctorVisitService;
 import java.util.*;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -16,24 +18,19 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class IcdDictionaryController {
     private static final String VIEWS="Areas/Admin/IcdDictionary/";
     private static final String INDEX="redirect:/Admin/IcdDictionary/Index";
-    private final JdbcClient db;
+    private final ClinicalCatalogRepository repository;
     private final CatalogStore store;
-    public IcdDictionaryController(JdbcClient db,CatalogStore store) {this.db=db;this.store=store;}
+    public IcdDictionaryController(ClinicalCatalogRepository repository,CatalogStore store) {this.repository=repository;this.store=store;}
 
     @GetMapping({"","/","/Index"})
     String index(@RequestParam(defaultValue="") String searchString,@RequestParam(defaultValue="") String chapterFilter,Model model) {
-        var rows=db.sql("""
-            SELECT * FROM dbo.ICD_Dictionary WHERE (:q='' OR CHARINDEX(:q,ICD_Code)>0 OR CHARINDEX(:q,DiseaseName)>0)
-              AND (:chapter='' OR Chapter=:chapter) ORDER BY ICD_Code
-            """).param("q",searchString).param("chapter",chapterFilter).query().listOfRows();
-        var entries=new ArrayList<Map<String,Object>>(rows.size());
-        for (var row:rows) {
-            var item=new HashMap<>(row);
-            item.put("version",store.version(Catalog.ICD,row));
-            entries.add(item);
-        }
+        var rows=repository.icdEntries(searchString, chapterFilter);
+        var entries = rows.stream().map(row -> new IcdRow(
+                (String) row.get("ICD_Code"), (String) row.get("DiseaseName"),
+                (String) row.get("Chapter"), (Boolean) row.get("IsActive"),
+                store.version(Catalog.ICD, row))).toList();
         model.addAttribute("rows",entries);
-        model.addAttribute("chapters",db.sql("SELECT DISTINCT Chapter FROM dbo.ICD_Dictionary WHERE Chapter IS NOT NULL ORDER BY Chapter").query(String.class).list());
+        model.addAttribute("chapters",repository.chapters());
         model.addAttribute("searchString",searchString);
         model.addAttribute("chapterFilter",chapterFilter);
         return VIEWS+"Index";
@@ -56,7 +53,7 @@ public class IcdDictionaryController {
     }
 
     private int uses(String code) {
-        return db.sql("SELECT COUNT(*) FROM dbo.MedicalRecords WHERE ICD_Code=?").param(code).query(Integer.class).single();
+        return repository.icdUses(code);
     }
 
     private String key(String path,String posted) {
@@ -79,7 +76,7 @@ public class IcdDictionaryController {
         fields.put("ICD_Code",form.get("IcdCode"));
         String version=edit?version(id,form.get("version")):null;
         try {
-            store.save(Catalog.ICD,id,version,fields,null,false);
+            store.save(Catalog.ICD, CatalogSaveRequest.from(Catalog.ICD, id, version, fields, false), null);
             flash.addFlashAttribute("success",edit?"Cập nhật mã bệnh thành công!":"Thêm mã bệnh mới thành công!");
             return INDEX;
         } catch (IllegalArgumentException|DataIntegrityViolationException ex) {

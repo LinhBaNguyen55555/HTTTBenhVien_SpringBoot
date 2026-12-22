@@ -1,22 +1,22 @@
 package com.benhvien.htttbenhvien.controller.admin;
 
+import com.benhvien.htttbenhvien.dto.response.InventoryAlerts;
+import com.benhvien.htttbenhvien.repository.StockRepository;
 import com.benhvien.htttbenhvien.security.HospitalPrincipal;
 import com.benhvien.htttbenhvien.security.Workspace;
+import jakarta.servlet.http.HttpServletRequest;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
-import java.util.Map;
-import org.springframework.jdbc.core.simple.JdbcClient;
-import org.thymeleaf.context.LazyContextVariable;
-import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ModelAttribute;
+import org.thymeleaf.context.LazyContextVariable;
 
 @ControllerAdvice(basePackageClasses=AdminLayout.class)
 public class AdminLayout {
-    private final JdbcClient db;
-    public AdminLayout(JdbcClient db) { this.db = db; }
+    private final StockRepository repository;
+    public AdminLayout(StockRepository repository) { this.repository = repository; }
 
     public String mask(String value) {
         if (value == null || value.isBlank()) return "—";
@@ -37,14 +37,9 @@ public class AdminLayout {
         model.addAttribute("staffPrivacy", this);
         // Resolve only when the full admin layout renders, never on polling or form posts.
         if (user.role() == Workspace.ADMIN) {
-            model.addAttribute("inventoryAlerts", new LazyContextVariable<Map<String,Object>>() {
-                @Override protected Map<String,Object> loadValue() {
-                    return db.sql("""
-                            SELECT COUNT(CASE WHEN StockQuantity=0 THEN 1 END) depleted,
-                                   COUNT(CASE WHEN StockQuantity BETWEEN 1 AND 20 THEN 1 END) low,
-                                   COUNT(CASE WHEN ExpiryDate<GETDATE() THEN 1 END) expired
-                            FROM dbo.Medicines
-                            """).query().singleRow();
+            model.addAttribute("inventoryAlerts", new LazyContextVariable<InventoryAlerts>() {
+                @Override protected InventoryAlerts loadValue() {
+                    return repository.inventoryAlerts();
                 }
             });
         }

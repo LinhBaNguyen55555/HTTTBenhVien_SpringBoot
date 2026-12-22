@@ -7,6 +7,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+import com.benhvien.htttbenhvien.dto.response.NewsArticle;
+import java.util.List;
 import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 import org.jsoup.Jsoup;
@@ -95,5 +97,28 @@ class PublicWebsiteContractTests {
                 .andExpect(content().string(containsString("Vui lòng kiểm tra lại thông tin liên hệ.")));
         assertThat(db.queryForObject("SELECT COUNT(*) FROM dbo.Contacts WHERE Subject=?", Integer.class, key))
                 .isZero();
+    }
+
+    @Test
+    void onlyPublishedNewsGetsAViewAndTheRenderedCountIsCurrent() throws Exception {
+        int department = db.queryForObject("INSERT dbo.Departments(DeptName) OUTPUT inserted.DeptID VALUES(?)",
+                Integer.class, key);
+        int author = db.queryForObject("""
+                INSERT dbo.Employees(DeptID,FullName,JobTitle) OUTPUT inserted.EmpID VALUES(?,?,N'Biên tập viên')
+                """, Integer.class, department, key);
+        for (String status : List.of("Draft", "Published")) {
+            db.update("""
+                    INSERT dbo.Articles(Title,Slug,Content,Category,AuthorID,Status,PublishDate,ViewCount)
+                    VALUES(?,?,N'Nội dung',N'Tin bệnh viện',?,?,GETDATE(),7)
+                    """, key, key + status, author, status);
+        }
+        mvc.perform(get("/tin-tuc/" + key + "Draft")).andExpect(status().isNotFound());
+        var result = mvc.perform(get("/tin-tuc/" + key + "Published"))
+                .andExpect(status().isOk()).andExpect(view().name("News/Details")).andReturn();
+        var article = (NewsArticle)
+                result.getModelAndView().getModel().get("article");
+        assertThat(article.ViewCount()).isEqualTo(8);
+        assertThat(db.queryForList("SELECT ViewCount FROM dbo.Articles WHERE AuthorID=? ORDER BY Status",
+                Integer.class, author)).containsExactly(7, 8);
     }
 }

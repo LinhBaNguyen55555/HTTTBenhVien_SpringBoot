@@ -1,37 +1,44 @@
 package com.benhvien.htttbenhvien.service;
 
+import com.benhvien.htttbenhvien.dto.request.WebMenuRequest;
+import com.benhvien.htttbenhvien.dto.response.Menu;
+import com.benhvien.htttbenhvien.dto.response.MenuOption;
+import com.benhvien.htttbenhvien.dto.response.WebMenuRow;
+import com.benhvien.htttbenhvien.repository.WebMenuRepository;
 import java.net.URI;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import org.springframework.http.HttpStatus;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class WebMenuService {
-    private final JdbcClient db;
-    private static final String SELECT="""
-        SELECT m.MenuID,m.MenuName,m.MenuURL,m.ParentID,m.DisplayOrder,m.IconClass,m.RoleRequired,p.MenuName ParentName
-        FROM dbo.WebMenus m LEFT JOIN dbo.WebMenus p ON m.ParentID=p.MenuID
-        """;
+    private final WebMenuRepository menus;
+    public WebMenuService(WebMenuRepository menus) { this.menus=menus; }
 
-    public WebMenuService(JdbcClient db) { this.db=db; }
+    public List<WebMenuRow> list(String search) { return menus.list(search); }
 
-    public List<Map<String,Object>> list(String search) {
-        return db.sql(SELECT+" WHERE :q='' OR CHARINDEX(:q,m.MenuName)>0 ORDER BY m.DisplayOrder,m.MenuID")
-                .param("q",search).query().listOfRows();
+    public WebMenuRow get(int id) {
+        return menus.get(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 
-    public Map<String,Object> get(int id) {
-        return db.sql(SELECT+" WHERE m.MenuID=?").param(id).query().listOfRows()
-                .stream().findFirst().orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND));
-    }
+    public List<MenuOption> parents(Integer id) { return menus.parents(id); }
 
-    public List<Map<String,Object>> parents(Integer id) {
-        return db.sql("SELECT MenuID,MenuName FROM dbo.WebMenus WHERE ParentID IS NULL AND MenuID<>? ORDER BY DisplayOrder,MenuID")
-                .param(id==null?0:id).query().listOfRows();
+    public Collection<Menu> navigation() {
+        var rows = menus.links().stream().map(link -> new Menu(link.id(),link.parent(),link.label(),
+                validUrl(link.url()) ? link.url() : "#",new ArrayList<>())).toList();
+        var roots = new LinkedHashMap<Integer,Menu>();
+        for (var menu : rows) if (menu.parent() == null) roots.put(menu.id(), menu);
+        for (var child : rows) {
+            var parent = roots.get(child.parent());
+            if (parent != null && !"Chuyên khoa".equals(parent.label()) && !parent.url().contains("Specialty"))
+                parent.children().add(child);
+        }
+        return roots.values();
     }
 
     public static boolean validUrl(String value) {
@@ -43,8 +50,7 @@ public class WebMenuService {
         } catch(IllegalArgumentException ex) {return false;}
     }
 
-    private static String field(Map<String,String> form,String key,int max) {
-        String v=form.get(key);
+    private static String field(String v,int max) {
         if(v==null || v.isBlank()) return null;
         v=v.strip();
         if(v.length()>max) throw new IllegalArgumentException("Thông tin vượt quá độ dài cho phép.");
@@ -58,32 +64,24 @@ public class WebMenuService {
     }
 
     @Transactional
-    public void save(Integer id,Map<String,String> form) {
-        String name=field(form,"MenuName",100),url=field(form,"MenuUrl",255);
+    public void save(Integer id,WebMenuRequest form) {
+        String name=field(form.menuName(),100),url=field(form.menuUrl(),255);
         if(name==null || !validUrl(url)) throw new IllegalArgumentException("Vui lòng nhập tên menu và đường dẫn hợp lệ.");
-        Integer parent=number(form.get("ParentId"));
+        Integer parent=number(form.parentId());
         if(id!=null) get(id);
         if(parent!=null) {
-            if(parent.equals(id) || db.sql("SELECT COUNT(*) FROM dbo.WebMenus WITH(UPDLOCK,HOLDLOCK) WHERE MenuID=? AND ParentID IS NULL")
-                    .param(parent).query(Integer.class).single()==0)
+            if(parent.equals(id) || !menus.rootExists(parent))
                 throw new IllegalArgumentException("Vui lòng chọn một menu gốc làm menu cha.");
-            if(id!=null && children(id)>0) throw new IllegalArgumentException("Hãy chuyển các menu con trước khi đổi cấp menu này.");
+            if(id!=null && menus.children(id)>0) throw new IllegalArgumentException("Hãy chuyển các menu con trước khi đổi cấp menu này.");
         }
-        String sql=id==null?"INSERT dbo.WebMenus(MenuName,MenuURL,ParentID,DisplayOrder,IconClass,RoleRequired) VALUES(:name,:url,:parent,:sort,:icon,:role)"
-                :"UPDATE dbo.WebMenus SET MenuName=:name,MenuURL=:url,ParentID=:parent,DisplayOrder=:sort,IconClass=:icon,RoleRequired=:role WHERE MenuID=:id";
-        var command=db.sql(sql).param("name",name).param("url",url).param("parent",parent).param("sort",number(form.get("DisplayOrder")))
-                .param("icon",field(form,"IconClass",50)).param("role",field(form,"RoleRequired",50));
-        if(id!=null) command=command.param("id",id);
-        if(command.update()!=1) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
-    }
-
-    private int children(int id) {
-        return db.sql("SELECT COUNT(*) FROM dbo.WebMenus WITH(UPDLOCK,HOLDLOCK) WHERE ParentID=?").param(id).query(Integer.class).single();
+        int updated = menus.save(id,name,url,parent,number(form.displayOrder()),
+                field(form.iconClass(),50),field(form.roleRequired(),50));
+        if(updated!=1) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
     }
 
     @Transactional
     public void delete(int id) {
-        if(children(id)>0) throw new IllegalArgumentException("Menu đang có menu con. Hãy chuyển hoặc xóa menu con trước.");
-        db.sql("DELETE dbo.WebMenus WHERE MenuID=?").param(id).update();
+        if(menus.children(id)>0) throw new IllegalArgumentException("Menu đang có menu con. Hãy chuyển hoặc xóa menu con trước.");
+        menus.delete(id);
     }
 }

@@ -1,15 +1,16 @@
 package com.benhvien.htttbenhvien.controller;
 
+import com.benhvien.htttbenhvien.service.PublicDirectory;
 import org.springframework.web.bind.annotation.GetMapping;
 
 @SitePage
 public class ServiceController {
-    private final org.springframework.jdbc.core.simple.JdbcClient db;
-    ServiceController(org.springframework.jdbc.core.simple.JdbcClient db) { this.db = db; }
+    private final PublicDirectory directory;
+    ServiceController(PublicDirectory directory) { this.directory = directory; }
 
     @GetMapping("/Service/BangGia")
     String bangGia(org.springframework.ui.Model model) {
-        model.addAttribute("services", db.sql("SELECT ServiceName,Description,BasePrice FROM dbo.MedicalServices ORDER BY ServiceName").query().listOfRows());
+        model.addAttribute("services", directory.prices(false,false));
         return "Service/BangGia";
     }
 
