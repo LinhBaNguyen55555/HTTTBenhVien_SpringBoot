@@ -1,0 +1,27 @@
+<th:block xmlns:th="http://www.thymeleaf.org" th:fragment="restore" th:if="${intakeDraft != null}">
+    <div class="alert alert-danger" role="alert" th:text="${error}"></div>
+    <div hidden>
+        <span th:each="entry : ${intakeDraft}" th:data-field="${entry.key}" th:text="${entry.value}"></span>
+    </div>
+    <script th:inline="none">
+        (() => {
+            const script = document.currentScript;
+            const form = script.closest('form');
+            const fields = script.previousElementSibling;
+            document.addEventListener('DOMContentLoaded', () => {
+                const anonymous = form.elements.namedItem('IsAnonymous');
+                if (anonymous) anonymous.checked = false;
+                for (const entry of fields.children) {
+                    const field = form.elements.namedItem(entry.dataset.field);
+                    if (!field) continue;
+                    if (field.type === 'checkbox') field.checked = entry.textContent === 'true';
+                    else field.value = entry.textContent;
+                }
+                fields.remove();
+                const modal = $(form.closest('.modal'));
+                modal.one('hidden.bs.modal', () => script.previousElementSibling.remove());
+                modal.modal('show');
+            });
+        })();
+    </script>
+</th:block>

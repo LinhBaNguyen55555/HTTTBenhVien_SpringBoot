@@ -108,11 +108,16 @@ public class ReceptionService {
                     """).params(values).query(Integer.class).single();
         } else {
             id=patients.getFirst();
-            db.sql("""
+            int updated=db.sql("""
                     UPDATE dbo.Patients SET FullName=:name,DOB=:dob,Gender=:gender,Address=COALESCE(:Address,Address),
                     CitizenID=COALESCE(:CitizenId,CitizenID),Email=COALESCE(:Email,Email),Occupation=COALESCE(:Occupation,Occupation),
-                    WorkplaceOrSchool=COALESCE(:WorkplaceOrSchool,WorkplaceOrSchool),BHYT_Code=COALESCE(:BhytCode,BHYT_Code) WHERE PatientID=:id
+                    WorkplaceOrSchool=COALESCE(:WorkplaceOrSchool,WorkplaceOrSchool),BHYT_Code=COALESCE(:BhytCode,BHYT_Code)
+                    WHERE PatientID=:id AND FullName=:name AND DOB=:dob
+                      AND (CitizenID IS NULL OR CitizenID=COALESCE(:CitizenId,CitizenID))
+                      AND (BHYT_Code IS NULL OR BHYT_Code=COALESCE(:BhytCode,BHYT_Code))
                     """).params(values).param("id",id).update();
+            if (updated == 0) throw new IllegalArgumentException(
+                    "Thông tin khác hồ sơ cùng số điện thoại. Vui lòng xác minh trong danh sách bệnh nhân trước khi tiếp nhận.");
         }
         db.sql("INSERT dbo.MedicalRecords(PatientID,DoctorID,VisitDate,RecordType,Notes) VALUES(:patient,:doctor,GETDATE(),N'Khám trực tiếp',:reason)")
                 .param("patient",id).param("doctor",doctor).param("reason",form.get("Reason"),java.sql.Types.NVARCHAR).update();

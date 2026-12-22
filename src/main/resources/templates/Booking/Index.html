@@ -35,7 +35,7 @@
                                                     </div>
                                                     <div>
                                                         <h6 class="mb-1 fw-bold">Đặt lịch khám cho chính mình</h6>
-                                                        <small class="text-muted" style="font-size: 0.8rem;">Sử dụng thông tin tài khoản của bạn</small>
+                                                        <small class="text-muted" style="font-size: 0.8rem;">Thông tin bổ sung sẽ lưu vào hồ sơ khi đặt lịch thành công</small>
                                                     </div>
                                                 </div>
                                             </div>
@@ -72,19 +72,19 @@
                                     <div class="col-md-6">
                                         <div class="form-group mb-3">
                                             <label class="form-label">Họ tên bệnh nhân <span class="text-danger">*</span></label>
-                                            <input type="text" name="Patient.FullName" th:attr="data-submitted=${submitted?.get('Patient.FullName')}" id="Patient_FullName" th:value="${patient.FullName}" class="form-control shadow-sm" placeholder="Nhập họ tên đầy đủ" required>
+                                            <input type="text" name="Patient.FullName" th:attr="data-submitted=${submitted?.get('Patient.FullName')}" id="Patient_FullName" th:value="${patient.FullName}" maxlength="100" readonly class="form-control shadow-sm bg-light" placeholder="Nhập họ tên đầy đủ" required>
                                         </div>
                                     </div>
                                     <div class="col-md-3">
                                         <div class="form-group mb-3">
                                             <label class="form-label">Số điện thoại <span class="text-danger">*</span></label>
-                                            <input type="tel" name="Patient.Phone" th:attr="data-submitted=${submitted?.get('Patient.Phone')}" id="Patient_Phone" th:value="${patient.Phone}" class="form-control shadow-sm" placeholder="0xxx xxx xxx" required>
+                                            <input type="tel" name="Patient.Phone" th:attr="data-submitted=${submitted?.get('Patient.Phone')}" id="Patient_Phone" th:value="${patient.Phone}" maxlength="15" readonly class="form-control shadow-sm bg-light" placeholder="0xxx xxx xxx" required>
                                         </div>
                                     </div>
                                     <div class="col-md-3">
                                         <div class="form-group mb-3">
                                             <label class="form-label">Email</label>
-                                            <input type="email" name="Patient.Email" th:attr="data-submitted=${submitted?.get('Patient.Email')}" id="Patient_Email" th:value="${patient.Email}" class="form-control shadow-sm" placeholder="email@example.com">
+                                            <input type="email" name="Patient.Email" th:attr="data-submitted=${submitted?.get('Patient.Email')}" id="Patient_Email" th:value="${patient.Email}" maxlength="100" class="form-control shadow-sm" placeholder="email@example.com">
                                         </div>
                                     </div>
                                 </div>
@@ -92,7 +92,7 @@
                                     <div class="col-md-3">
                                         <div class="form-group mb-3">
                                             <label class="form-label">Ngày sinh</label>
-                                            <input type="date" name="Patient.Dob" th:attr="data-submitted=${submitted?.get('Patient.Dob')}" id="Patient_Dob" th:value="${patient.DOB}" class="form-control shadow-sm">
+                                            <input type="date" name="Patient.Dob" th:attr="data-submitted=${submitted?.get('Patient.Dob')}" id="Patient_Dob" th:max="${today}" th:value="${patient.DOB}" class="form-control shadow-sm">
                                         </div>
                                     </div>
                                     <div class="col-md-3">
@@ -107,13 +107,13 @@
                                     <div class="col-md-3">
                                         <div class="form-group mb-3">
                                             <label class="form-label">Số CCCD / CMND</label>
-                                            <input type="text" name="Patient.CitizenId" th:attr="data-submitted=${submitted?.get('Patient.CitizenId')}" id="Patient_CitizenId" th:value="${patient.CitizenID}" class="form-control shadow-sm" placeholder="VD: 0123456789xx">
+                                            <input type="text" name="Patient.CitizenId" th:attr="data-submitted=${submitted?.get('Patient.CitizenId')}" id="Patient_CitizenId" th:value="${patient.CitizenID}" maxlength="20" class="form-control shadow-sm" placeholder="VD: 0123456789xx">
                                         </div>
                                     </div>
                                     <div class="col-md-3">
                                         <div class="form-group mb-3">
                                             <label class="form-label">Mã thẻ BHYT</label>
-                                            <input type="text" name="Patient.BhytCode" th:attr="data-submitted=${submitted?.get('Patient.BhytCode')}" id="Patient_BhytCode" th:value="${patient.BHYT_Code}" class="form-control shadow-sm" placeholder="VD: GD4950...">
+                                            <input type="text" name="Patient.BhytCode" th:attr="data-submitted=${submitted?.get('Patient.BhytCode')}" id="Patient_BhytCode" th:value="${patient.BHYT_Code}" maxlength="20" class="form-control shadow-sm" placeholder="VD: GD4950...">
                                         </div>
                                     </div>
                                 </div>
@@ -121,19 +121,19 @@
                                     <div class="col-md-6">
                                         <div class="form-group mb-3">
                                             <label class="form-label">Địa chỉ thường trú</label>
-                                            <input type="text" name="Patient.Address" th:attr="data-submitted=${submitted?.get('Patient.Address')}" id="Patient_Address" th:value="${patient.Address}" class="form-control shadow-sm" placeholder="Số nhà, đường, phường/xã, quận/huyện, tỉnh/TP">
+                                            <input type="text" name="Patient.Address" th:attr="data-submitted=${submitted?.get('Patient.Address')}" id="Patient_Address" th:value="${patient.Address}" maxlength="255" class="form-control shadow-sm" placeholder="Số nhà, đường, phường/xã, quận/huyện, tỉnh/TP">
                                         </div>
                                     </div>
                                     <div class="col-md-3">
                                         <div class="form-group mb-3">
                                             <label class="form-label">Nghề nghiệp</label>
-                                            <input type="text" name="Patient.Occupation" th:attr="data-submitted=${submitted?.get('Patient.Occupation')}" id="Patient_Occupation" th:value="${patient.Occupation}" class="form-control shadow-sm" placeholder="VD: Sinh viên...">
+                                            <input type="text" name="Patient.Occupation" th:attr="data-submitted=${submitted?.get('Patient.Occupation')}" id="Patient_Occupation" th:value="${patient.Occupation}" maxlength="200" class="form-control shadow-sm" placeholder="VD: Sinh viên...">
                                         </div>
                                     </div>
                                     <div class="col-md-3">
                                         <div class="form-group mb-3">
                                             <label class="form-label">Nơi làm việc / Trường</label>
-                                            <input type="text" name="Patient.WorkplaceOrSchool" th:attr="data-submitted=${submitted?.get('Patient.WorkplaceOrSchool')}" id="Patient_WorkplaceOrSchool" th:value="${patient.WorkplaceOrSchool}" class="form-control shadow-sm" placeholder="Tên cơ quan/trường">
+                                            <input type="text" name="Patient.WorkplaceOrSchool" th:attr="data-submitted=${submitted?.get('Patient.WorkplaceOrSchool')}" id="Patient_WorkplaceOrSchool" th:value="${patient.WorkplaceOrSchool}" maxlength="500" class="form-control shadow-sm" placeholder="Tên cơ quan/trường">
                                         </div>
                                     </div>
                                 </div>
@@ -301,141 +301,52 @@
 
             // --- Xử lý Đặt lịch khám cho Chính mình / Người thân ---
             
-            // Lưu lại thông tin gốc của tài khoản chính (được load sẵn từ server)
-            var mainAccountData = {
-                fullName: $('#Patient_FullName').val() || '',
-                phone: $('#Patient_Phone').val() || '',
-                email: $('#Patient_Email').val() || '',
-                dob: $('#Patient_Dob').val() || '',
-                gender: $('#Patient_Gender').val() || 'true',
-                citizenId: $('#Patient_CitizenId').val() || '',
-                bhytCode: $('#Patient_BhytCode').val() || '',
-                address: $('#Patient_Address').val() || '',
-                occupation: $('#Patient_Occupation').val() || '',
-                workplaceOrSchool: $('#Patient_WorkplaceOrSchool').val() || ''
-            };
-
-            function setFieldsReadOnly(isReadOnly) {
-                var fields = [
-                    '#Patient_FullName', '#Patient_Phone', '#Patient_Email', 
-                    '#Patient_Dob', '#Patient_CitizenId', '#Patient_BhytCode', 
-                    '#Patient_Address', '#Patient_Occupation', '#Patient_WorkplaceOrSchool'
-                ];
-                fields.forEach(function(selector) {
-                    if (isReadOnly) {
-                        $(selector).attr('readonly', true).css('background-color', '#f8f9fa');
-                    } else {
-                        $(selector).removeAttr('readonly').css('background-color', '');
-                    }
-                });
-
-                // Xử lý select Giới tính
-                if (isReadOnly) {
-                    $('#Patient_Gender').css({
-                        'pointer-events': 'none',
-                        'background-color': '#f8f9fa'
-                    });
-                } else {
-                    $('#Patient_Gender').css({
-                        'pointer-events': '',
-                        'background-color': ''
-                    });
-                }
-            }
-
-            // Thiết lập mặc định ban đầu là Đặt cho chính mình
-            setFieldsReadOnly(true);
-
-            $('.booking-type-card').click(function() {
-                var type = $(this).data('type');
-                
-                // Cập nhật giao diện card hoạt động
-                $('.booking-type-card').removeClass('active').css('border-color', '#f1f3f5');
-                $(this).addClass('active');
-                if (type === 'self') {
-                    $(this).css('border-color', '#0d6efd');
-                    $('#BookingType').val('self');
-                    $('#SelectedRelativeId').val(''); // Reset selected relative ID when booking for self
-                    $('#relativeSelectGroup').addClass('d-none');
-                    
-                    // Điền lại thông tin chính mình và khóa lại
-                    fillPatientFields(mainAccountData);
-                    setFieldsReadOnly(true);
-                } else {
-                    $(this).css('border-color', '#198754'); // Màu xanh lá cho người thân
-                    $('#BookingType').val('relative');
-                    $('#relativeSelectGroup').removeClass('d-none');
-                    
-                    // Mở khóa các trường để chỉnh sửa hoặc nhập mới
-                    setFieldsReadOnly(false);
-                    
-                    // Kích hoạt thay đổi dropdown người thân để cập nhật trường dữ liệu
-                    $('#relativeSelect').trigger('change');
-                }
-            });
-
-            // Xử lý khi chọn dropdown người thân đã lưu
-            $('#relativeSelect').change(function() {
-                var selectedOption = $(this).find('option:selected');
-                var val = $(this).val();
-
-                // Cập nhật SelectedRelativeId
-                $('#SelectedRelativeId').val(val);
-
-                if (val === "") {
-                    // Thêm người thân mới -> Xóa sạch các trường để điền mới
-                    var emptyData = {
-                        fullName: '',
-                        phone: '',
-                        email: '',
-                        dob: '',
-                        gender: 'true',
-                        citizenId: '',
-                        bhytCode: '',
-                        address: '',
-                        occupation: '',
-                        workplaceOrSchool: ''
-                    };
-                    fillPatientFields(emptyData);
-                } else {
-                    // Chọn người thân đã lưu -> Tự động điền dữ liệu
-                    var relativeData = {
-                        fullName: selectedOption.attr('data-fullname') || '',
-                        phone: selectedOption.attr('data-phone') || '',
-                        email: selectedOption.attr('data-email') || '',
-                        dob: selectedOption.attr('data-dob') || '',
-                        gender: selectedOption.attr('data-gender') === 'false' ? 'false' : 'true',
-                        citizenId: selectedOption.attr('data-citizenid') || '',
-                        bhytCode: selectedOption.attr('data-bhyt') || '',
-                        address: selectedOption.attr('data-address') || '',
-                        occupation: selectedOption.attr('data-occupation') || '',
-                        workplaceOrSchool: selectedOption.attr('data-workplace') || ''
-                    };
-                    fillPatientFields(relativeData);
-                }
-            });
-
             const relativeSelect = document.getElementById('relativeSelect');
-            if (relativeSelect.dataset.restore === 'relative') {
-                $('#relativeSelect').val(relativeSelect.dataset.relative || '');
-                $('.booking-type-card[data-type="relative"]').trigger('click');
-                document.querySelectorAll('[data-submitted]').forEach(field => {
-                    field.value = field.dataset.submitted;
+            const fields = [...document.querySelectorAll('#bookingForm [name^="Patient."]')];
+            const accountFields = $('#Patient_FullName, #Patient_Phone');
+            const drafts = new Map();
+            let current = 'self';
+
+            function showPatient(type) {
+                const self = type === 'self';
+                const selected = self ? '' : relativeSelect.value;
+                const next = self ? 'self' : 'relative:' + selected;
+                if (next === current) return;
+
+                // Mỗi hồ sơ giữ bản nhập riêng, chỉ trong trang đặt lịch hiện tại.
+                drafts.set(current, fields.map(field => field.value));
+                current = next;
+                const draft = drafts.get(next);
+                const data = relativeSelect.selectedOptions[0]?.dataset || {};
+                const keys = { BhytCode: 'bhyt', WorkplaceOrSchool: 'workplace' };
+                fields.forEach((field, index) => {
+                    const key = field.name.slice('Patient.'.length);
+                    const saved = data[keys[key] || key.toLowerCase()];
+                    field.value = draft ? draft[index] : (saved || (key === 'Gender' ? 'true' : ''));
                 });
+
+                $('#BookingType').val(type);
+                $('#SelectedRelativeId').val(selected);
+                $('#relativeSelectGroup').toggleClass('d-none', self);
+                accountFields.prop('readOnly', self).toggleClass('bg-light', self);
+                $('.booking-type-card').removeClass('active').css('border-color', '#f1f3f5')
+                    .filter('[data-type="' + type + '"]').addClass('active')
+                    .css('border-color', self ? '#0d6efd' : '#198754');
             }
 
-            function fillPatientFields(data) {
-                $('#Patient_FullName').val(data.fullName);
-                $('#Patient_Phone').val(data.phone);
-                $('#Patient_Email').val(data.email);
-                $('#Patient_Dob').val(data.dob);
-                $('#Patient_Gender').val(data.gender);
-                $('#Patient_CitizenId').val(data.citizenId);
-                $('#Patient_BhytCode').val(data.bhytCode);
-                $('#Patient_Address').val(data.address);
-                $('#Patient_Occupation').val(data.occupation);
-                $('#Patient_WorkplaceOrSchool').val(data.workplaceOrSchool);
+            $('.booking-type-card').click(function() { showPatient(this.dataset.type); });
+            $('#relativeSelect').change(() => showPatient('relative'));
+
+            if (relativeSelect.dataset.restore === 'relative') {
+                relativeSelect.value = relativeSelect.dataset.relative || '';
+                showPatient('relative');
             }
+            // Sau lỗi đặt lịch, giữ nội dung đã nhập nhưng không thay danh tính tài khoản.
+            fields.forEach(field => {
+                if (!field.readOnly && field.dataset.submitted !== undefined) {
+                    field.value = field.dataset.submitted;
+                }
+            });
         });
     </script>
 </th:block></html>

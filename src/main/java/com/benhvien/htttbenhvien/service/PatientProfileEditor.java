@@ -35,11 +35,25 @@ public class PatientProfileEditor {
                        MultipartFile photo) throws IOException {
         if (fullName == null || fullName.isBlank()) throw new IllegalArgumentException("Vui lòng nhập Họ và tên.");
         if (dob == null) throw new IllegalArgumentException("Vui lòng nhập ngày sinh.");
+        String citizen = field(input.get("CitizenId"),20);
+        String insurance = field(input.get("BhytCode"),20);
+        if (citizen != null || insurance != null) {
+            var conflicts = em.createQuery("""
+                    select p.patientId from Patient p where p.patientId <> :owner
+                    and (p.citizenId = :citizen or p.bhytCode = :insurance)
+                    """, Integer.class).setParameter("owner",owner).setParameter("citizen",citizen)
+                    .setParameter("insurance",insurance).setMaxResults(1).getResultList();
+            if (!conflicts.isEmpty()) throw new IllegalArgumentException("CCCD/CMND hoặc mã thẻ BHYT đã được sử dụng.");
+        }
         Patient p = em.find(Patient.class, owner);
+        if (citizen != null) p.setCitizenId(citizen);
+        if (insurance != null) p.setBhytCode(insurance);
         p.setFullName(field(fullName,100)); p.setDateOfBirth(dob); p.setGender(gender);
-        p.setEmail(field(input.get("Email"),100)); p.setAddress(field(input.get("Address"),255));
-        p.setOccupation(field(input.get("Occupation"),200)); p.setWorkplaceOrSchool(field(input.get("WorkplaceOrSchool"),500));
-        p.setPersonalMedicalHistory(input.get("PersonalMedicalHistory"));
+        if (input.containsKey("Email")) p.setEmail(field(input.get("Email"),100));
+        if (input.containsKey("Address")) p.setAddress(field(input.get("Address"),255));
+        if (input.containsKey("Occupation")) p.setOccupation(field(input.get("Occupation"),200));
+        if (input.containsKey("WorkplaceOrSchool")) p.setWorkplaceOrSchool(field(input.get("WorkplaceOrSchool"),500));
+        if (input.containsKey("PersonalMedicalHistory")) p.setPersonalMedicalHistory(input.get("PersonalMedicalHistory"));
         if (photo != null && !photo.isEmpty()) p.setAvatarUrl(savePhoto(owner,photo));
     }
 

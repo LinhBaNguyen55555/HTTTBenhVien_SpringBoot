@@ -194,6 +194,107 @@ class PublicWebsiteTests {
         assertThat(db.queryForObject("SELECT COUNT(*) FROM dbo.PatientAccounts WHERE PhoneNumber='bad-phone'",Integer.class)).isZero();
     }
 
+    @Test void profileIdentifiersAreUniqueAndDisplayedOnlyForTheRightPatient() throws Exception {
+        int owner=db.queryForObject("INSERT dbo.Patients(FullName,DOB,Gender) OUTPUT inserted.PatientID VALUES(?,'20000101',1)",Integer.class,sample);
+        db.update("INSERT dbo.Patients(FullName,DOB,Gender,CitizenID,BHYT_Code) VALUES(?,'19800101',0,?,?)","Khác","C"+sample,"B"+sample);
+        var session=authentication(UsernamePasswordAuthenticationToken.authenticated(
+                new HospitalPrincipal(1,null,owner,sample,Workspace.PATIENT),null,AuthorityUtils.createAuthorityList("ROLE_PATIENT")));
+        String path="/Profile/Edit";
+        mvc.perform(get(path).with(session)).andExpect(content().string(containsString("name=\"CitizenId\"")))
+            .andExpect(content().string(containsString("name=\"BhytCode\"")));
+        for (String key : List.of("CitizenId","BhytCode")) {
+            mvc.perform(post(path).with(csrf()).with(session).param("FullName",sample).param("Dob","2000-01-01")
+                .param("Gender","true").param(key,key.substring(0,1)+sample).param("WorkplaceOrSchool","Thử lại"))
+                .andExpect(model().attributeExists("error")).andExpect(content().string(containsString("Thử lại")));
+        }
+        assertThat(db.queryForObject("SELECT WorkplaceOrSchool FROM dbo.Patients WHERE PatientID=?",String.class,owner)).isNull();
+        mvc.perform(post(path).with(csrf()).with(session).param("FullName",sample).param("Dob","2000-01-01")
+            .param("Gender","true").param("CitizenId"," 012345678901 ").param("BhytCode","GD"+sample)
+            .param("WorkplaceOrSchool","Đại học Vinh")).andExpect(redirectedUrl("/Profile/Index"));
+        em.flush();em.clear();
+        mvc.perform(get("/Profile/Index").with(session)).andExpect(content().string(containsString("012345678901")))
+            .andExpect(content().string(containsString("GD"+sample))).andExpect(content().string(containsString("Đại học Vinh")));
+    }
+
+    @Test void sharingPhoneNeverSelectsARelativeImplicitly() throws Exception {
+        int owner=db.queryForObject("INSERT dbo.Patients(FullName,DOB,Gender) OUTPUT inserted.PatientID VALUES(?,'19800101',1)",Integer.class,sample);
+        int dept=db.queryForObject("INSERT dbo.Departments(DeptName) OUTPUT inserted.DeptID VALUES(?)",Integer.class,sample);
+        int doctor=db.queryForObject("INSERT dbo.Employees(FullName,DeptID,JobTitle) OUTPUT inserted.EmpID VALUES(?,?,N'Bác sĩ')",Integer.class,sample,dept);
+        String phone="0900000000";
+        int first=db.queryForObject("INSERT dbo.Patients(FullName,DOB,Gender,Phone,CreatedByPatientId,CitizenID) OUTPUT inserted.PatientID VALUES(?,'20100101',1,?,?,?)",Integer.class,sample,phone,owner,sample);
+        var session=authentication(UsernamePasswordAuthenticationToken.authenticated(
+                new HospitalPrincipal(1,null,owner,sample,Workspace.PATIENT),null,AuthorityUtils.createAuthorityList("ROLE_PATIENT")));
+        var form=post("/Booking/Index").with(csrf()).with(session).param("BookingType","relative")
+                .param("AppDate",LocalDate.now().plusDays(2).toString()).param("TimeSlot","08:00").param("DoctorId",""+doctor)
+                .param("Patient.FullName","Người thứ hai").param("Patient.Phone",phone).param("Patient.Gender","false")
+                .param("Patient.Dob","2012-02-02");
+        mvc.perform(form).andExpect(redirectedUrl("/Booking/Index"));
+        int second=db.queryForObject("SELECT PatientID FROM dbo.Patients WHERE CreatedByPatientId=? AND PatientID<>?",Integer.class,owner,first);
+        mvc.perform(form).andExpect(model().attributeExists("formError"));
+        mvc.perform(form.param("SelectedRelativeId",""+second).param("Patient.Email","second@example.org"))
+            .andExpect(redirectedUrl("/Booking/Index"));
+        assertThat(db.queryForObject("SELECT Email FROM dbo.Patients WHERE PatientID=?",String.class,second)).isEqualTo("second@example.org");
+        assertThat(db.queryForObject("SELECT COUNT(*) FROM dbo.Appointments WHERE PatientID=?",Integer.class,second)).isEqualTo(2);
+        assertThat(db.queryForMap("SELECT FullName,CitizenID FROM dbo.Patients WHERE PatientID=?",first))
+            .containsEntry("FullName",sample).containsEntry("CitizenID",sample);
+    }
+
+    @Test void receptionSubmissionRestoresOnlyIntakeFieldsOnError() throws Exception {
+        var staff=authentication(UsernamePasswordAuthenticationToken.authenticated(
+                new HospitalPrincipal(2,1,null,"Lễ tân",Workspace.RECEPTION),null,AuthorityUtils.createAuthorityList("ROLE_RECEPTION")));
+        var result=mvc.perform(post("/Admin/ReceptionWorkspace/WalkIn").with(csrf()).with(staff)
+                .param("DoctorId","-1").param("FullName","Khách thử").param("PhoneNumber","0900000000")
+                .param("DateOfBirth","2000-02-01").param("Email","retry@example.org")
+                .param("Reason","Thử <lại>").param("Ignore","private-test-value"))
+            .andExpect(flash().attributeExists("error","intakeDraft")).andReturn();
+        mvc.perform(get("/Admin/ReceptionWorkspace/Index").with(staff).flashAttrs(result.getFlashMap()))
+            .andExpect(content().string(containsString("retry@example.org")))
+            .andExpect(content().string(containsString("Thử &lt;lại&gt;")))
+            .andExpect(content().string(org.hamcrest.Matchers.not(containsString("private-test-value"))));
+    }
+
+    @Test void selfBookingSavesOnlyOwnDetailsAndKeepsExistingValues() throws Exception {
+        int patient = db.queryForObject("INSERT dbo.Patients(FullName,Phone,DOB,Gender) OUTPUT inserted.PatientID VALUES(?, '0900000001', '20000101', 0)",Integer.class,sample);
+        int other = db.queryForObject("INSERT dbo.Patients(FullName,DOB,Gender,CitizenID) OUTPUT inserted.PatientID VALUES(?, '20010101', 1, ?)",Integer.class,"Khác",sample);
+        int clinical = db.queryForObject("INSERT dbo.DeptTypes(DeptTypeName) OUTPUT inserted.DeptTypeID VALUES(N'Lâm sàng')",Integer.class);
+        int dept = db.queryForObject("INSERT dbo.Departments(DeptName,DeptTypeID) OUTPUT inserted.DeptID VALUES(?,?)",Integer.class,sample,clinical);
+        int doctor = db.queryForObject("INSERT dbo.Employees(DeptID,FullName,JobTitle) OUTPUT inserted.EmpID VALUES(?,?,N'Bác sĩ')",Integer.class,dept,sample);
+        var session = authentication(UsernamePasswordAuthenticationToken.authenticated(
+            new HospitalPrincipal(1,null,patient,sample,Workspace.PATIENT), null,AuthorityUtils.createAuthorityList("ROLE_PATIENT")));
+        var date = LocalDate.now().plusDays(2).toString();
+        var path = "/Booking/Index";
+        mvc.perform(post(path).with(session).with(csrf()).param("BookingType","self")
+                .param("AppDate",date).param("TimeSlot","08:00").param("DoctorId",""+doctor)
+                .param("Patient.Email","draft@example.org").param("Patient.CitizenId",sample))
+            .andExpect(status().isOk()).andExpect(model().attributeExists("formError"))
+            .andExpect(content().string(containsString("data-submitted=\"draft@example.org\"")));
+        assertThat(db.queryForObject("SELECT Email FROM dbo.Patients WHERE PatientID=?",String.class,patient)).isNull();
+        assertThat(db.queryForObject("SELECT COUNT(*) FROM dbo.Appointments WHERE PatientID=?",Integer.class,patient)).isZero();
+
+        mvc.perform(post(path).with(session).with(csrf()).param("BookingType","self")
+                .param("AppDate",date).param("TimeSlot","08:00").param("DoctorId",""+doctor)
+                .param("SelectedRelativeId",""+other).param("Patient.PatientID",""+other)
+                .param("Patient.Phone","0900000002").param("Patient.FullName","Khác")
+                .param("Patient.Email"," self@example.org ").param("Patient.CitizenId","012345678901")
+                .param("Patient.BhytCode","GD1234567890123").param("Patient.Address","Vinh")
+                .param("Patient.Occupation","Sinh viên").param("Patient.WorkplaceOrSchool","Đại học Vinh")
+                .param("Patient.Dob","1999-05-02").param("Patient.Gender","true"))
+            .andExpect(redirectedUrl(path));
+        mvc.perform(post(path).with(session).with(csrf()).param("BookingType","self")
+                .param("AppDate",date).param("TimeSlot","09:00").param("DoctorId",""+doctor)
+                .param("Patient.Email","  ").param("Patient.Address","Địa chỉ mới"))
+            .andExpect(redirectedUrl(path));
+        assertThat(db.queryForObject("SELECT COUNT(*) FROM dbo.Appointments WHERE PatientID=?",Integer.class,patient)).isEqualTo(2);
+        assertThat(db.queryForObject("SELECT Email FROM dbo.Patients WHERE PatientID=?",String.class,other)).isNull();
+        var profile = db.queryForMap("SELECT *,CONVERT(char(10),DOB,23) birth FROM dbo.Patients WHERE PatientID=?",patient);
+        assertThat(profile).containsEntry("FullName",sample).containsEntry("Phone","0900000001")
+            .containsEntry("Email","self@example.org").containsEntry("CitizenID","012345678901")
+            .containsEntry("BHYT_Code","GD1234567890123").containsEntry("Address","Địa chỉ mới")
+            .containsEntry("Occupation","Sinh viên").containsEntry("WorkplaceOrSchool","Đại học Vinh")
+            .containsEntry("birth","1999-05-02").containsEntry("Gender",true);
+        mvc.perform(get("/Booking").with(session)).andExpect(content().string(containsString("value=\"self@example.org\"")));
+    }
+
     @Test void registerBookAndReceiveScopedNotification() throws Exception {
         String phone="08"+String.format("%08d",Integer.toUnsignedLong(sample.hashCode())%100000000);
         mvc.perform(post("/Account/Register").with(csrf()).param("FullName",sample).param("PhoneNumber",phone)
@@ -262,7 +363,12 @@ class PublicWebsiteTests {
         mvc.perform(post("/Admin/ReceptionWorkspace/UpdateStatus").with(reception).with(csrf()).param("id",""+app).param("status","Confirmed")).andExpect(status().is3xxRedirection());
         for(int i=0;i<2;i++) mvc.perform(post("/Admin/ReceptionWorkspace/CheckIn").with(reception).with(csrf()).param("appointmentId",""+app).param("doctorId",""+doctor)).andExpect(status().is3xxRedirection());
         assertThat(db.queryForObject("SELECT COUNT(*) FROM dbo.MedicalRecords WHERE AppointmentID=?",Integer.class,app)).isOne();
-        mvc.perform(post("/Admin/ReceptionWorkspace/WalkIn").with(reception).with(csrf()).param("DateOfBirth","1995-01-01").param("FullName",sample)
+        mvc.perform(post("/Admin/ReceptionWorkspace/WalkIn").with(reception).with(csrf())
+                .param("DateOfBirth","2010-02-01").param("FullName","Hồ sơ khác").param("Gender","Nữ")
+                .param("DoctorId",""+doctor).param("PhoneNumber",phone))
+                .andExpect(flash().attributeExists("error","intakeDraft"));
+        assertThat(db.queryForObject("SELECT FullName FROM dbo.Patients WHERE PatientID=?",String.class,patient)).isEqualTo("Tên cập nhật");
+        mvc.perform(post("/Admin/ReceptionWorkspace/WalkIn").with(reception).with(csrf()).param("DateOfBirth","1995-01-01").param("FullName","Tên cập nhật")
                 .param("Gender","Nam").param("DoctorId",""+doctor).param("PhoneNumber",phone).param("Reason","Lý do thử")).andExpect(status().is3xxRedirection());
         assertThat(db.queryForObject("SELECT COUNT(*) FROM dbo.MedicalRecords WHERE AppointmentID IS NULL AND PatientID=? AND Notes=N'Lý do thử'",Integer.class,patient)).isOne();
         mvc.perform(get("/Admin/ReceptionWorkspace/Index").with(reception)).andExpect(content().string(containsString("Lý do thử")));

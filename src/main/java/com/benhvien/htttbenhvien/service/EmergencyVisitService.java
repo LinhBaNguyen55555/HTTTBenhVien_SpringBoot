@@ -105,7 +105,7 @@ public class EmergencyVisitService {
     public Map<String,Object> lookup(String phone) {
         if (phone.isBlank()) return Map.of("success",false);
         var rows=db.sql("""
-            SELECT TOP(2) FullName,PatientCode,Gender,COALESCE(YEAR(GETDATE())-YEAR(DOB),30) age,COALESCE(Address,'') Address
+            SELECT TOP(2) PatientID,FullName,PatientCode,Gender,COALESCE(YEAR(GETDATE())-YEAR(DOB),30) age,COALESCE(Address,'') Address
             FROM dbo.Patients WHERE Phone=? ORDER BY PatientID
             """).param(phone).query().listOfRows();
         if (rows.size()>1) return Map.of("success",false,"ambiguous",true);
@@ -113,6 +113,7 @@ public class EmergencyVisitService {
             var row=rows.getFirst();
             return Map.of(
                 "success",true,
+                "patientId",row.get("PatientID"),
                 "fullName",Objects.toString(row.get("FullName"),""),
                 "patientCode",Objects.toString(row.get("PatientCode"),""),
                 "age",row.get("age"),
@@ -123,14 +124,38 @@ public class EmergencyVisitService {
         return Map.of("success",false);
     }
 
+    private int existingPatient(Map<String,Object> row, Map<String,String> form, boolean matched) {
+        int id = (int) row.get("PatientID");
+        String age = field(form,"Age"), gender = field(form,"Gender");
+        // Tuổi ước lượng không thay thế ngày sinh đã xác minh.
+        if (!row.get("FullName").toString().strip().equalsIgnoreCase(field(form,"FullName"))
+                || (age != null && !age.equals(row.get("age").toString()))
+                || (gender != null && !gender.equals(row.get("Gender").toString()))) {
+            throw new IllegalArgumentException("Thông tin không khớp hồ sơ. Hãy tìm lại theo số điện thoại và xác minh danh tính.");
+        }
+        String address = field(form,"Address");
+        String previous = Objects.toString(row.get("Address"),"").strip();
+        if (address != null && !address.equals(previous)) {
+            if (!matched || !previous.equals(form.getOrDefault("OriginalAddress","").strip()))
+                throw new IllegalArgumentException("Vui lòng tìm lại hồ sơ và kiểm tra địa chỉ trước khi cập nhật.");
+            db.sql("UPDATE dbo.Patients SET Address=? WHERE PatientID=?").param(address).param(id).update();
+        }
+        return id;
+    }
+
     private int patient(Map<String,String> form) {
         boolean anonymous=Boolean.parseBoolean(form.get("IsAnonymous"));
         String phone=anonymous?null:field(form,"Phone");
-        if(!anonymous && phone!=null){
-            var found=db.sql("SELECT TOP(2) PatientID FROM dbo.Patients WITH(UPDLOCK,HOLDLOCK) WHERE Phone=? ORDER BY PatientID")
-                    .param(phone).query(Integer.class).list();
-            if(found.size()>1) throw new IllegalArgumentException("Nhiều hồ sơ cùng số điện thoại. Vui lòng xác minh danh tính trước khi tiếp nhận theo số này.");
-            if(!found.isEmpty()) return found.getFirst();
+        String selected = anonymous ? null : field(form,"MatchedPatientId");
+        if (phone != null || selected != null) {
+            var found=db.sql("""
+                    SELECT TOP(2) PatientID,FullName,Gender,YEAR(GETDATE())-YEAR(DOB) age,Address
+                    FROM dbo.Patients WITH (UPDLOCK,HOLDLOCK) WHERE Phone=? ORDER BY PatientID
+                    """).param(phone).query().listOfRows();
+            if (found.size()>1) throw new IllegalArgumentException("Nhiều hồ sơ cùng số điện thoại. Vui lòng xác minh danh tính trước khi tiếp nhận theo số này.");
+            if (selected != null && (found.isEmpty() || !selected.equals(found.getFirst().get("PatientID").toString())))
+                throw new IllegalArgumentException("Hồ sơ đã thay đổi. Vui lòng tìm lại theo số điện thoại.");
+            if (!found.isEmpty()) return existingPatient(found.getFirst(),form,selected != null);
         }
         String prefix=(anonymous?"CC-":"BN")+LocalDate.now().format(DateTimeFormatter.BASIC_ISO_DATE)+"-";
         int seq=db.sql("SELECT COALESCE(MAX(TRY_CONVERT(int,SUBSTRING(PatientCode,LEN(:prefix)+1,20))),0)+1 FROM dbo.Patients WITH(UPDLOCK,HOLDLOCK) WHERE PatientCode LIKE :prefix+'%'")

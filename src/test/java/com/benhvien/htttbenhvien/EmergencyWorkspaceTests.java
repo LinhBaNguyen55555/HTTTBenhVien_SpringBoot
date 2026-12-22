@@ -115,6 +115,32 @@ class EmergencyWorkspaceTests {
         assertThat(number("SELECT COUNT(*) FROM dbo.MedicalRecords r JOIN dbo.Patients p ON r.PatientID=p.PatientID WHERE p.Phone=?",phone)).isOne();
     }
 
+    @Test void existingIdentityIsCheckedBeforeSavingAddressAndNeverReplacesDobWithAge() throws Exception {
+        String phone="09"+java.util.concurrent.ThreadLocalRandom.current().nextInt(10000000,99999999);
+        int original=number("INSERT dbo.Patients(FullName,DOB,Phone,Gender,Address) OUTPUT inserted.PatientID VALUES(?,'19800523',?,1,N'Vinh')",marker,phone);
+        mvc.perform(get("/Admin/Patient/SearchByPhone").with(staff).param("phone",phone))
+             .andExpect(jsonPath("$.patientId").value(original));
+        var failure=mvc.perform(submit("Triage").param("TriageLevel","3").param("FullName",marker).param("Phone",phone)
+                .param("MatchedPatientId",""+patient).param("Address","Địa chỉ nhập lại").param("TriageNotes","Dữ liệu thử")
+                .param("PulseRate","85").param("Ignore","private-test-value"))
+             .andExpect(flash().attributeExists("error","intakeDraft")).andReturn();
+        mvc.perform(get(BASE+"Index").with(staff).flashAttrs(failure.getFlashMap()))
+             .andExpect(content().string(containsString("Địa chỉ nhập lại")))
+             .andExpect(content().string(org.hamcrest.Matchers.not(containsString("private-test-value"))));
+        mvc.perform(submit("Triage").param("TriageLevel","3").param("FullName","Khác").param("Phone",phone))
+             .andExpect(flash().attributeExists("error"));
+        mvc.perform(submit("Triage").param("TriageLevel","3").param("FullName",marker).param("Phone",phone)
+                .param("MatchedPatientId",""+original).param("OriginalAddress","Đã cũ").param("Address","Mới"))
+             .andExpect(flash().attributeExists("error"));
+        assertThat(number("SELECT COUNT(*) FROM dbo.MedicalRecords WHERE PatientID=?",original)).isZero();
+        mvc.perform(submit("Triage").param("TriageLevel","3").param("FullName",marker).param("Phone",phone)
+                .param("MatchedPatientId",""+original).param("OriginalAddress","Vinh").param("Address","Địa chỉ mới")
+                .param("Gender","true").param("Age",""+(java.time.LocalDate.now().getYear()-1980)))
+             .andExpect(flash().attributeExists("success"));
+        assertThat(number("SELECT COUNT(*) FROM dbo.Patients WHERE PatientID=? AND DOB='19800523' AND Address=N'Địa chỉ mới'",original)).isOne();
+        assertThat(number("SELECT COUNT(*) FROM dbo.MedicalRecords WHERE PatientID=?",original)).isOne();
+    }
+
     @Test void anonymousTriageIgnoresPreviouslyVisibleContactData() throws Exception {
         mvc.perform(submit("Triage").param("IsAnonymous","true").param("TriageLevel","3")
                 .param("FullName",marker).param("Phone","0900000000").param("Address","old address"))

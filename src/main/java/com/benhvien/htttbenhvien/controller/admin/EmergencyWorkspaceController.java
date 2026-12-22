@@ -57,6 +57,15 @@ public class EmergencyWorkspaceController {
         } catch (DataIntegrityViolationException|NumberFormatException|java.time.DateTimeException ex) {
             flash.addFlashAttribute("error","Vui lòng kiểm tra thông tin bệnh nhân và bác sĩ tiếp nhận.");
         } catch (IllegalArgumentException ex) {flash.addFlashAttribute("error",ex.getMessage());}
+        if (flash.getFlashAttributes().containsKey("error")) {
+            var draft = new HashMap<>(form);
+            draft.keySet().retainAll(Set.of("IsAnonymous","FullName","Gender","Age","Phone","Address",
+                    "MatchedPatientId","OriginalAddress","TriageLevel","DoctorId","TriageNotes",
+                    "BloodPressure","PulseRate","Temperature","SpO2","Height","Weight"));
+            if (Boolean.parseBoolean(draft.get("IsAnonymous")))
+                draft.keySet().removeAll(Set.of("Phone","Address","MatchedPatientId","OriginalAddress"));
+            flash.addFlashAttribute("intakeDraft",draft);
+        }
         return INDEX;
     }
     @PostMapping(BASE+"/UpdateTriage")

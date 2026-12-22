@@ -28,6 +28,10 @@ class BrowserFixtures implements MockMvcBuilderCustomizer {
             String name=mv.getViewName().replace('/','_');
             var file=dir.resolve(name+".html");
             String html=doc.outerHtml();
+            if (mv.getModel().containsKey("intakeDraft")) {
+                Files.writeString(dir.resolve(name+"_retry.html"),html);
+                return;
+            }
             if (name.endsWith("CashierWorkspace_PrintInvoice") || name.endsWith("PharmacyWorkspace_PrintPrescription")) {
                 boolean done=doc.title().startsWith("Biên lai") || doc.title().startsWith("Phiếu xuất");
                 Files.writeString(dir.resolve(name+(done ? "_done" : "_open")+".html"),html);

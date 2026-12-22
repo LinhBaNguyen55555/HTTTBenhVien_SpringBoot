@@ -72,6 +72,8 @@ public class ProfileController {
             model.addAttribute("error","Vui lòng nhập ngày sinh hợp lệ.");
         } catch (IllegalArgumentException ex) {
             model.addAttribute("error",ex.getMessage());
+        } catch (org.springframework.dao.DataIntegrityViolationException ex) {
+            model.addAttribute("error","Vui lòng kiểm tra lại CCCD/CMND và mã thẻ BHYT. Thông tin có thể đã được sử dụng.");
         } catch (IOException ex) {
             model.addAttribute("error","Không thể đọc hoặc lưu ảnh đại diện.");
         }

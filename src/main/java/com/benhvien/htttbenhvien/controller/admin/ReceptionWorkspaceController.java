@@ -61,10 +61,22 @@ public class ReceptionWorkspaceController {
     }
 
     @PostMapping("/WalkIn")
-    String walkIn(@RequestParam Map<String,String> form,@RequestParam("DateOfBirth") LocalDate dob,
-                  @RequestParam("DoctorId") int doctor, RedirectAttributes flash) {
-        service.walkIn(form,dob,doctor);
-        flash.addFlashAttribute("success","Đã đăng ký khám trực tiếp cho bệnh nhân "+form.get("FullName")+" thành công!");
+    String walkIn(@RequestParam Map<String,String> form, RedirectAttributes flash) {
+        try {
+            LocalDate dob = LocalDate.parse(form.getOrDefault("DateOfBirth",""));
+            int doctor = Integer.parseInt(form.getOrDefault("DoctorId",""));
+            service.walkIn(form,dob,doctor);
+            flash.addFlashAttribute("success","Đã đăng ký khám trực tiếp cho bệnh nhân "+form.get("FullName")+" thành công!");
+            return BACK;
+        } catch (DateTimeException | NumberFormatException ex) {
+            flash.addFlashAttribute("error","Vui lòng kiểm tra ngày sinh và bác sĩ tiếp nhận.");
+        } catch (IllegalArgumentException | DataIntegrityViolationException ex) {
+            error(ex,flash);
+        }
+        var draft = new HashMap<>(form);
+        draft.keySet().retainAll(Set.of("FullName","PhoneNumber","Email","Gender","DateOfBirth","CitizenId",
+                "BhytCode","Address","Occupation","WorkplaceOrSchool","Reason","DoctorId"));
+        flash.addFlashAttribute("intakeDraft",draft);
         return BACK;
     }
 

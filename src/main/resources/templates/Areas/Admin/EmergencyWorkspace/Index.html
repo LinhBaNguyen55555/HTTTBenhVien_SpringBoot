@@ -85,6 +85,9 @@
                 
                 <div class="modal-body p-4" style="max-height: 80vh; overflow-y: auto;">
                     
+                    <th:block th:replace="~{Areas/Admin/Shared/_IntakeDraft :: restore}"/>
+                    <input type="hidden" name="MatchedPatientId" id="MatchedPatientId">
+                    <input type="hidden" name="OriginalAddress" id="OriginalAddress">
                     <!-- Toggle Anonymous -->
                     <div class="er-identity p-3 mb-4">
                         <div class="d-flex justify-content-between align-items-center">
@@ -99,6 +102,10 @@
                         </div>
                     </div>
 
+                    <p id="matchedPatientNote" class="small text-muted" hidden>
+                        Hồ sơ đã có sẵn. Địa chỉ mới sẽ được lưu khi tiếp nhận.
+                        Để sửa họ tên, ngày sinh hoặc giới tính, chọn “Cập nhật danh tính” trong phiếu cấp cứu.
+                    </p>
                     <!-- Administrative Form -->
                     <div class="row mb-3">
                         <div class="col-md-6" id="fullNameWrapper">
@@ -107,7 +114,7 @@
                         </div>
                         <div class="col-md-3">
                             <label class="font-weight-bold small text-muted">Giới tính <span class="text-danger">*</span></label>
-                            <select class="form-control form-control-lg border-0 shadow-sm" id="Gender" name="Gender" style="background: #f8f9fa;">
+                            <select class="form-control form-control-lg border-0 shadow-sm" id="Gender" name="Gender" required style="background: #f8f9fa;">
                                 <option value="true">Nam</option>
                                 <option value="false">Nữ</option>
                             </select>
@@ -130,7 +137,7 @@
                         </div>
                         <div class="col-md-6">
                             <label class="font-weight-bold small text-muted">Địa chỉ cư trú</label>
-                            <input type="text" class="form-control form-control-lg border-0 shadow-sm" id="Address" name="Address" placeholder="Địa chỉ" style="background: #f8f9fa;">
+                            <input type="text" class="form-control form-control-lg border-0 shadow-sm" id="Address" name="Address" maxlength="255" placeholder="Địa chỉ" style="background: #f8f9fa;">
                         </div>
                     </div>
 
@@ -248,14 +255,23 @@
 <script th:unless="${workspaceReadOnly}" th:inline="none">
     // Toggle identity form
     let pendingLookup = null;
-    let lookedUpName = null;
-    function cancelLookup(clearName) {
+    const identity = Object.fromEntries(['FullName','Age','Gender','Address','MatchedPatientId','OriginalAddress']
+        .map(id => [id, document.getElementById(id)]));
+    function showMatch(matched) {
+        identity.FullName.readOnly = matched;
+        identity.Age.readOnly = matched;
+        for (const option of identity.Gender.options) option.disabled = matched && !option.selected;
+        document.getElementById('matchedPatientNote').hidden = !matched;
+    }
+    function cancelLookup(clearMatch) {
         const old = pendingLookup;
         pendingLookup = null;
         if (old) old.abort();
-        const name = document.getElementById('FullName');
-        if (clearName && lookedUpName !== null && name.value === lookedUpName) name.value = '';
-        lookedUpName = null;
+        if (clearMatch && identity.MatchedPatientId.value) {
+            showMatch(false);
+            for (const field of Object.values(identity)) field.value = '';
+            identity.Gender.required = true;
+        }
     }
 
     function toggleIdentityForm() {
@@ -307,11 +323,12 @@
         request.done(data => {
             if (pendingLookup !== request || number.disabled || number.value.trim() !== phone || name.value !== previous) return;
             if (data.success) {
-                lookedUpName = data.fullName;
-                name.value = data.fullName;
-                if (data.age != null) document.getElementById('Age').value = data.age;
-                if (data.gender != null) document.getElementById('Gender').value = String(data.gender);
-                if (data.address != null) document.getElementById('Address').value = data.address;
+                identity.MatchedPatientId.value = data.patientId;
+                identity.FullName.value = data.fullName;
+                identity.Age.value = data.age ?? '';
+                identity.Gender.value = String(data.gender);
+                identity.Address.value = identity.OriginalAddress.value = data.address ?? '';
+                showMatch(true);
                 alert('Tìm thấy bệnh nhân: ' + data.fullName + (data.patientCode ? ' (' + data.patientCode + ')' : ''));
             } else if (data.ambiguous) {
                 alert('Nhiều hồ sơ cùng số điện thoại. Vui lòng xác minh danh tính trước khi tiếp nhận theo số này.');
@@ -327,8 +344,16 @@
 
     document.addEventListener("DOMContentLoaded", function() {
         document.getElementById('Phone').addEventListener('input', () => cancelLookup(true));
-        document.getElementById('FullName').addEventListener('input', () => cancelLookup(false));
-        $('#triageRegisterModal').on('hide.bs.modal', () => cancelLookup(true));
+        for (const field of Object.values(identity)) {
+            field.addEventListener('input', () => cancelLookup(false));
+        }
+        $('#triageRegisterModal').on('hide.bs.modal', () => cancelLookup(true))
+            .on('hidden.bs.modal', function() {
+                this.querySelector('form').reset();
+                toggleIdentityForm();
+                updateTriageColor();
+            });
+        showMatch(!!identity.MatchedPatientId.value);
         // Init anonymous form state
         toggleIdentityForm();
         updateTriageColor();

@@ -5,7 +5,8 @@ const payment=process.argv.includes('--payment'),mobile=process.argv.includes('-
 const base='http://127.0.0.1:'+port,dir='target/browser-fixtures',root=path.resolve('src/main/resources/static'),results=[],missing=new Set();
 const booking=process.argv.includes('--booking');
 const triage=process.argv.includes('--triage');
-const files=triage?['Areas_Admin_EmergencyWorkspace_Index.html']:booking?['Account_Login.html','Areas_Admin_Account_Login.html','BookingDoctor.html']:payment?['Areas_Admin_CashierWorkspace_Index.html','DoctorQR.html','Areas_Admin_PharmacyWorkspace_Index.html','Areas_Admin_LabWorkspace_Index.html','Areas_Admin_ReceptionWorkspace_Index.html']:fs.readdirSync(dir).filter(x=>x.endsWith('.html'));
+const intake=process.argv.includes('--intake');
+const files=intake?['Profile_Edit.html','Profile_Index.html','Areas_Admin_EmergencyWorkspace_Index_retry.html','Areas_Admin_ReceptionWorkspace_Index_retry.html']:triage?['Areas_Admin_EmergencyWorkspace_Index.html']:booking?['Account_Login.html','Areas_Admin_Account_Login.html','BookingDoctor.html']:payment?['Areas_Admin_CashierWorkspace_Index.html','DoctorQR.html','Areas_Admin_PharmacyWorkspace_Index.html','Areas_Admin_LabWorkspace_Index.html','Areas_Admin_ReceptionWorkspace_Index.html']:fs.readdirSync(dir).filter(x=>x.endsWith('.html'));
 if (!files.length) throw Error("No fixtures");
 const server=http.createServer((req,res)=>{
  const u=new URL(req.url,'http://localhost'),key=decodeURIComponent(u.pathname.slice(1));
@@ -33,7 +34,7 @@ await send('Page.addScriptToEvaluateOnNewDocument',{source:'window.faults=[];win
 try{while(files.length){const file=files.pop(); const url=origin+'/'+file;await send('Page.navigate',{url});
 for(let k=0;k<80;k++){if(await ev("location.href==="+JSON.stringify(url)+" && document.readyState==='complete'"))break;await wait(30)}
 await wait(100);
-let info=await ev('('+(triage?inspectTriage:booking?inspectBooking:payment?inspectPayment:inspect).toString()+')()');results.push({file,info})}
+let info=await ev('('+(intake?inspectIntake:triage?inspectTriage:booking?inspectBooking:payment?inspectPayment:inspect).toString()+')()');results.push({file,info})}
 }finally{ws.close();await fetch(base+'/json/close/'+tab.id)}}
 async function inspect(){
  const wait=ms=>new Promise(r=>setTimeout(r,ms)),d=document,$q=s=>d.querySelector(s),all=s=>[...d.querySelectorAll(s)];
@@ -63,6 +64,38 @@ async function inspect(){
  return {tabs,modals,fields,forms,invalid,errors:[...new Set(faults)]}
  }catch(e){return {errors:[e.message]}}
 }
+async function inspectIntake(){
+ const q=s=>document.querySelector(s), errors=window.faults;
+ const check=(ok,label)=>{if(!ok)errors.push(label)};
+ if(q('#CitizenId')){
+  for(const key of ['CitizenId','BhytCode','Occupation','WorkplaceOrSchool','Email']){
+   const field=q('[name='+key+']');
+   field.focus();field.value=key==='Email'?'me@example.org':'012345678901';
+   check(document.activeElement===field&&!field.readOnly&&field.value===new FormData(field.form).get(key),key);
+  }
+  check(document.documentElement.scrollWidth<=innerWidth+1,'overflow');
+ }else if(q('.his-profile')){
+  for(const label of ['Mã thẻ BHYT','Nơi làm việc'])check(document.body.innerText.includes(label),label);
+ }else{
+  const until=async predicate=>{
+   for(let n=0;n<100&&!predicate();n++)await new Promise(r=>setTimeout(r,40));
+  };
+  await until(()=>q('.modal.show [role=alert]') && q('.modal.show').contains(document.activeElement));
+  const modal=q('.modal.show');
+  if(!modal)return {errors:['intake modal not reopened']};
+  const form=modal.querySelector('form'),data=new FormData(form);
+  check(!!modal.querySelector('[role=alert]'),'missing feedback');
+  const values=modal.id==='modalWalkIn'
+   ?{Email:'retry@example.org',Reason:'Thử <lại>',DateOfBirth:'2000-02-01'}
+   :{TriageNotes:'Dữ liệu thử',PulseRate:'85',Address:'Địa chỉ nhập lại',TriageLevel:'3'};
+  for(const [key,value] of Object.entries(values))check(data.get(key)===value,key);
+  check(!data.has('IsAnonymous')&&!data.has('Ignore'),'unexpected data');
+  jQuery(modal).modal('hide');
+  await until(()=>!form.querySelector('[role=alert]'));
+  check(!form.elements.namedItem('FullName').value&&!form.querySelector('[role=alert]'),'did not clear');
+ }
+ return {errors};
+}
 async function inspectTriage(){
  const phone=document.getElementById('Phone'),name=document.getElementById('FullName');
  const anonymous=document.getElementById('IsAnonymous'), notices=[], requests=[];
@@ -79,9 +112,15 @@ async function inspectTriage(){
  anonymous.click();
  input(phone,'0900000000');searchExistingPatient();
  input(phone,'0900000001');searchExistingPatient();
- requests[1].resolve({success:true,fullName:'Second'});
+ requests[1].resolve({success:true,patientId:12,fullName:'Second',age:42,gender:false,address:'Vinh'});
  requests[0].resolve({success:true,fullName:'First'});
  info.latest=requests[0].aborted&&name.value==='Second'&&notices.length===1;
+ const field=key=>phone.form.elements.namedItem(key);
+ info.identified=name.readOnly&&field('Age').readOnly&&field('Address').value==='Vinh'&&field('MatchedPatientId').value==='12';
+ input(phone,'0900000003');
+ info.cleared=!name.readOnly&&['FullName','Gender','Age','Address','OriginalAddress','MatchedPatientId'].every(k=>!field(k).value);
+ searchExistingPatient();
+ requests.pop().resolve({success:true,patientId:13,fullName:'Third',age:19,gender:true,address:'New'});
  jQuery('#triageRegisterModal').trigger('hide.bs.modal');
  info.closed=!name.value;
  input(phone,'0900000002');searchExistingPatient();
@@ -108,8 +147,18 @@ if($q('#PhoneNumber')||$q('#username')){
 }
 if($q('#AppDate')){
  info.preselected=!!$q('#doctorSelect').value && !!$q('#deptSelect').value && all('#doctorSelect option[data-dept]').every(o=>o.dataset.dept===$q('#deptSelect').value);const name=$q('#Patient_FullName'),prev=name.value;
- $q('.booking-type-card[data-type=relative]').click();change('#relativeSelect','');info.relative=$q('#BookingType').value==='relative'&&!name.readOnly;
- name.value='TEST';$q('.booking-type-card[data-type=self]').click();info.restored=name.value===prev&&$q('#BookingType').value==='self';
+ const edits={Email:'self@example.org',CitizenId:'012345678901',BhytCode:'GD1234567890123',Dob:'1999-01-01',Gender:'false',Address:'Vinh',Occupation:'Sinh viên',WorkplaceOrSchool:'Đại học Vinh'};
+ const editable=Object.keys(edits).map(key=>$q('#Patient_'+key));
+ info.editable=name.readOnly&&$q('#Patient_Phone').readOnly&&editable.every(el=>!el.disabled&&!el.readOnly&&getComputedStyle(el).pointerEvents!=='none');
+ for(const [key,value] of Object.entries(edits))change('#Patient_'+key,value);
+ $q('.booking-type-card[data-type=relative]').click();change('#relativeSelect','');
+ info.relative=$q('#BookingType').value==='relative'&&!name.readOnly&&editable.every(el=>el.id==='Patient_Gender'||!el.value);
+ name.value='TEST';change('#Patient_Email','relative@example.org');$q('.booking-type-card[data-type=self]').click();
+ const payload=new FormData($q('#bookingForm'));
+ info.restored=name.value===prev&&name.readOnly&&payload.get('BookingType')==='self'&&Object.entries(edits).every(([key,value])=>payload.get('Patient.'+key)===value);
+ $q('.booking-type-card[data-type=relative]').click();
+ info.relativeDraft=name.value==='TEST'&&$q('#Patient_Email').value==='relative@example.org';
+ $q('.booking-type-card[data-type=self]').click();
  const docs=all('#doctorSelect option[data-dept]');info.doctors=docs.length;
  if(docs.length){const dep=docs[0].dataset.dept;change('#deptSelect',dep);info.filteredDept=all('#doctorSelect option[data-dept]').every(o=>o.dataset.dept===dep)&&$q('#doctorSelect').length>1;change('#deptSelect','');info.reset=$q('#doctorSelect').length>=docs.length+1&&!$q('#doctorSelect').value;}
  const today=new Date().toLocaleDateString('sv-SE');change('#AppDate','2099-01-01');change('#TimeSlot','07:00');change('#AppDate',today);let clock=new Date().getHours();info.past=all('#TimeSlot option').filter(o=>o.value).every(o=>o.disabled===(parseInt(o.value)<=clock));info.clear=clock<7||!$q('#TimeSlot').value;
@@ -162,7 +211,7 @@ if(payment)for(const {file,info} of results){
 }
 if(booking) for(const {file,info} of results){
  console.log(file,info);
- const checks=file==='BookingDoctor.html'?['preselected','relative','restored','filteredDept','reset','past','clear','future','preventPast']:
+ const checks=file==='BookingDoctor.html'?['preselected','editable','relative','restored','relativeDraft','filteredDept','reset','past','clear','future','preventPast']:
  ['emptyBlocked','validSubmit',...(file.startsWith('Areas_')?['show','hide']:['remember','off'])];
  if(checks.some(key=>info?.[key]!==true))process.exitCode=1;
 }
@@ -170,5 +219,5 @@ if(booking) for(const {file,info} of results){
 if(triage){
  const info=results[0]?.info;
  console.log(info);
- if(!['disabled','latest','closed','shared','manual','anonymous'].every(key=>info?.[key]===true))process.exitCode=1;
+ if(!['disabled','latest','identified','cleared','closed','shared','manual','anonymous'].every(key=>info?.[key]===true))process.exitCode=1;
 }
