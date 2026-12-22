@@ -1,20 +1,20 @@
 package com.benhvien.htttbenhvien.service;
 
+import com.benhvien.htttbenhvien.repository.PrescriptionPaymentRepository;
 import java.math.BigDecimal;
 import java.util.*;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class PrescriptionPayments {
-    private final JdbcClient db;
+    private final PrescriptionPaymentRepository repository;
     private final boolean enabled;
 
-    public PrescriptionPayments(JdbcClient db, @Value("${hospital.separate-prescription-payments:false}") boolean enabled) {
-        this.db=db;
+    public PrescriptionPayments(PrescriptionPaymentRepository repository, @Value("${hospital.separate-prescription-payments:false}") boolean enabled) {
+        this.repository=repository;
         this.enabled=enabled;
     }
 
@@ -22,35 +22,31 @@ public class PrescriptionPayments {
 
     @Transactional(propagation=Propagation.MANDATORY)
     public void open(int rx,int invoice) {
-        if (!enabled || db.sql("INSERT dbo.PrescriptionPayments(PrescriptionID,InvoiceID) VALUES(?,?)")
-                .param(rx).param(invoice).update()!=1) throw mismatch();
+        if (!enabled || repository.open(rx, invoice)!=1) throw mismatch();
     }
 
     @Transactional(propagation=Propagation.MANDATORY)
     public boolean pending(int rx,int invoice) {
         if(!enabled) return false;
-        var rows=db.sql("SELECT InvoiceID,PaymentDate FROM dbo.PrescriptionPayments WITH(UPDLOCK,HOLDLOCK) WHERE PrescriptionID=?")
-                .param(rx).query().listOfRows();
+        var rows=repository.lock(rx);
         if(rows.isEmpty()) return false;
         var row=rows.getFirst();
-        if(!Integer.valueOf(invoice).equals(row.get("InvoiceID")) || row.get("PaymentDate")!=null) throw mismatch();
+        if(invoice != row.InvoiceID() || row.PaymentDate() != null) throw mismatch();
         return true;
     }
 
     @Transactional(propagation=Propagation.MANDATORY)
     public void cancel(int rx,int invoice) {
-        if (!enabled || db.sql("DELETE dbo.PrescriptionPayments WHERE PrescriptionID=? AND InvoiceID=? AND PaymentDate IS NULL")
-                .param(rx).param(invoice).update()!=1) throw mismatch();
+        if (!enabled || repository.cancel(rx, invoice)!=1) throw mismatch();
     }
 
     @Transactional(propagation=Propagation.MANDATORY)
     public boolean collected(int rx,int invoice) {
         if(!enabled) return false;
-        var rows=db.sql("SELECT InvoiceID,PaymentDate FROM dbo.PrescriptionPayments WITH(UPDLOCK,HOLDLOCK) WHERE PrescriptionID=?")
-                .param(rx).query().listOfRows();
+        var rows=repository.lock(rx);
         if(rows.isEmpty()) return false;
-        if(!Integer.valueOf(invoice).equals(rows.getFirst().get("InvoiceID"))) throw mismatch();
-        return rows.getFirst().get("PaymentDate")!=null;
+        if(invoice != rows.getFirst().InvoiceID()) throw mismatch();
+        return rows.getFirst().PaymentDate()!=null;
     }
     @Transactional(propagation=Propagation.MANDATORY)
     public void settle(int rx,int invoice,int employee,BigDecimal amount,List<Map<String,Object>> lines) {
@@ -64,17 +60,10 @@ public class PrescriptionPayments {
 
     private void settleReceipt(int rx,int invoice,int employee,BigDecimal amount,List<Map<String,Object>> lines,String method) {
         if(!enabled || lines.isEmpty() || amount.signum()<0 || amount.precision()-amount.scale()>16) throw mismatch();
-        int changed=db.sql("""
-            UPDATE dbo.PrescriptionPayments SET PaymentDate=SYSDATETIME(),PaymentMethod=?,
-                CollectedBy=?,TotalAmount=? WHERE PrescriptionID=? AND InvoiceID=? AND PaymentDate IS NULL
-            """).param(method).param(employee).param(amount).param(rx).param(invoice).update();
+        int changed=repository.settle(method, employee, amount, rx, invoice);
         if(changed!=1) throw mismatch();
         for(var line:lines) {
-            if(db.sql("""
-                    INSERT dbo.PrescriptionPaymentDetails(PrescriptionID,MedicineID,MedicineName,Quantity,UnitPrice)
-                    VALUES(?,?,?,?,?)
-                    """).param(rx).param(line.get("MedicineID")).param(line.get("MedicineName"))
-                    .param(line.get("Quantity")).param(line.get("Price")).update()!=1) throw mismatch();
+            if(repository.insertLine(rx, line)!=1) throw mismatch();
         }
     }
 
@@ -85,22 +74,19 @@ public class PrescriptionPayments {
         // Limit each request to fewer than SQL Server's parameter limit.
         var ids=new ArrayList<>(indexed.keySet());
         for(int start=0;start<ids.size();start+=1000) {
-            var payments=db.sql("""
-                SELECT pp.PrescriptionID,pp.InvoiceID,pp.PaymentDate,pp.TotalAmount
-                FROM dbo.PrescriptionPayments pp WHERE pp.PrescriptionID IN (:ids)
-                """).param("ids",ids.subList(start,Math.min(start+1000,ids.size()))).query().listOfRows();
+            var payments=repository.findByPrescriptions(ids.subList(start, Math.min(start + 1000, ids.size())));
             for(var payment:payments) {
-                var row=indexed.get(payment.get("PrescriptionID"));
+                var row=indexed.get(payment.PrescriptionID());
                 row.put("paid",-1);
-                if (!payment.get("InvoiceID").equals(row.get("InvoiceID")) ||
+                if (!Objects.equals(payment.InvoiceID(), row.get("InvoiceID")) ||
                     !row.get("PatientID").equals(row.get("invoicePatient")) ||
                     !DoctorBilling.PAID.contains(Objects.toString(row.get("invoiceStatus"),""))) continue;
                 row.put("supplement",true);
-                boolean paid=payment.get("PaymentDate")!=null;
+                boolean paid=payment.PaymentDate()!=null;
                 row.put("paid",paid?1:0);
                 if(paid) {
-                    row.put("amount",payment.get("TotalAmount"));
-                    row.put("receiptDate",payment.get("PaymentDate"));
+                    row.put("amount",payment.TotalAmount());
+                    row.put("receiptDate",payment.PaymentDate());
                 }
             }
         }
@@ -108,26 +94,16 @@ public class PrescriptionPayments {
 
     public List<Map<String,Object>> receiptLines(int rx) {
         if(!enabled) return List.of();
-        return db.sql("""
-            SELECT l.PrescriptionID,l.MedicineID,l.MedicineName,l.Quantity,l.UnitPrice Price,
-                   l.Quantity*l.UnitPrice lineTotal,l.Quantity*l.UnitPrice amount,d.Dosage,m.Unit,m.MedicineCode
-            FROM dbo.PrescriptionPaymentDetails l
-            JOIN dbo.PrescriptionPayments pp ON pp.PrescriptionID=l.PrescriptionID
-            JOIN dbo.Medicines m ON m.MedicineID=l.MedicineID
-            LEFT JOIN dbo.PrescriptionDetails d ON d.PrescriptionID=l.PrescriptionID AND d.MedicineID=l.MedicineID
-            WHERE pp.PaymentDate IS NOT NULL AND l.PrescriptionID=? ORDER BY l.MedicineID
-            """).param(rx).query().listOfRows();
+        return repository.receiptLines(rx);
     }
 
     public Set<Integer> openPrescriptions(int invoice) {
         if(!enabled) return Set.of();
-        return Set.copyOf(db.sql("SELECT PrescriptionID FROM dbo.PrescriptionPayments WHERE InvoiceID=? AND PaymentDate IS NULL")
-                .param(invoice).query(Integer.class).list());
+        return Set.copyOf(repository.openPrescriptions(invoice));
     }
 
     public boolean linked(int invoice) {
-        return enabled && db.sql("SELECT COUNT(*) FROM dbo.PrescriptionPayments WITH(UPDLOCK,HOLDLOCK) WHERE InvoiceID=?")
-                .param(invoice).query(Integer.class).single()>0;
+        return enabled && repository.linkedCount(invoice)>0;
     }
 
     static IllegalArgumentException mismatch() {

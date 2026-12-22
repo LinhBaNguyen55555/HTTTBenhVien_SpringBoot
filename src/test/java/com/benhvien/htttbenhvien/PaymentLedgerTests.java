@@ -1,5 +1,7 @@
 package com.benhvien.htttbenhvien;
 
+import com.benhvien.htttbenhvien.dto.request.DispenseRequest;
+import com.benhvien.htttbenhvien.dto.request.PaymentRequest;
 import com.benhvien.htttbenhvien.service.*;
 import com.benhvien.htttbenhvien.security.*;
 import java.math.BigDecimal;
@@ -12,7 +14,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.test.context.TestPropertySource;
@@ -32,7 +33,6 @@ import static org.hamcrest.Matchers.containsString;
 @Transactional
 class PaymentLedgerTests {
     @Autowired JdbcTemplate db;
-    @Autowired JdbcClient jdbc;
     @Autowired VnPayService vnPay;
     @Autowired PharmacyService pharmacy;
     @Autowired PrescriptionPayments receipts;
@@ -75,27 +75,27 @@ class PaymentLedgerTests {
     private String state(String ref){return db.queryForObject("SELECT Status FROM dbo.PaymentTransactions WHERE TxnRef=?",String.class,ref);}
 
     @Test void onlineSupplementReducesDebtPreservesOriginalAndDispensesOnceAtPaidPrice() throws Exception {
-        var debt=revenue.outstanding(jdbc);
+        var debt=revenue.outstanding();
         String ref=open();
         var callback=signed(ref,"00","2500000");
         assertThat(vnPay.settle(callback)).containsEntry("RspCode","00");
         assertThat(vnPay.settle(callback)).containsEntry("RspCode","02");
         assertThat(state(ref)).isEqualTo("Paid");
-        assertThat(revenue.outstanding(jdbc)).isEqualByComparingTo(debt.subtract(new BigDecimal("25000")));
+        assertThat(revenue.outstanding()).isEqualByComparingTo(debt.subtract(new BigDecimal("25000")));
         assertThat(id("SELECT StockQuantity FROM dbo.Medicines WHERE MedicineID=?",medicine)).isEqualTo(8);
         assertThat(id("SELECT COUNT(*) FROM dbo.PrescriptionPayments WHERE PrescriptionID=? AND PaymentMethod='VNPay' AND TotalAmount=25000 AND PaymentDate IS NOT NULL",rx)).isOne();
         db.update("UPDATE dbo.Medicines SET Price=99000 WHERE MedicineID=?",medicine);
-        pharmacy.dispense(rx,false,null,null);
-        assertThatThrownBy(()->pharmacy.dispense(rx,false,null,null)).isInstanceOf(IllegalArgumentException.class);
+        pharmacy.dispense(new DispenseRequest(rx,false,null,null));
+        assertThatThrownBy(()->pharmacy.dispense(new DispenseRequest(rx,false,null,null))).isInstanceOf(IllegalArgumentException.class);
         assertThat(id("SELECT StockQuantity FROM dbo.Medicines WHERE MedicineID=?",medicine)).isEqualTo(6);
-        assertThat(pharmacy.print(rx,null,false).get("total")).isEqualTo(new BigDecimal("25000.00"));
+        assertThat(pharmacy.print(rx,null,false).total()).isEqualTo(new BigDecimal("25000.00"));
         originalUnchanged();
     }
     @Test void failedPaymentKeepsReceiptUnpaidAndStockUntouched() throws Exception {
-        String ref=open();var debt=revenue.outstanding(jdbc);
+        String ref=open();var debt=revenue.outstanding();
         assertThat(vnPay.settle(signed(ref,"24","2500000"))).containsEntry("RspCode","99");
         assertThat(state(ref)).isEqualTo("Failed");
-        assertThat(revenue.outstanding(jdbc)).isEqualByComparingTo(debt);
+        assertThat(revenue.outstanding()).isEqualByComparingTo(debt);
         assertThat(id("SELECT COUNT(*) FROM dbo.PrescriptionPayments WHERE PrescriptionID=? AND PaymentDate IS NULL",rx)).isOne();
         assertThat(id("SELECT StockQuantity FROM dbo.Medicines WHERE MedicineID=?",medicine)).isEqualTo(8);
     }
@@ -107,7 +107,7 @@ class PaymentLedgerTests {
         originalUnchanged();
     }
     @Test void cashPaymentBeforeCallbackCannotBeCollectedAgain() throws Exception {
-        String ref=open();pharmacy.dispense(rx,true,doctor,new BigDecimal("25000"));
+        String ref=open();pharmacy.dispense(new DispenseRequest(rx,true,doctor,new BigDecimal("25000")));
         assertThat(vnPay.settle(signed(ref,"00","2500000"))).containsEntry("RspCode","04");
         assertThat(state(ref)).isEqualTo("Review");
         assertThat(id("SELECT StockQuantity FROM dbo.Medicines WHERE MedicineID=?",medicine)).isEqualTo(6);
@@ -150,7 +150,7 @@ class PaymentLedgerTests {
                         .param("timeRange", "custom_month").param("year", "2025").param("month", "1"))
                 .andExpect(status().isOk()).andReturn().getModelAndView().getModel();
         assertThat((BigDecimal)report.get("previousRevenue")).isEqualByComparingTo((BigDecimal)january.get("totalRevenue"));
-        assertThat((BigDecimal)report.get("totalUnpaid")).isEqualByComparingTo(revenue.outstanding(jdbc));
+        assertThat((BigDecimal)report.get("totalUnpaid")).isEqualByComparingTo(revenue.outstanding());
         originalUnchanged();
     }
     @Test void adminCanOnlyViewTheTwoDesksWithLedgerEnabled() throws Exception {
@@ -182,7 +182,7 @@ class PaymentLedgerTests {
     @Test void ordinaryInvoiceUsesStoredAmountAndRejectsDuplicate() throws Exception {
         int r=id("INSERT dbo.MedicalRecords(PatientID,DoctorID) OUTPUT inserted.RecordID VALUES(?,?)",patient,doctor);
         int bill=id("INSERT dbo.Invoices(PatientID,RecordID,TotalAmount,Status) OUTPUT inserted.InvoiceID VALUES(?,?,100000,'Pending')",patient,r);
-        String url=cashier.collect(bill,new BigDecimal("20000"),new BigDecimal("5000"),"VNPay","127.0.0.1");
+        String url=cashier.collect(new PaymentRequest(bill,new BigDecimal("20000"),new BigDecimal("5000"),"VNPay","127.0.0.1"));
         String ref=reference(url);var callback=signed(ref,"00","7500000");
         assertThat(vnPay.settle(callback)).containsEntry("RspCode","00");
         assertThat(vnPay.settle(callback)).containsEntry("RspCode","02");
@@ -195,7 +195,7 @@ class PaymentLedgerTests {
         assertThat(vnPay.settle(signed(ref,"00","2500000"))).containsEntry("RspCode","04");
         assertThatThrownBy(()->vnPay.prescriptionUrl(rx,new BigDecimal("37500"),doctor,"127.0.0.1"))
                 .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("đối soát");
-        assertThatThrownBy(()->pharmacy.dispense(rx,true,doctor,new BigDecimal("37500")))
+        assertThatThrownBy(()->pharmacy.dispense(new DispenseRequest(rx,true,doctor,new BigDecimal("37500"))))
                 .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("đối soát");
         assertThat(id("SELECT StockQuantity FROM dbo.Medicines WHERE MedicineID=?",medicine)).isEqualTo(8);
         assertThat(id("SELECT COUNT(*) FROM dbo.PrescriptionPayments WHERE PrescriptionID=? AND PaymentDate IS NULL",rx)).isOne();

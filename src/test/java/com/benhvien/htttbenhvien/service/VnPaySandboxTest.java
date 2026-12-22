@@ -28,7 +28,7 @@ class VnPaySandboxTest {
             link=data.substring(begin,end);
         } else {
             var service=new VnPayService(null,System.getenv("VNPAY_TMN_CODE"),System.getenv("VNPAY_HASH_SECRET"),
-                    gateway,"http://localhost:18081/Admin/CashierWorkspace/PaymentCallbackVnpay");
+                    gateway,"http://localhost:18081/Admin/CashierWorkspace/PaymentCallbackVnpay", null);
             String ref="TEST"+UUID.randomUUID().toString().replace("-","");
             link=ReflectionTestUtils.invokeMethod(service,"paymentUrl",0,new BigDecimal("10000"),"127.0.0.1",ref);
         }

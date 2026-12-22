@@ -1,5 +1,6 @@
 package com.benhvien.htttbenhvien.controller.admin;
 
+import com.benhvien.htttbenhvien.dto.request.InvoiceRequest;
 import com.benhvien.htttbenhvien.service.*;
 import java.math.BigDecimal;
 import org.springframework.stereotype.Controller;
@@ -19,11 +20,11 @@ public class InvoiceController {
     @GetMapping({"","/","/Index"})
     String index(@RequestParam(defaultValue="") String searchString,@RequestParam(defaultValue="") String statusFilter,Model model) {
         var rows=invoices.find(searchString,statusFilter);
-        var paid=rows.stream().filter(row->"DaThanhToan".equals(row.get("displayStatus"))).toList();
+        var paid=rows.stream().filter(row->"DaThanhToan".equals(row.displayStatus())).toList();
         model.addAttribute("invoices",rows);
         model.addAttribute("paid",paid.size());
-        model.addAttribute("unpaid",rows.stream().filter(row->"ChuaThanhToan".equals(row.get("displayStatus"))).count());
-        model.addAttribute("revenue",paid.stream().map(row->(BigDecimal)row.get("PatientAmount")).filter(java.util.Objects::nonNull).reduce(BigDecimal.ZERO,BigDecimal::add));
+        model.addAttribute("unpaid",rows.stream().filter(row->"ChuaThanhToan".equals(row.displayStatus())).count());
+        model.addAttribute("revenue",paid.stream().map(row->row.PatientAmount()).filter(java.util.Objects::nonNull).reduce(BigDecimal.ZERO,BigDecimal::add));
         model.addAttribute("searchString",searchString);
         model.addAttribute("statusFilter",statusFilter);
         return VIEWS+"Index";
@@ -53,7 +54,7 @@ public class InvoiceController {
         Integer key=edit?(invoiceId==null?id:invoiceId):null;
         if(edit && key==null) throw DoctorVisitService.missing();
         try {
-            int saved=invoices.save(key,form);
+            int saved=invoices.save(key, InvoiceRequest.from(form));
             flash.addFlashAttribute("success",edit?"Cập nhật hóa đơn thành công!":"Tạo hóa đơn thành công!");
             return BACK+"Details/"+saved;
         } catch (IllegalArgumentException|org.springframework.dao.DataIntegrityViolationException ex) {

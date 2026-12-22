@@ -1,5 +1,9 @@
 package com.benhvien.htttbenhvien.service;
 
+import com.benhvien.htttbenhvien.repository.PharmacyRepository;
+import com.benhvien.htttbenhvien.dto.request.DispenseRequest;
+import com.benhvien.htttbenhvien.repository.InvoiceRepository;
+import com.benhvien.htttbenhvien.dto.request.InvoiceRequest;
 import java.math.BigDecimal;
 import java.util.*;
 import org.junit.jupiter.api.Test;
@@ -56,7 +60,7 @@ class PaymentRulesTests {
         when(db.sql(startsWith("SELECT d.PrescriptionID")).param(7).query().listOfRows()).thenReturn(List.of(healthy,expired));
         when(db.sql(startsWith("SELECT i.InvoiceID")).param("id",7).param("patient",2).param("record",1)
                 .query().listOfRows()).thenReturn(List.of());
-        assertThatIllegalArgumentException().isThrownBy(()->new PharmacyService(db,payments).dispense(7,true,3,null))
+        assertThatIllegalArgumentException().isThrownBy(()->new PharmacyService(new PharmacyRepository(db),payments,mock(PaymentLedger.class)).dispense(new DispenseRequest(7,true,3,null)))
                 .withMessage("Không thể cấp phát thuốc đã hết hạn: Thuốc hết hạn.");
         verify(db,never()).sql(startsWith("UPDATE"));
         verify(db,never()).sql(startsWith("INSERT"));
@@ -67,10 +71,10 @@ class PaymentRulesTests {
         var payments=mock(PrescriptionPayments.class);
         when(db.sql(startsWith("SELECT InvoiceID,Status")).param(9).query().listOfRows())
                 .thenReturn(List.of(Map.of("InvoiceID",9,"Status","Paid")));
-        var service=new InvoiceService(db,payments);
+        var service=new InvoiceService(new InvoiceRepository(db),payments);
         var form=new org.springframework.util.LinkedMultiValueMap<String,String>();
         form.add("Status","ChuaThanhToan");
-        assertThatIllegalArgumentException().isThrownBy(()->service.save(9,form)).withMessageContaining("đã thanh toán");
+        assertThatIllegalArgumentException().isThrownBy(()->service.save(9,InvoiceRequest.from(form))).withMessageContaining("đã thanh toán");
         assertThatIllegalArgumentException().isThrownBy(()->service.delete(9)).withMessageContaining("đã thanh toán");
         verify(db,never()).sql(startsWith("UPDATE"));
         verify(db,never()).sql(startsWith("DELETE"));
@@ -84,7 +88,7 @@ class PaymentRulesTests {
         form.add("RecordId","3");form.add("PatientId","2");form.add("ItemNames","Khám");
         form.add("ItemQuantities","1");form.add("ItemPrices","250000");
         form.add("BhytAmount","200000");form.add("DiscountAmount","50001");
-        assertThatIllegalArgumentException().isThrownBy(()->new InvoiceService(db,mock(PrescriptionPayments.class)).save(null,form))
+        assertThatIllegalArgumentException().isThrownBy(()->new InvoiceService(new InvoiceRepository(db),mock(PrescriptionPayments.class)).save(null,InvoiceRequest.from(form)))
                 .withMessage(CashierBilling.EXCESS_REDUCTION);
         verify(db,never()).sql(startsWith("INSERT"));
         verify(db,never()).sql(startsWith("UPDATE"));

@@ -1,5 +1,6 @@
 package com.benhvien.htttbenhvien;
 
+import com.benhvien.htttbenhvien.repository.RevenueRepository;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -60,6 +61,8 @@ class PrescriptionPaymentFlowTests {
     }
     @org.springframework.test.context.bean.override.mockito.MockitoSpyBean
     com.benhvien.htttbenhvien.service.RevenueSource revenue;
+    @org.springframework.test.context.bean.override.mockito.MockitoSpyBean
+    RevenueRepository revenueRepository;
 
     @Test void reportAddsOnlyCollectedDrugAmountInItsOwnMonth() throws Exception {
         paidLab();
@@ -81,9 +84,9 @@ class PrescriptionPaymentFlowTests {
                     CONVERT(datetime2,'20250201') PaymentDate,N'Tiền mặt tại nhà thuốc' PaymentMethod
              UNION ALL SELECT %d,2,12500,NULL,NULL) pp
             """.formatted(invoice,invoice));
-        doReturn(source).when(revenue).transactions();
+        doReturn(source).when(revenueRepository).transactions(true);
         // This fixture supplies receipts only. PaymentLedgerTests covers outstanding debt with real tables.
-        doReturn(BigDecimal.ZERO).when(revenue).outstanding(any(org.springframework.jdbc.core.simple.JdbcClient.class));
+        doReturn(BigDecimal.ZERO).when(revenue).outstanding();
         assertThat(monthly.apply(1)).isEqualByComparingTo(january);
         assertThat(monthly.apply(2)).isEqualByComparingTo(february.add(new BigDecimal("37500")));
         mvc.perform(get("/Admin/Home/Index").with(admin)).andExpect(status().isOk());

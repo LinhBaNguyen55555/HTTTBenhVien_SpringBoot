@@ -1,76 +1,52 @@
 package com.benhvien.htttbenhvien.service;
 
+import com.benhvien.htttbenhvien.dto.request.InvoiceRequest;
+import com.benhvien.htttbenhvien.dto.response.InvoiceRow;
+import com.benhvien.htttbenhvien.repository.InvoiceRepository;
 import java.math.BigDecimal;
 import java.util.*;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.util.MultiValueMap;
 
 @Service
 public class InvoiceService {
-    private final JdbcClient db;
+    private final InvoiceRepository repository;
     @org.springframework.beans.factory.annotation.Value("${hospital.payment-ledger-enabled:false}")
     private boolean ledgerEnabled;
-    private static final String SELECT = """
-            SELECT i.*, p.FullName,
-                   CASE WHEN i.Status IN (:paid) THEN 'DaThanhToan'
-                        WHEN i.Status IN (:unpaid) THEN 'ChuaThanhToan'
-                        ELSE i.Status END displayStatus,
-                   CASE WHEN i.Status IN (:paid) THEN FORMAT(i.PaymentDate,'dd/MM/yyyy HH:mm') END date,
-                   CASE WHEN i.Status IN (:paid) THEN CONVERT(char(10),i.PaymentDate,103) END shortDate
-            FROM dbo.Invoices i LEFT JOIN dbo.Patients p ON p.PatientID=i.PatientID
-            """;
-
     private final PrescriptionPayments payments;
-    public InvoiceService(JdbcClient db,PrescriptionPayments payments) { this.db=db; this.payments=payments; }
+    public InvoiceService(InvoiceRepository repository,PrescriptionPayments payments) { this.repository=repository; this.payments=payments; }
 
-    private JdbcClient.StatementSpec select(String clause) {
-        return db.sql(SELECT + clause)
-                .param("paid", DoctorBilling.PAID)
-                .param("unpaid", DoctorBilling.UNPAID);
-    }
-
-    public List<Map<String,Object>> find(String search,String status) {
+    public List<InvoiceRow> find(String search,String status) {
         Set<String> matches = switch (status) {
             case "DaThanhToan" -> DoctorBilling.PAID;
             case "ChuaThanhToan" -> DoctorBilling.UNPAID;
             default -> Set.of(status);
         };
-        return select("""
-                WHERE (:s='' OR CHARINDEX(:s,p.FullName)>0 OR CHARINDEX(:s,CONVERT(varchar(20),i.InvoiceID))>0)
-                AND (:allStatuses=1 OR i.Status IN (:statuses)) ORDER BY i.PaymentDate DESC,i.InvoiceID DESC
-                """).param("s",search).param("allStatuses",status.isEmpty()?1:0)
-                .param("statuses",matches).query().listOfRows();
+        return repository.find(search, status.isEmpty(), matches, DoctorBilling.PAID, DoctorBilling.UNPAID);
     }
 
-    public Map<String,Object> invoice(int id) {
-        return select(" WHERE i.InvoiceID=:id").param("id",id).query().listOfRows().stream()
+    public InvoiceRow invoice(int id) {
+        return repository.findById(id, DoctorBilling.PAID, DoctorBilling.UNPAID).stream()
                  .findFirst().orElseThrow(DoctorVisitService::missing);
     }
 
-    public List<Map<String,Object>> lines(int id) {
-        return db.sql("SELECT *,COALESCE(UnitPrice,0)*COALESCE(Quantity,0) amount FROM dbo.InvoiceDetails WHERE InvoiceID=? ORDER BY InvDetailID")
-                 .param(id).query().listOfRows();
+    public List<InvoiceRow.Line> lines(int id) {
+        return repository.lines(id);
     }
 
     public Map<String,Object> options() {
-        return Map.of("patients",db.sql("SELECT PatientID,FullName label FROM dbo.Patients ORDER BY FullName").query().listOfRows(),
-                      "records",db.sql("""
-                              SELECT r.RecordID,CONCAT(N'BA #',r.RecordID,' - ',p.FullName) label
-                              FROM dbo.MedicalRecords r JOIN dbo.Patients p ON r.PatientID=p.PatientID ORDER BY r.RecordID DESC
-                              """).query().listOfRows());
+        return Map.of("patients",repository.patients(),
+                      "records",repository.records());
     }
 
     private boolean lock(int id) {
-        var rows=db.sql("SELECT InvoiceID,Status FROM dbo.Invoices WITH(UPDLOCK,HOLDLOCK) WHERE InvoiceID=?")
-                  .param(id).query().listOfRows();
+        var rows=repository.lock(id);
         if(rows.isEmpty()) return false;
         if(payments.linked(id))
             throw new IllegalArgumentException("Hóa đơn đã liên kết với phiếu thu thuốc phát sinh. Vui lòng giữ nguyên hóa đơn gốc.");
         if(DoctorBilling.PAID.contains(Objects.toString(rows.getFirst().get("Status"),"")))
             throw new IllegalArgumentException("Hóa đơn đã thanh toán không được sửa hoặc xóa. Vui lòng đối soát với thu ngân.");
-        if(ledgerEnabled && db.sql("SELECT COUNT(*) FROM dbo.PaymentTransactions WHERE InvoiceID=?").param(id).query(Integer.class).single()>0)
+        if(ledgerEnabled && repository.transactionCount(id)>0)
             throw new IllegalArgumentException("Hóa đơn có lịch sử giao dịch VNPay. Vui lòng đối soát, không sửa hoặc xóa trực tiếp.");
         return true;
     }
@@ -86,28 +62,26 @@ public class InvoiceService {
     }
 
     @Transactional
-    public int save(Integer id,MultiValueMap<String,String> form) {
+    public int save(Integer id,InvoiceRequest form) {
         if (id!=null && !lock(id)) throw DoctorVisitService.missing();
-        String record=form.getFirst("RecordId"),patient=form.getFirst("PatientId");
+        String record=form.recordId(),patient=form.patientId();
         if (record==null || record.isBlank() || patient==null || patient.isBlank() ||
-            db.sql("SELECT COUNT(*) FROM dbo.MedicalRecords WITH(HOLDLOCK) WHERE RecordID=TRY_CONVERT(int,?) AND PatientID=TRY_CONVERT(int,?)")
-              .param(record).param(patient).query(Integer.class).single()!=1)
+            repository.matchingRecordCount(record, patient)!=1)
             throw new IllegalArgumentException("Vui lòng chọn bệnh án của bệnh nhân lập hóa đơn.");
-        var existing=db.sql("SELECT InvoiceID FROM dbo.Invoices WITH(UPDLOCK,HOLDLOCK) WHERE RecordID=?").param(record).query(Integer.class).list();
+        var existing=repository.lockForRecord(record);
         if (!existing.isEmpty() && !Objects.equals(existing.getFirst(),id))
             throw new IllegalArgumentException("Bệnh án này đã có hóa đơn.");
-        var insurance=money(form.getFirst("BhytAmount"));
-        var discount=money(form.getFirst("DiscountAmount"));
-        String method=at(form.getOrDefault("PaymentMethod",List.of()),0,"Tiền mặt");
-        String status=at(form.getOrDefault("Status",List.of()),0,"ChuaThanhToan");
-        List<String> names=form.getOrDefault("ItemNames",List.of());
-        List<String> quantities=form.getOrDefault("ItemQuantities",List.of()), prices=form.getOrDefault("ItemPrices",List.of());
+        var insurance=money(form.bhytAmount());
+        var discount=money(form.discountAmount());
+        String method = form.method() == null || form.method().isBlank() ? "Tiền mặt" : form.method();
+        String status = form.status() == null || form.status().isBlank() ? "ChuaThanhToan" : form.status();
+        List<String> names = form.names(), quantities = form.quantities(), prices = form.prices();
         if (!Set.of("ChuaThanhToan","DaThanhToan","Huy","ChuaChot","CapCuu_ChuaThanhToan").contains(status))
             throw new IllegalArgumentException("Trạng thái hóa đơn không hợp lệ.");
         if (!Set.of("Tiền mặt","Thẻ","Chuyển khoản").contains(method))
             throw new IllegalArgumentException("Vui lòng thực hiện thanh toán trực tuyến tại quầy thu ngân.");
-        List<String> lineIds=form.getOrDefault("DetailIds",List.of());
-        List<String> lineTypes=form.getOrDefault("ItemTypes",List.of());
+        List<String> lineIds=form.detailIds();
+        List<String> lineTypes=form.types();
         if (names.isEmpty() || quantities.size()!=names.size() || prices.size()!=names.size()
                 || (!lineTypes.isEmpty() && lineTypes.size()!=names.size())
                 || (id!=null && lineIds.size()!=names.size()))
@@ -123,21 +97,13 @@ public class InvoiceService {
         var due=CashierBilling.amountDue(total,insurance,discount);
         var data=new HashMap<String,Object>();
         data.put("patient",patient);data.put("record",record);data.put("insurance",insurance);data.put("discount",discount);
-        data.put("total",total);data.put("due",due);data.put("method",method);data.put("status",status);data.put("notes",form.getFirst("Notes"));
+        data.put("total",total);data.put("due",due);data.put("method",method);data.put("status",status);data.put("notes",form.notes());
         var previous=new HashSet<Integer>();
         if (id==null) {
-            id=db.sql("""
-                    INSERT dbo.Invoices(PatientID,RecordID,BhytAmount,DiscountAmount,TotalAmount,PatientAmount,PaymentMethod,Status,Notes,PaymentDate)
-                    OUTPUT inserted.InvoiceID VALUES(:patient,:record,:insurance,:discount,:total,:due,:method,:status,:notes,CASE WHEN :status='DaThanhToan' THEN GETDATE() END)
-                    """).params(data).query(Integer.class).single();
+            id=repository.insert(data);
         } else {
-            db.sql("""
-                   UPDATE dbo.Invoices SET PatientID=:patient,RecordID=:record,BhytAmount=:insurance,DiscountAmount=:discount,TotalAmount=:total,PatientAmount=:due,
-                   PaymentMethod=:method,Status=:status,Notes=:notes,
-                   PaymentDate=CASE WHEN :status='DaThanhToan' THEN GETDATE() END
-                   WHERE InvoiceID=:id
-                   """).params(data).param("id",id).update();
-            previous.addAll(db.sql("SELECT InvDetailID FROM dbo.InvoiceDetails WHERE InvoiceID=?").param(id).query(Integer.class).list());
+            repository.update(data, id);
+            previous.addAll(repository.detailIds(id));
         }
 
         for (int i=0;i<names.size();i++) {
@@ -147,24 +113,21 @@ public class InvoiceService {
             var price=money(at(prices,i,"0"));
 
             if (lineId.isEmpty()) {
-                db.sql("INSERT dbo.InvoiceDetails(InvoiceID,ItemType,ItemName,Quantity,UnitPrice) VALUES(?,?,?,?,?)")
-                  .param(id).param(type).param(names.get(i)).param(qty).param(price).update();
+                repository.insertLine(id, type, names.get(i), qty, price);
             } else {
                 int key=Integer.parseInt(lineId);
                 if (!previous.remove(key)) throw new IllegalArgumentException("Khoản mục không thuộc hóa đơn này.");
-                db.sql("UPDATE dbo.InvoiceDetails SET ItemType=?,ItemName=?,Quantity=?,UnitPrice=? WHERE InvDetailID=? AND InvoiceID=?")
-                  .param(type).param(names.get(i)).param(qty).param(price).param(key).param(id).update();
+                repository.updateLine(type, names.get(i), qty, price, key, id);
             }
         }
-        if (!previous.isEmpty()) db.sql("DELETE dbo.InvoiceDetails WHERE InvoiceID=:id AND InvDetailID IN (:lines)")
-                                   .param("id",id).param("lines",previous).update();
+        if (!previous.isEmpty()) repository.deleteSelectedLines(id, previous);
         return id;
     }
 
     @Transactional
     public void delete(int id) {
         if (!lock(id)) return;
-        db.sql("DELETE dbo.InvoiceDetails WHERE InvoiceID=?").param(id).update();
-        db.sql("DELETE dbo.Invoices WHERE InvoiceID=?").param(id).update();
+        repository.deleteLines(id);
+        repository.delete(id);
     }
 }

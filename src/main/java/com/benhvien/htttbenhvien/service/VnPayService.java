@@ -1,5 +1,7 @@
 package com.benhvien.htttbenhvien.service;
 
+import com.benhvien.htttbenhvien.dto.request.VnPayNotification;
+import com.benhvien.htttbenhvien.repository.VnPayRepository;
 import com.google.zxing.BarcodeFormat;
 import com.google.zxing.qrcode.QRCodeWriter;
 import java.awt.image.BufferedImage;
@@ -15,36 +17,24 @@ import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import javax.imageio.ImageIO;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class VnPayService {
-    private final JdbcClient db;
+    private final VnPayRepository repository;
     private final String merchant,secret,gateway,callback;
     private final PaymentLedger ledger;
-    public VnPayService(JdbcClient db,@Value("${VNPAY_TMN_CODE:}") String merchant,@Value("${VNPAY_HASH_SECRET:}") String secret,
-                        @Value("${VNPAY_URL:https://sandbox.vnpayment.vn/paymentv2/vpcpay.html}") String gateway,
-                        @Value("${VNPAY_RETURN_URL:http://localhost:8081/Admin/CashierWorkspace/PaymentCallbackVnpay}") String callback) {
-        this(db,merchant,secret,gateway,callback,new PaymentLedger(db,null,false));
-    }
-
-    @org.springframework.beans.factory.annotation.Autowired
-    public VnPayService(JdbcClient db,@Value("${VNPAY_TMN_CODE:}") String merchant,@Value("${VNPAY_HASH_SECRET:}") String secret,
+    public VnPayService(VnPayRepository repository,@Value("${VNPAY_TMN_CODE:}") String merchant,@Value("${VNPAY_HASH_SECRET:}") String secret,
                         @Value("${VNPAY_URL:https://sandbox.vnpayment.vn/paymentv2/vpcpay.html}") String gateway,
                         @Value("${VNPAY_RETURN_URL:http://localhost:8081/Admin/CashierWorkspace/PaymentCallbackVnpay}") String callback,
                         PaymentLedger ledger) {
-        this.db=db;this.merchant=merchant;this.secret=secret;this.gateway=gateway;this.callback=callback;this.ledger=ledger;
+        this.repository=repository;this.merchant=merchant;this.secret=secret;this.gateway=gateway;this.callback=callback;this.ledger=ledger;
     }
 
     @Transactional
     public Map<String,Object> doctorQr(int doctor,int invoice,String ip) {
-        var rows=db.sql("""
-                SELECT i.Status,COALESCE(i.BhytAmount,0) insurance,COALESCE(i.DiscountAmount,0) discount,CASE WHEN COALESCE(i.PatientAmount,0)>0 THEN i.PatientAmount
-                ELSE COALESCE(i.TotalAmount,0)-COALESCE(i.BhytAmount,0)-COALESCE(i.DiscountAmount,0) END due
-                FROM dbo.Invoices i JOIN dbo.MedicalRecords r ON r.RecordID=i.RecordID WHERE i.InvoiceID=? AND r.DoctorID=?
-                """).param(invoice).param(doctor).query().listOfRows();
+        var rows=repository.doctorInvoice(invoice, doctor);
         if(rows.isEmpty()) throw DoctorVisitService.missing();
         if(!DoctorBilling.UNPAID.contains(Objects.toString(rows.getFirst().get("Status"),""))) return Map.of("success",false,"message","Hóa đơn không ở trạng thái chờ thanh toán.");
         BigDecimal amount=(BigDecimal)rows.getFirst().get("due");
@@ -133,16 +123,12 @@ public class VnPayService {
         String hash=fields.remove("vnp_SecureHash");fields.remove("vnp_SecureHashType");
         if(hash==null || !hash.matches("(?i)[0-9a-f]{128}") || !MessageDigest.isEqual(HexFormat.of().parseHex(hash),HexFormat.of().parseHex(sign(encode(fields)))) ||
                 !merchant.equals(fields.get("vnp_TmnCode"))) return reply("97","Sai chữ ký thanh toán");
-        if(ledger.enabled()) return ledger.settle(fields);
+        if(ledger.enabled()) return ledger.settle(VnPayNotification.from(fields));
         String reference=fields.getOrDefault("vnp_TxnRef","");
         if(!reference.matches("BV[1-9][0-9]{0,9}X[0-9a-f]{32}(B[0-9]{1,18}D[0-9]{1,18})?")) return reply("01","Không tìm thấy giao dịch");
         long id=Long.parseLong(reference.substring(2,reference.indexOf('X')));
         if(id>Integer.MAX_VALUE) return reply("01","Không tìm thấy hóa đơn");
-        var rows=db.sql("""
-                SELECT Status,Notes,BhytAmount,DiscountAmount,COALESCE(TotalAmount,0) total,CASE WHEN COALESCE(PatientAmount,0)>0 THEN PatientAmount
-                ELSE COALESCE(TotalAmount,0)-COALESCE(BhytAmount,0)-COALESCE(DiscountAmount,0) END due
-                FROM dbo.Invoices WITH(UPDLOCK,HOLDLOCK) WHERE InvoiceID=?
-                """).param((int)id).query().listOfRows();
+        var rows=repository.lockInvoice((int)id);
         if(rows.isEmpty()) return reply("01","Không tìm thấy hóa đơn");
         var row=rows.getFirst();
         BigDecimal insurance=(BigDecimal)row.get("BhytAmount"), discount=(BigDecimal)row.get("DiscountAmount"), due=(BigDecimal)row.get("due");
@@ -166,8 +152,7 @@ public class VnPayService {
         String receipt="VNPay TxnRef: "+reference+" | TransactionNo: "+fields.getOrDefault("vnp_TransactionNo","");
         String combined=prior.isEmpty()?receipt:prior+" | "+receipt;
         // Keep existing clinical and billing notes intact if the receipt would exceed nvarchar(500).
-        db.sql("UPDATE dbo.Invoices SET Status='DaThanhToan',PaymentMethod='VNPay',PaymentDate=GETDATE(),PatientAmount=?,BhytAmount=?,DiscountAmount=?,Notes=? WHERE InvoiceID=?")
-                .param(due).param(insurance).param(discount).param(combined.length()<=500?combined:prior).param((int)id).update();
+        repository.settle(due, insurance, discount, combined.length() <= 500 ? combined : prior, (int)id);
         return reply("00","Thanh toán thành công");
     }
     private static Map<String,String> reply(String code,String message) {return Map.of("RspCode",code,"Message",message);}

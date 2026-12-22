@@ -1,5 +1,7 @@
 package com.benhvien.htttbenhvien;
 
+import com.benhvien.htttbenhvien.dto.request.DispenseRequest;
+import com.benhvien.htttbenhvien.dto.request.PaymentRequest;
 import com.benhvien.htttbenhvien.service.*;
 import java.math.BigDecimal;
 import java.net.*;
@@ -91,7 +93,7 @@ class SandboxHttpAcceptanceTests {
         var uri=URI.create(url);assertThat(uri.getScheme()).isEqualTo("https");assertThat(uri.getHost()).isEqualTo("sandbox.vnpayment.vn");
         return UriComponentsBuilder.fromUriString(url).build().getQueryParams().getFirst("vnp_TxnRef");
     }
-    private String invoiceUrl(){return cashier.collect(bill,BigDecimal.ZERO,BigDecimal.ZERO,"VNPay","127.0.0.1");}
+    private String invoiceUrl(){return cashier.collect(new PaymentRequest(bill,BigDecimal.ZERO,BigDecimal.ZERO,"VNPay","127.0.0.1"));}
     private String drugUrl(){return vnPay.prescriptionUrl(rx,new BigDecimal("10000"),doctor,"127.0.0.1");}
     private String signed(String ref,String response,String amount,boolean valid) throws Exception {
         var fields=new TreeMap<String,String>();fields.put("vnp_TxnRef",ref);fields.put("vnp_TmnCode",merchant);
@@ -125,7 +127,7 @@ class SandboxHttpAcceptanceTests {
         String ref=reference(drugUrl()),query=signed(ref,"00","1000000",true);
         callback(query);assertThat(ipn(query)).isEqualTo("02");
         assertThat(id("SELECT COUNT(*) FROM dbo.PrescriptionPayments WHERE PrescriptionID=? AND PaymentDate IS NOT NULL AND PaymentMethod='VNPay' AND TotalAmount=10000",rx)).isOne();
-        pharmacy.dispense(rx,false,null,null);
+        pharmacy.dispense(new DispenseRequest(rx,false,null,null));
         assertThat(id("SELECT StockQuantity FROM dbo.Medicines WHERE MedicineID=?",medicine)).isEqualTo(6);
         originalLabUnchanged();System.out.println("SANDBOX_TRANSPORT_VERIFIED prescription="+rx+" receipt=Paid originalLab=unchanged");passed++;
     }

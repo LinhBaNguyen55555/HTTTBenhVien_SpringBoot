@@ -1,5 +1,8 @@
 package com.benhvien.htttbenhvien;
 
+import com.benhvien.htttbenhvien.dto.response.InvoicePrint;
+import java.math.BigDecimal;
+
 import com.benhvien.htttbenhvien.security.*;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
@@ -360,5 +363,67 @@ class CashierWorkspaceTests {
         assertThat(((Number)amounts.get(labels.indexOf("Thẻ"))).intValue()).isEqualTo(29000);
         assertThat(((Number)report.get("totalRevenue")).intValue()).isEqualTo(30000);
         assertThat(report.get("totalTransactions")).isEqualTo(2);
+    }
+
+    @Test void onlyAttendingDoctorCanPrintThePatientsInvoice() throws Exception {
+        int invoiceId = invoice("ChuaThanhToan");
+        int attending = db.queryForObject("""
+                SELECT r.DoctorID FROM dbo.Invoices i JOIN dbo.MedicalRecords r ON r.RecordID=i.RecordID
+                WHERE i.InvoiceID=?
+                """, Integer.class, invoiceId);
+        java.util.function.IntFunction<RequestPostProcessor> physician = id -> authentication(
+                UsernamePasswordAuthenticationToken.authenticated(new HospitalPrincipal(1,id,null,name,Workspace.DOCTOR),
+                        null, AuthorityUtils.createAuthorityList("ROLE_DOCTOR")));
+        String path = BASE + "PrintInvoice/" + invoiceId;
+        mvc.perform(get(path).with(physician.apply(attending + 1))).andExpect(status().isNotFound());
+        var page = mvc.perform(get(path).with(physician.apply(attending))).andExpect(status().isOk())
+                .andExpect(model().attribute("isPaid", false)).andReturn().getModelAndView().getModel();
+        var header = (InvoicePrint.Header) page.get("invoice");
+        assertThat(header.InvoiceId()).isEqualTo(invoiceId);
+        assertThat(header.FullName()).isEqualTo(name);
+        assertThat(header.TotalAmount()).isEqualByComparingTo("250000");
+    }
+
+    @Test void allTimeReportIncludesThePatientShareAndOnlyCountsThePaymentOnce() throws Exception {
+        var before = allTimeReport();
+        int id = invoice("ChuaThanhToan");
+        mvc.perform(payment(id, "Tiền mặt")).andExpect(flash().attributeExists("success"));
+        mvc.perform(payment(id, "Tiền mặt")).andExpect(flash().attributeExists("error"));
+        var after = allTimeReport();
+        assertThat((BigDecimal)after.get("totalRevenue"))
+                .isEqualByComparingTo(((BigDecimal)before.get("totalRevenue")).add(new BigDecimal("190000")));
+        assertThat((BigDecimal)after.get("totalDiscount"))
+                .isEqualByComparingTo(((BigDecimal)before.get("totalDiscount")).add(new BigDecimal("60000")));
+        assertThat(after.get("totalTransactions")).isEqualTo((int)before.get("totalTransactions") + 1);
+        assertThat(after).doesNotContainKeys("previousPeriod", "previousRevenue");
+    }
+
+    private Map<String,Object> allTimeReport() throws Exception {
+        return mvc.perform(get("/Admin/FinancialReport/Index").with(staff(Workspace.ACCOUNTING))
+                        .param("timeRange", "all_time"))
+                .andExpect(status().isOk()).andReturn().getModelAndView().getModel();
+    }
+
+    @Test void cashierGroupsMultipleLinesWithoutMultiplyingRevenueOrDroppingEmptyInvoices() throws Exception {
+        var before = deskTotals();
+        int paid = invoice("ChuaThanhToan");
+        for (int price : new int[]{100000, 150000}) {
+            db.update("INSERT dbo.InvoiceDetails(InvoiceID,ItemType,ItemName,Quantity,UnitPrice) VALUES(?,N'Khác',?,1,?)",
+                    paid, name, price);
+        }
+        mvc.perform(payment(paid, "Tiền mặt")).andExpect(flash().attributeExists("success"));
+        invoice("CapCuu_ChuaThanhToan");
+        var after = deskTotals();
+        assertThat(after.get("TotalPaidCount")).isEqualTo((int)before.get("TotalPaidCount") + 1);
+        assertThat(after.get("TotalEmergencyCount")).isEqualTo((int)before.get("TotalEmergencyCount") + 1);
+        assertThat((BigDecimal)after.get("TotalRevenueToday"))
+                .isEqualByComparingTo(((BigDecimal)before.get("TotalRevenueToday")).add(new BigDecimal("190000")));
+        assertThat((BigDecimal)after.get("TotalEmergencyAmount"))
+                .isEqualByComparingTo(((BigDecimal)before.get("TotalEmergencyAmount")).add(new BigDecimal("250000")));
+    }
+
+    private Map<String,Object> deskTotals() throws Exception {
+        return mvc.perform(get(BASE + "Index").with(cashier))
+                .andExpect(status().isOk()).andReturn().getModelAndView().getModel();
     }
 }

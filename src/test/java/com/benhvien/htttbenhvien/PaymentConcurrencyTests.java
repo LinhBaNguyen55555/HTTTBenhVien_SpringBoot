@@ -1,5 +1,6 @@
 package com.benhvien.htttbenhvien;
 
+import com.benhvien.htttbenhvien.dto.request.DispenseRequest;
 import com.benhvien.htttbenhvien.service.*;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
@@ -81,7 +82,7 @@ class PaymentConcurrencyTests {
         } finally {pool.shutdownNow();assertThat(pool.awaitTermination(10,TimeUnit.SECONDS)).isTrue();}
     }
     private String collect(int key){
-        try{pharmacy.dispense(key,true,doctor,new BigDecimal("25000"));return "issued";}
+        try{pharmacy.dispense(new DispenseRequest(key,true,doctor,new BigDecimal("25000")));return "issued";}
         catch(IllegalArgumentException ex){return "rejected";}
     }
     private Map<String,String[]> callback(String ref) throws Exception {
@@ -116,7 +117,7 @@ class PaymentConcurrencyTests {
     }
     @Test void rollbackRestoresStockReceiptDetailsAndPrescriptionStatus(){
         assertThatThrownBy(()->transaction.executeWithoutResult(unused->{
-            pharmacy.dispense(rx,true,doctor,new BigDecimal("25000"));
+            pharmacy.dispense(new DispenseRequest(rx,true,doctor,new BigDecimal("25000")));
             assertThat(id("SELECT StockQuantity FROM dbo.Medicines WHERE MedicineID=?",medicine)).isZero();
             throw new IllegalStateException("Force rollback after dispensing");
         })).isInstanceOf(IllegalStateException.class).hasMessage("Force rollback after dispensing");

@@ -1,11 +1,11 @@
 package com.benhvien.htttbenhvien.service;
 
+import com.benhvien.htttbenhvien.repository.VnPayRepository;
 import jakarta.annotation.PostConstruct;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Profile;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
 /** Test-only audit: no query strings, keys, card data or patient names. */
@@ -13,11 +13,11 @@ import org.springframework.stereotype.Component;
 @Profile("vnpay-sandbox")
 public class SandboxPaymentAudit {
     private static final Logger LOG=LoggerFactory.getLogger(SandboxPaymentAudit.class);
-    private final JdbcClient db;
-    public SandboxPaymentAudit(JdbcClient db){this.db=db;}
+    private final VnPayRepository repository;
+    public SandboxPaymentAudit(VnPayRepository repository){this.repository=repository;}
     @PostConstruct
     void verifyDatabase(){
-        if(!"HTTTBENHVIEN_SPRING_TEST".equalsIgnoreCase(db.sql("SELECT DB_NAME()").query(String.class).single()))
+        if(!"HTTTBENHVIEN_SPRING_TEST".equalsIgnoreCase(repository.databaseName()))
             throw new IllegalStateException("VNPay Sandbox profile requires HTTTBENHVIEN_SPRING_TEST.");
     }
     public void record(String transport,String rawRef,Map<String,String> result){

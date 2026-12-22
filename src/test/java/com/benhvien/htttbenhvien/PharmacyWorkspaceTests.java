@@ -1,5 +1,6 @@
 package com.benhvien.htttbenhvien;
 
+import com.benhvien.htttbenhvien.dto.response.PharmacyStock;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.*;
@@ -169,5 +170,24 @@ class PharmacyWorkspaceTests {
         mvc.perform(post(BASE+"/PayAndDispensePrescription").with(clerk).with(csrf()).param("prescriptionId",""+prescription))
                 .andExpect(flash().attributeExists("success"));
         assertThat(id("SELECT StockQuantity FROM dbo.Medicines WHERE MedicineID=?",medicine)).isEqualTo(6);
+    }
+
+    @org.junit.jupiter.api.Test
+    void alertsKeepTheLowStockThresholdSeparateFromTheExpiryDate() throws Exception {
+        db.update("UPDATE dbo.Medicines SET StockQuantity=50, ExpiryDate=DATEADD(day,120,GETDATE()) WHERE MedicineID=?", medicine);
+        var staff = authentication(UsernamePasswordAuthenticationToken.authenticated(
+                new HospitalPrincipal(1,doctor,null,label,Workspace.PHARMACY),
+                null,AuthorityUtils.createAuthorityList("ROLE_PHARMACY")));
+        var model = mvc.perform(get(BASE + "/Index").with(staff)).andExpect(status().isOk())
+                .andReturn().getModelAndView().getModel();
+        var low = ((java.util.List<?>)model.get("lowStockMedicines")).stream().map(PharmacyStock.class::cast)
+                .filter(row -> label.equals(row.MedicineName())).toList();
+        assertThat(low).hasSize(1);
+        assertThat(low.getFirst().StockQuantity()).isEqualTo(50);
+        assertThat(low.getFirst().Price()).isEqualByComparingTo("12500");
+        for (String group : java.util.List.of("expiringMedicines", "expiredMedicines")) {
+            assertThat(((java.util.List<?>)model.get(group)).stream().map(PharmacyStock.class::cast)
+                    .noneMatch(row -> label.equals(row.MedicineName()))).isTrue();
+        }
     }
 }

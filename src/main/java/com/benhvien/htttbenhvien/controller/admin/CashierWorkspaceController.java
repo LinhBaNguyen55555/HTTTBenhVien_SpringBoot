@@ -1,36 +1,44 @@
 package com.benhvien.htttbenhvien.controller.admin;
 
+import com.benhvien.htttbenhvien.dto.request.PaymentRequest;
 import com.benhvien.htttbenhvien.security.*;
 import com.benhvien.htttbenhvien.service.*;
 import jakarta.servlet.http.HttpServletRequest;
-import java.util.*;
 import java.math.BigDecimal;
-import org.springframework.web.servlet.mvc.support.RedirectAttributes;
-import org.springframework.jdbc.core.simple.JdbcClient;
+import java.util.*;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
 @RequestMapping("/Admin/CashierWorkspace")
 public class CashierWorkspaceController {
-    private final JdbcClient db;
     private final VnPayService vnPay;
     private final CashierBilling cashier;
     @org.springframework.beans.factory.annotation.Autowired(required=false)
     private SandboxPaymentAudit sandboxAudit;
     private static final String DESK = "redirect:/Admin/CashierWorkspace/Index";
 
-    public CashierWorkspaceController(JdbcClient db,VnPayService vnPay,CashierBilling cashier) {
-        this.db=db;
+    public CashierWorkspaceController(VnPayService vnPay,CashierBilling cashier) {
         this.vnPay=vnPay;
         this.cashier=cashier;
     }
 
     @GetMapping({"","/","/Index"})
     String index(Model model) {
-        model.addAllAttributes(cashier.dashboard());
+        var board = cashier.dashboard();
+        model.addAttribute("unpaidInvoices", board.unpaid().invoices());
+        model.addAttribute("TotalUnpaidCount", board.unpaid().invoices().size());
+        model.addAttribute("TotalUnpaidAmount", board.unpaid().amount());
+        model.addAttribute("paidInvoices", board.paid().invoices());
+        model.addAttribute("TotalPaidCount", board.paid().invoices().size());
+        model.addAttribute("TotalRevenueToday", board.paid().amount());
+        model.addAttribute("emergencyInvoices", board.emergency().invoices());
+        model.addAttribute("TotalEmergencyCount", board.emergency().invoices().size());
+        model.addAttribute("TotalEmergencyAmount", board.emergency().amount());
+        model.addAttribute("paymentLedgerEnabled", board.paymentLedgerEnabled());
         return "Areas/Admin/CashierWorkspace/Index";
     }
 
@@ -40,7 +48,7 @@ public class CashierWorkspaceController {
                           @RequestParam(defaultValue="Tiền mặt") String paymentMethod,
                           HttpServletRequest request,RedirectAttributes flash) {
         try {
-            String gateway=cashier.collect(invoiceId,bhytAmount,discountAmount,paymentMethod,request.getRemoteAddr());
+            String gateway=cashier.collect(new PaymentRequest(invoiceId, bhytAmount, discountAmount, paymentMethod, request.getRemoteAddr()));
             if (gateway!=null) return "redirect:"+gateway;
             flash.addFlashAttribute("success","Thanh toán thành công hóa đơn #"+invoiceId+" cho bệnh nhân!");
         } catch (IllegalArgumentException ex) {
@@ -54,16 +62,10 @@ public class CashierWorkspaceController {
                  @AuthenticationPrincipal HospitalPrincipal user,Model model) {
         Integer key=invoiceId==null?id:invoiceId;
         if(key==null) throw DoctorVisitService.missing();
-        var rows=db.sql("""
-                SELECT i.*,p.FullName,p.Phone,p.BHYT_Code BhytCode,FORMAT(i.PaymentDate,'dd/MM/yyyy HH:mm') date FROM dbo.Invoices i
-                LEFT JOIN dbo.Patients p ON p.PatientID=i.PatientID LEFT JOIN dbo.MedicalRecords r ON r.RecordID=i.RecordID
-                WHERE i.InvoiceID=:id AND (:scoped=0 OR r.DoctorID=:doctor)
-                """).param("id",key).param("doctor",user.employeeId()).param("scoped",user.role()==Workspace.DOCTOR?1:0).query().listOfRows();
-        if(rows.isEmpty()) throw DoctorVisitService.missing();
-        var invoice=rows.getFirst();
-        model.addAttribute("invoice",invoice); model.addAttribute("isPaid",DoctorBilling.PAID.contains(Objects.toString(invoice.get("Status"),"")));
-        model.addAttribute("lines",db.sql("SELECT ItemName,ItemType,Quantity,UnitPrice,Quantity*UnitPrice amount FROM dbo.InvoiceDetails WHERE InvoiceID=? ORDER BY InvDetailID")
-                .param(key).query().listOfRows());
+        var receipt = cashier.print(key, user);
+        model.addAttribute("invoice", receipt.invoice());
+        model.addAttribute("isPaid", receipt.paid());
+        model.addAttribute("lines", receipt.lines());
         return "Areas/Admin/CashierWorkspace/PrintInvoice";
     }
     @GetMapping("/PaymentNotificationVnpay") @ResponseBody

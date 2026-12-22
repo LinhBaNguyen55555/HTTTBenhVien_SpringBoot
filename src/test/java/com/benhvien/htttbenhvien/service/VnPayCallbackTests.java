@@ -1,5 +1,7 @@
 package com.benhvien.htttbenhvien.service;
 
+import com.benhvien.htttbenhvien.repository.VnPayRepository;
+import com.benhvien.htttbenhvien.repository.PaymentLedgerRepository;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
@@ -15,8 +17,9 @@ import static org.mockito.ArgumentMatchers.*;
 
 class VnPayCallbackTests {
     private final JdbcClient db=mock(JdbcClient.class,RETURNS_DEEP_STUBS);
-    private final VnPayService service=new VnPayService(db,"TESTONLY","test-secret",
-            "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html","http://localhost:8081/test-return");
+    private final VnPayService service=new VnPayService(new VnPayRepository(db),"TESTONLY","test-secret",
+            "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html","http://localhost:8081/test-return",
+            new PaymentLedger(new PaymentLedgerRepository(db), null, false));
 
     private Map<String,Object> invoice(String status) {
         var row=new HashMap<String,Object>();
