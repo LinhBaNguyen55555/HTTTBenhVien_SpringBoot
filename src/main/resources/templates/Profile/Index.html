@@ -12,7 +12,7 @@
             <div class="row align-items-center">
                 <div class="col-md-auto text-center mb-3 mb-md-0">
                     <div class="profile-avatar-container">
-                        <img th:src="@{/Profile/Avatar/{id}(id=${patient.patientId})}" class="profile-avatar-img shadow-lg" th:alt="${patient.fullName}" />
+                        <img th:src="${#strings.isEmpty(patient.avatarUrl)} ? @{/assets/his/patient-avatar.svg} : @{/Profile/Avatar/{id}(id=${patient.patientId})}" class="profile-avatar-img shadow-lg" th:alt="${patient.fullName}" />
                         <div class="avatar-status-badge"></div>
                     </div>
                 </div>
@@ -81,7 +81,7 @@
                         </div>
                         <div>
                             <select id="memberSelector" class="form-select border-2 rounded-pill px-4" style="min-width: 250px; font-weight: 600; cursor: pointer;">
-                                <option th:each="member : ${family}" th:value="${member.patientId}" th:selected="${member.patientId == selectedId}" th:text="${(member.patientId == ownerId ? '⭐ Chính chủ: ' : '👥 Người thân: ') + member.fullName}"></option>
+                                <option th:each="member : ${family}" th:value="${member.patientId}" th:selected="${member.patientId == selectedId}" th:text="${(member.patientId == ownerId ? 'Chính chủ: ' : 'Người thân: ') + member.fullName}"></option>
                             </select>
                         </div>
                     </div>
@@ -237,13 +237,6 @@
 </main>
 
 <style>
-    :root {
-        --profile-primary: #0d6efd;
-        --profile-secondary: #6c757d;
-        --profile-bg: #f8f9fa;
-        --profile-header-gradient: linear-gradient(135deg, #0d6efd 0%, #00d2ff 100%);
-    }
-
     .profile-page-wrapper {
         background-color: var(--profile-bg);
         min-height: 100vh;
@@ -255,17 +248,6 @@
         padding: 50px 0 80px; /* Giảm bớt padding vì đã có padding-top ở trên */
         position: relative;
         overflow: hidden;
-    }
-
-    .profile-header-section::after {
-        content: "";
-        position: absolute;
-        bottom: 0;
-        left: 0;
-        right: 0;
-        height: 100px;
-        background: linear-gradient(to top, rgba(248, 249, 250, 1), rgba(248, 249, 250, 0));
-        z-index: 1;
     }
 
     .profile-avatar-container {

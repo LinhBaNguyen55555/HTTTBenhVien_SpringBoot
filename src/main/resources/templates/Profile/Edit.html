@@ -22,7 +22,7 @@
 
                         <div class="row">
                             <div class="col-md-4 text-center mb-4">
-                                <img th:src="@{/Profile/Avatar/{id}(id=${patient.patientId})}" class="rounded-circle img-thumbnail mb-3" style="width: 150px; height: 150px; object-fit: cover;" id="avatarPreview" />
+                                <img th:src="${#strings.isEmpty(patient.avatarUrl)} ? @{/assets/his/patient-avatar.svg} : @{/Profile/Avatar/{id}(id=${patient.patientId})}" class="rounded-circle img-thumbnail mb-3" style="width: 150px; height: 150px; object-fit: cover;" id="avatarPreview" />
                                 <div class="mb-3">
                                     <label for="avatarFile" class="btn btn-sm btn-outline-primary">
                                         <i class="fas fa-camera me-1"></i> Thay ảnh
