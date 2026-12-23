@@ -82,6 +82,11 @@ public class DoctorBillingRepository {
         return db.sql("DELETE dbo.RecordServices WHERE RS_ID=?").param(rsId).update();
     }
 
+    public List<Map<String,Object>> services(Set<Integer> ids) {
+        return db.sql("SELECT ServiceID,ServiceName,BasePrice FROM dbo.MedicalServices WHERE ServiceID IN (:ids)")
+                .param("ids", ids).query().listOfRows();
+    }
+
     public List<Map<String,Object>> service(Integer service) {
         return db.sql("SELECT ServiceName,BasePrice FROM dbo.MedicalServices WHERE ServiceID=?").param(service).query().listOfRows();
     }

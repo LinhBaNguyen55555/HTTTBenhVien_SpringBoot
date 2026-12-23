@@ -68,6 +68,16 @@ public class DoctorVisitService {
         return rows.getFirst();
     }
 
+    private static Set<Integer> pendingServiceIds(List<Map<String,Object>> orders) {
+        return orders.stream()
+                .filter(row -> "Chờ thực hiện".equals(RecordServiceDirectory.state((String)row.get("Status"))))
+                .map(row -> (Integer)row.get("ServiceId")).collect(Collectors.toSet());
+    }
+
+    Set<Integer> pendingServiceIds(int record) {
+        return pendingServiceIds(repository.orders(record));
+    }
+
     @Transactional(readOnly=true)
     public Map<String,Object> view(int doctor,int id,boolean allDoctors,boolean form) {
         var rows=repository.view(doctor, id, allDoctors);
@@ -85,6 +95,7 @@ public class DoctorVisitService {
             model.put("icds",repository.activeCodes());
             model.put("medicines",repository.medicines());
             model.put("services",repository.services());
+            model.put("pendingServiceIds",pendingServiceIds(orders));
             model.put("departments",repository.departments());
             var prescriptions=repository.prescriptions(id);
             model.put("prescriptions",prescriptions);

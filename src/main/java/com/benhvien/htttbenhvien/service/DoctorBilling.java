@@ -1,5 +1,6 @@
 package com.benhvien.htttbenhvien.service;
 
+import com.benhvien.htttbenhvien.dto.request.ClinicalOrderRequest;
 import com.benhvien.htttbenhvien.dto.request.ClinicalPrescription;
 import com.benhvien.htttbenhvien.dto.request.MedicalRecordRequest;
 import com.benhvien.htttbenhvien.repository.DoctorBillingRepository;
@@ -76,28 +77,55 @@ public class DoctorBilling {
         adjust(invoice,((BigDecimal)rows.getFirst().get("amount")).negate());
     }
 
-    public void service(int doctor,int record,Integer rsId,Integer service,String note) {
+    public void addServices(int doctor, int record, List<ClinicalOrderRequest> orders) {
+        var owner = visits.owned(doctor, record);
+        if (orders.isEmpty()) throw new IllegalArgumentException("Vui lòng chọn ít nhất một dịch vụ.");
+        var notes = new LinkedHashMap<Integer,String>();
+        for (var order : orders) {
+            if (notes.containsKey(order.serviceId()))
+                throw new IllegalArgumentException("Mỗi dịch vụ chỉ được chọn một lần.");
+            notes.put(order.serviceId(), order.note());
+        }
+        if (!Collections.disjoint(notes.keySet(), visits.pendingServiceIds(record)))
+            throw new IllegalArgumentException("Có dịch vụ đã được chỉ định và đang chờ thực hiện. Vui lòng kiểm tra lại.");
+        var items = repository.services(notes.keySet());
+        if (items.size() != notes.size()) throw new IllegalArgumentException("Có dịch vụ không còn trong danh mục.");
+
+        int invoice = billFor(record, (int)owner.get("PatientID"), true);
+        BigDecimal total = BigDecimal.ZERO;
+        for (var item : items) {
+            int id = (int)item.get("ServiceID");
+            repository.addOrder(record, doctor, id, notes.get(id));
+            total = total.add(addServiceLine(invoice, id, item));
+        }
+        adjust(invoice, total);
+    }
+
+    public void service(int doctor,int record,int rsId,Integer service,String note) {
         var owner=visits.owned(doctor,record);
         int invoice=billFor(record,(int)owner.get("PatientID"),true);
-        if(rsId!=null) {
-            var old=repository.lockOrder(rsId, record);
-            if(old.isEmpty()) throw DoctorVisitService.missing();
-            if(!Set.of("Chờ thực hiện","ChoThucHien").contains(Objects.toString(old.getFirst().get("Status"),""))) throw new IllegalArgumentException("Chỉ định đã hoặc đang được thực hiện.");
-            int previous=(int)old.getFirst().get("ServiceID");
-            if(Objects.equals(previous,service)) {
-                repository.updateNote(rsId, note);
-                return;
-            }
-            removeLine(invoice,"Dịch vụ",previous,1);
-            if(service==null) {repository.deleteOrder(rsId);return;}
+        var old=repository.lockOrder(rsId, record);
+        if(old.isEmpty()) throw DoctorVisitService.missing();
+        if(!Set.of("Chờ thực hiện","ChoThucHien").contains(Objects.toString(old.getFirst().get("Status"),""))) throw new IllegalArgumentException("Chỉ định đã hoặc đang được thực hiện.");
+        int previous=(int)old.getFirst().get("ServiceID");
+        if(Objects.equals(previous,service)) {
+            repository.updateNote(rsId, note);
+            return;
         }
+        if (service != null && visits.pendingServiceIds(record).contains(service))
+            throw new IllegalArgumentException("Dịch vụ này đã có chỉ định đang chờ thực hiện.");
+        removeLine(invoice,"Dịch vụ",previous,1);
+        if(service==null) {repository.deleteOrder(rsId);return;}
         var items=repository.service(service);
         if(items.isEmpty()) throw new IllegalArgumentException("Dịch vụ không tồn tại.");
-        if(rsId==null) repository.addOrder(record, doctor, service, note);
-        else repository.changeService(rsId, service, note);
-        var item=items.getFirst();
-        repository.addServiceLine(invoice, service, (String) item.get("ServiceName"), (BigDecimal) item.get("BasePrice"));
-        adjust(invoice,(BigDecimal)item.get("BasePrice"));
+        repository.changeService(rsId, service, note);
+        adjust(invoice, addServiceLine(invoice, service, items.getFirst()));
+    }
+
+    private BigDecimal addServiceLine(int invoice, int service, Map<String,Object> item) {
+        var price = (BigDecimal)item.get("BasePrice");
+        repository.addServiceLine(invoice, service, (String)item.get("ServiceName"), price);
+        return price;
     }
 
     public void seal(int doctor,int record,boolean close) {

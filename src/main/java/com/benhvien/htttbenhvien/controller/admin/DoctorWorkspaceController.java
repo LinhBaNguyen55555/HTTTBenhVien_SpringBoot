@@ -1,5 +1,6 @@
 package com.benhvien.htttbenhvien.controller.admin;
 
+import com.benhvien.htttbenhvien.dto.request.ClinicalOrderRequest;
 import com.benhvien.htttbenhvien.dto.request.ClinicalPrescription;
 import com.benhvien.htttbenhvien.dto.request.MedicalRecordRequest;
 import com.benhvien.htttbenhvien.security.*;
@@ -81,10 +82,15 @@ public class DoctorWorkspaceController {
         return back(recordId,flash,"Xóa đơn thuốc thành công!");
     }
     @PostMapping("/AddRecordService")
-    String order(@AuthenticationPrincipal HospitalPrincipal user,@RequestParam("RecordId") int record,@RequestParam("ServiceId") int service,
-                 @RequestParam(name="Note",defaultValue="") String note,RedirectAttributes flash) {
-        billing.service(user.employeeId(),record,null,service,note);
-        return back(record,flash,"Thêm chỉ định dịch vụ thành công!");
+    String order(@AuthenticationPrincipal HospitalPrincipal user, @RequestParam("RecordId") int record,
+                 @RequestParam(name="ServiceId", required=false) List<Integer> services,
+                 @RequestParam Map<String,String> form, RedirectAttributes flash) {
+        if (services == null || services.isEmpty() || services.contains(null))
+            throw new IllegalArgumentException("Vui lòng chọn ít nhất một dịch vụ.");
+        var orders = services.stream().map(id -> new ClinicalOrderRequest(id,
+                form.getOrDefault("Note_" + id, form.getOrDefault("Note", "")))).toList();
+        billing.addServices(user.employeeId(), record, orders);
+        return back(record, flash, "Đã thêm " + orders.size() + " chỉ định dịch vụ.");
     }
     @PostMapping("/EditRecordService")
     String edit(@AuthenticationPrincipal HospitalPrincipal user,@RequestParam int recordId,@RequestParam int rsId,@RequestParam("ServiceId") int service,

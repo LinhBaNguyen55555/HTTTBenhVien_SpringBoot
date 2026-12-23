@@ -70,6 +70,49 @@ class DoctorWorkspaceTests {
         mvc.perform(post(url).with(receptionist).with(csrf())).andExpect(flash().attributeExists("info"));
     }
 
+    @Test void multipleOrdersKeepIndividualNotesAndChargeOnce() throws Exception {
+        int next=number("INSERT dbo.MedicalServices(ServiceName,BasePrice) OUTPUT inserted.ServiceID VALUES(?,70000)",name+" B");
+        mvc.perform(action("AddRecordService").param("ServiceId",""+next,""+service)
+                .param("Note_"+service,"Lần 1").param("Note_"+next,"Lần 2"))
+                .andExpect(flash().attributeExists("success"));
+        assertThat(number("SELECT COUNT(*) FROM dbo.RecordServices WHERE RecordID=? AND ServiceID=? AND ResultValue=?",record,service,"Lần 1")).isOne();
+        assertThat(number("SELECT COUNT(*) FROM dbo.RecordServices WHERE RecordID=? AND ServiceID=? AND ResultValue=?",record,next,"Lần 2")).isOne();
+        assertThat(number("SELECT COUNT(*) FROM dbo.Invoices WHERE RecordID=?",record)).isOne();
+        assertThat(number("SELECT COUNT(*) FROM dbo.InvoiceDetails d JOIN dbo.Invoices i ON d.InvoiceID=i.InvoiceID WHERE i.RecordID=?",record)).isEqualTo(3);
+        assertThat(amount()).isEqualTo(320000);
+        mvc.perform(get(BASE+"Examine").with(staff).param("recordId",""+record))
+                .andExpect(status().isOk()).andExpect(content().string(containsString("Đã chỉ định · Chờ thực hiện")));
+        mvc.perform(action("AddRecordService").param("ServiceId",""+next,""+service)).andExpect(flash().attributeExists("error"));
+        assertThat(number("SELECT COUNT(*) FROM dbo.RecordServices WHERE RecordID=?",record)).isEqualTo(2);
+        assertThat(amount()).isEqualTo(320000);
+        int rs=number("SELECT RS_ID FROM dbo.RecordServices WHERE RecordID=? AND ServiceID=?",record,next);
+        mvc.perform(action("DeleteRecordService").param("rsId",""+rs)).andExpect(flash().attributeExists("success"));
+        assertThat(amount()).isEqualTo(250000);
+        mvc.perform(action("ConfirmRecordServices")).andExpect(flash().attributeExists("success"));
+        mvc.perform(action("AddRecordService").param("ServiceId",""+next)).andExpect(flash().attributeExists("error"));
+        assertThat(amount()).isEqualTo(250000);
+        assertThat(number("SELECT COUNT(*) FROM dbo.RecordServices WHERE RecordID=?",record)).isOne();
+    }
+
+    @Test void rejectEmptyRepeatedUnknownOrAlreadyPendingSelectionAsAWhole() throws Exception {
+        mvc.perform(action("AddRecordService")).andExpect(flash().attributeExists("error"));
+        mvc.perform(action("AddRecordService").param("ServiceId",""+service,""+service)).andExpect(flash().attributeExists("error"));
+        mvc.perform(action("AddRecordService").param("ServiceId",""+service,"-1")).andExpect(flash().attributeExists("error"));
+        assertThat(number("SELECT COUNT(*) FROM dbo.RecordServices WHERE RecordID=?",record)).isZero();
+        assertThat(number("SELECT COUNT(*) FROM dbo.Invoices WHERE RecordID=?",record)).isZero();
+        addOrder();
+        int next=number("INSERT dbo.MedicalServices(ServiceName,BasePrice) OUTPUT inserted.ServiceID VALUES(?,70000)",name+" B");
+        var page = mvc.perform(get(BASE+"Examine").with(staff).param("recordId",""+record))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        var modal = org.jsoup.Jsoup.parse(page).selectFirst("#modalRecordService");
+        assertThat(modal.select("input[name=ServiceId][value="+service+"][disabled]").size()).isOne();
+        assertThat(modal.select("input[name=ServiceId][value="+next+"]:not([disabled])").size()).isOne();
+        assertThat(modal.select("textarea[name=Note_"+next+"]").size()).isOne();
+        mvc.perform(action("AddRecordService").param("ServiceId",""+next,""+service)).andExpect(flash().attributeExists("error"));
+        assertThat(number("SELECT COUNT(*) FROM dbo.RecordServices WHERE RecordID=?",record)).isOne();
+        assertThat(amount()).isEqualTo(250000);
+    }
+
     @Test void replaceUnstartedOrderThenEditNoteWithoutDuplicatingCharge() throws Exception {
         addOrder();
         int rs=number("SELECT RS_ID FROM dbo.RecordServices WHERE RecordID=?",record);

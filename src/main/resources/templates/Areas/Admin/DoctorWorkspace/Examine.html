@@ -27,6 +27,30 @@
     .select2-container--default .select2-selection--single .select2-selection__arrow { height: 36px !important; }
     .select2-container--open { z-index: 9999999 !important; }
     .select2-dropdown { z-index: 9999999 !important; }
+    #modalRecordService .order-list {
+        max-height: min(46vh, 26rem);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        border: 1px solid #d6e2e9;
+        border-radius: .65rem;
+    }
+    #modalRecordService .order-row { border-bottom: 1px solid #e4edf1; }
+    #modalRecordService .order-row:has(:checked) { background: #effaf8; }
+    #modalRecordService .order-choice {
+        display: flex;
+        align-items: center;
+        gap: .75rem;
+        margin: 0;
+        padding: .85rem 1rem;
+        cursor: pointer;
+    }
+    #modalRecordService .order-choice:has(:disabled) { color: #64748b; cursor: default; }
+    #modalRecordService .order-choice input { width: 1.1rem; height: 1.1rem; accent-color: #007c76; flex: none; }
+    #modalRecordService .order-name { flex: 1; overflow-wrap: anywhere; }
+    #modalRecordService .order-price { font-variant-numeric: tabular-nums; white-space: nowrap; font-size: .9rem; }
+    #modalRecordService .order-note { margin: 0 1rem .85rem; width: calc(100% - 2rem); font-size: .9rem; }
+    #modalRecordService .modal-footer { flex-wrap: wrap; gap: .5rem; }
+    #modalRecordService [hidden] { display: none !important; }
 </style>
 
 <div class="container-fluid emr-container mb-5">
@@ -47,10 +71,6 @@
     </th:block>
 
     <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
-    <div class="patient-context">
-        <i class="fas fa-user-injured"></i> <b>[[${r.PatientName}]]</b>
-        <span>Mã BN [[${r.PatientId}]]</span><span>Ngày sinh [[${r.DobText ?: '—'}]]</span>
-    </div>
     <form th:action="@{/Admin/DoctorWorkspace/SaveRecord}" method="post">
         
         <input type="hidden" id="RecordId" name="RecordId" th:value="${r.RecordId}" />
@@ -582,7 +602,7 @@
 
 <!-- Modal Thêm Chỉ Định -->
 <div class="modal fade" id="modalRecordService" role="dialog" aria-labelledby="modalRecordServiceLabel" aria-hidden="true">
-    <div class="modal-dialog" role="document">
+    <div class="modal-dialog modal-lg" role="document">
         <form th:action="@{/Admin/DoctorWorkspace/AddRecordService}" method="post">
             
             <input type="hidden" name="RecordId" th:value="${r.RecordId}" />
@@ -595,25 +615,28 @@
                     </button>
                 </div>
                 <div class="modal-body">
-                    <div class="form-group">
-                        <label class="font-weight-bold">Dịch vụ Y tế</label>
-                        <select name="ServiceId" class="form-control select2-modal" style="width: 100%;" required>
-                            <option value="">-- Chọn dịch vụ --</option>
-                            <th:block th:if="${services != null}">
-                                <th:block th:each="s, iter : ${services}">
-                                    <option th:value="${s.ServiceId}">[[${s.ServiceName}]] ([[${#numbers.formatInteger(s.BasePrice,1,'POINT')}]] VNĐ)</option>
-                                </th:block>
-                            </th:block>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label class="font-weight-bold">Yêu cầu / Ghi chú</label>
-                        <textarea name="Note" class="form-control" rows="3" placeholder="Ví dụ: Siêu âm ổ bụng tổng quát..."></textarea>
+                    <label class="font-weight-bold" for="orderSearch">Chọn một hoặc nhiều dịch vụ</label>
+                    <input id="orderSearch" type="search" class="form-control mb-3" placeholder="Tìm tên dịch vụ…" autocomplete="off">
+                    <div class="order-list" role="group" aria-label="Dịch vụ y tế">
+                        <div class="order-row" th:each="s : ${services}" th:with="pending=${pendingServiceIds.contains(s.ServiceId)}">
+                            <label class="order-choice">
+                                <input type="checkbox" name="ServiceId" th:value="${s.ServiceId}" th:disabled="${pending}">
+                                <span class="order-name">[[${s.ServiceName}]]
+                                    <small class="d-block text-muted" th:if="${pending}">Đã chỉ định · Chờ thực hiện</small>
+                                </span>
+                                <span class="order-price">[[${#numbers.formatInteger(s.BasePrice,1,'POINT')}]] ₫</span>
+                            </label>
+                            <textarea th:unless="${pending}" th:name="|Note_${s.ServiceId}|" rows="2" hidden disabled
+                                      class="form-control order-note" placeholder="Yêu cầu / Ghi chú riêng (nếu có)"
+                                      th:aria-label="|Ghi chú cho ${s.ServiceName}|"></textarea>
+                        </div>
+                        <p class="text-muted text-center my-3" id="noOrders" hidden>Không tìm thấy dịch vụ phù hợp.</p>
                     </div>
                 </div>
                 <div class="modal-footer">
+                    <span class="mr-auto font-weight-bold" id="orderCount" aria-live="polite">Đã chọn 0 dịch vụ</span>
                     <button type="button" class="btn btn-secondary" data-dismiss="modal">Hủy</button>
-                    <button type="submit" class="btn btn-warning text-dark"><i class="fas fa-save"></i> Lưu Chỉ định</button>
+                    <button type="submit" class="btn btn-warning text-dark" disabled><i class="fas fa-save mr-1"></i>Lưu chỉ định</button>
                 </div>
             </div>
         </form>
@@ -1004,6 +1027,49 @@
                     dropdownParent: $(this).closest('.modal')
                 });
             });
+
+            const modal = $('#modalRecordService');
+            const form = modal.find('form')[0];
+            const search = form.querySelector('#orderSearch');
+            const rows = Array.from(form.querySelectorAll('.order-row'));
+            const save = form.querySelector('[type="submit"]');
+            const fold = text => text.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+            function filterOrders() {
+                const query = fold(search.value);
+                for (const row of rows) {
+                    row.hidden = !fold(row.querySelector('.order-name').textContent).includes(query);
+                }
+                form.querySelector('#noOrders').hidden = rows.some(row => !row.hidden);
+            }
+            function updateOrders() {
+                let count = 0;
+                for (const row of rows) {
+                    const note = row.querySelector('.order-note');
+                    if (!note) continue;
+                    const selected = row.querySelector('input').checked;
+                    note.disabled = note.hidden = !selected;
+                    if (selected) count++;
+                }
+                form.querySelector('#orderCount').textContent = 'Đã chọn ' + count + ' dịch vụ';
+                save.disabled = count === 0;
+            }
+            search.addEventListener('input', filterOrders);
+            search.addEventListener('keydown', event => {
+                if (event.key === 'Enter') event.preventDefault();
+            });
+            modal.on('change', '[name="ServiceId"]', updateOrders);
+            modal.on('shown.bs.modal', () => search.focus());
+            modal.on('hidden.bs.modal', () => {
+                form.reset();
+                filterOrders();
+                updateOrders();
+            });
+            form.addEventListener('submit', event => {
+                if (save.disabled) event.preventDefault();
+                else save.disabled = true;
+            });
+            filterOrders();
+            updateOrders();
 
             // Logic for Inpatient Admission Fields toggle
             function toggleInpatientFields() {
