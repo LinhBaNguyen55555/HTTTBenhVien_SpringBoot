@@ -12,6 +12,16 @@ public final class InputRules {
             "[a-z0-9!#$%&'*+/=?^_{|}~`-]+(?:\\.[a-z0-9!#$%&'*+/=?^_{|}~`-]+)*@"
                     + LABEL + "(?:\\." + LABEL + ")*", Pattern.CASE_INSENSITIVE);
 
+    public static boolean validPhone(String phone) {
+        return phone != null && phone.length() <= 15 && phone.matches("[+]?[0-9]{8,15}");
+    }
+
+    public static String phone(String raw) {
+        String value = raw == null ? "" : raw.replaceAll("[ .-]", "");
+        if (!validPhone(value)) throw new IllegalArgumentException("Số điện thoại không hợp lệ.");
+        return value;
+    }
+
     public static boolean validEmail(String email) {
         return email != null && email.length() <= 100 && email.indexOf('@') <= 64 && EMAIL.matcher(email).matches();
     }

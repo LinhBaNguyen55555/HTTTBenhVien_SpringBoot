@@ -53,9 +53,15 @@ public class ReceptionRepository {
         return db.sql("SELECT EmpID,CONCAT(FullName,N' (Bác sĩ phòng khám)') FullName FROM dbo.Employees WHERE JobTitle=N'Bác sĩ' ORDER BY FullName").query(ReceptionBoard.Doctor.class).list();
     }
 
-    public int confirmAll(LocalDate today) {
-        return db.sql("UPDATE dbo.Appointments SET Status='Confirmed' WHERE AppDate>=? AND Status IN "+PENDING)
-                .param(today).update();
+    public record PendingVisit(int id, Integer doctor, java.sql.Date day, String slot, Integer schedule) {}
+
+    public List<PendingVisit> pending(Integer id, LocalDate today) {
+        return db.sql("""
+                SELECT AppID id,DoctorID doctor,CONVERT(date,AppDate) day,TimeSlot slot,ScheduleID schedule
+                FROM dbo.Appointments WITH(UPDLOCK,HOLDLOCK)
+                WHERE (:id IS NULL OR AppID=:id) AND AppDate>=:today AND Status IN """ + " " + PENDING +
+                " ORDER BY DoctorID,AppDate,AppID").param("id",id,java.sql.Types.INTEGER)
+                .param("today",today).query(PendingVisit.class).list();
     }
 
     public int confirm(int id) {
@@ -72,6 +78,7 @@ public class ReceptionRepository {
                 INSERT dbo.MedicalRecords(PatientID,DoctorID,AppointmentID,VisitDate,RecordType,Notes)
                 SELECT a.PatientID,:doctor,a.AppID,GETDATE(),N'Khám bệnh',a.Reason
                 FROM dbo.Appointments a WITH (UPDLOCK,HOLDLOCK) WHERE a.AppID=:id
+                AND a.AppDate>=CONVERT(date,GETDATE()) AND a.AppDate<DATEADD(day,1,CONVERT(date,GETDATE()))
                 AND NOT EXISTS (SELECT 1 FROM dbo.MedicalRecords r WHERE r.AppointmentID=a.AppID)
                 AND a.Status IN """+" "+CONFIRMED).param("id",id).param("doctor",doctor).update();
     }

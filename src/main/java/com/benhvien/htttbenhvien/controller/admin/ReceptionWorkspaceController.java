@@ -39,9 +39,12 @@ public class ReceptionWorkspaceController {
 
     @PostMapping("/AutoConfirmAll")
     String confirmAll(RedirectAttributes flash) {
-        int n=service.confirmAll();
-        flash.addFlashAttribute(n==0?"info":"success",n==0?"Không tìm thấy lịch hẹn trực tuyến nào đang chờ xác nhận từ hôm nay trở đi.":
-                "Đã tự động xác thực hàng loạt thành công "+n+" lịch hẹn khám trực tuyến từ hôm nay trở đi!");
+        var result = service.confirmAll();
+        String message = "Đã xác nhận " + result.confirmed() + " lịch hẹn.";
+        if (result.skipped() > 0) message += " Bỏ qua " + result.skipped()
+                + " lịch có ca đã đóng hoặc giờ hẹn không còn phù hợp.";
+        else if (result.confirmed() == 0) message = "Không có lịch hẹn nào đang chờ xác nhận.";
+        flash.addFlashAttribute(result.confirmed() == 0 ? "info" : "success", message);
         return BACK;
     }
 
@@ -57,9 +60,9 @@ public class ReceptionWorkspaceController {
     }
 
     @PostMapping("/CancelAppointment")
-    String cancel(@RequestParam int id,@RequestParam(defaultValue="Lễ tân hủy lịch do trễ hẹn") String reason,RedirectAttributes flash) {
+    String cancel(@RequestParam int id,@RequestParam(defaultValue="Lễ tân hủy lịch") String reason,RedirectAttributes flash) {
         service.cancel(id,reason);
-        flash.addFlashAttribute("success","Đã hủy lịch hẹn của bệnh nhân do trễ hẹn thành công!");
+        flash.addFlashAttribute("success","Đã hủy lịch hẹn thành công!");
         return BACK;
     }
 

@@ -28,7 +28,7 @@
                 
                 <div class="col-md-6 mb-3">
                     <label for="WorkDate" class="control-label font-weight-bold">Ngày làm việc</label>
-                    <input id="WorkDate" name="WorkDate" th:value="${row['WorkDate']}" type="date" class="form-control" required />
+                    <input id="WorkDate" name="WorkDate" th:value="${row['WorkDate']}" th:min="${historical == true ? null : today}" type="date" class="form-control" required />
                 </div>
             </div>
 

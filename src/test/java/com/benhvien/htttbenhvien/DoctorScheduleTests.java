@@ -79,6 +79,24 @@ class DoctorScheduleTests {
             .param("ShiftType","Sáng").param("MaxAppointments","12").param("Notes",label);
     }
 
+    @Test void cannotCreateOrMoveShiftsIntoThePastButTodayIsValid() throws Exception {
+        LocalDate today = LocalDate.now();
+        mvc.perform(get(BASE+"Create").with(admin))
+                .andExpect(content().string(containsString("min=\""+today+"\"")));
+        day=today.minusDays(1).toString();
+        mvc.perform(submit("Create")).andExpect(model().attribute("error",containsString("ngày đã qua")));
+        assertThat(db.queryForObject("SELECT COUNT(*) FROM DoctorSchedules WHERE DoctorID=?",Integer.class,doctor)).isZero();
+        day=today.toString();
+        mvc.perform(submit("Create")).andExpect(flash().attributeExists("success"));
+        int id=db.queryForObject("SELECT ScheduleID FROM DoctorSchedules WHERE DoctorID=?",Integer.class,doctor);
+        mvc.perform(get(BASE+"Edit/"+id).with(admin))
+                .andExpect(content().string(containsString("min=\""+today+"\"")));
+        day=today.minusDays(1).toString();
+        mvc.perform(submit("Edit/"+id)).andExpect(model().attribute("error",containsString("ngày đã qua")));
+        assertThat(db.queryForObject("SELECT COUNT(*) FROM DoctorSchedules WHERE ScheduleID=? AND WorkDate=?",
+                Integer.class,id,today)).isOne();
+    }
+
     @Test void adminManagesShiftReceptionReadsAndDoctorSeesItOnPersonalCalendar() throws Exception {
         mvc.perform(get(BASE+"Create").with(admin)).andExpect(status().isOk()).andExpect(content().string(containsString("value=\"20\"")));
         mvc.perform(submit("Create").param("IsAvailable","true","false")).andExpect(flash().attributeExists("success"));

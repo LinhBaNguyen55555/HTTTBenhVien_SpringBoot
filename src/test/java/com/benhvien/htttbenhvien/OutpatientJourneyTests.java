@@ -69,6 +69,7 @@ class OutpatientJourneyTests {
         var tomorrow=LocalDate.now().plusDays(1);
         int shift=number("INSERT dbo.DoctorSchedules(DoctorID,WorkDate,ShiftType,IsAvailable) OUTPUT inserted.ScheduleID VALUES(?,?,N'Sáng',1)",doctor,tomorrow);
         mvc.perform(post("/Account/Register").with(csrf()).param("FullName",sample).param("PhoneNumber",phone)
+                .param("Dob","1995-01-01").param("Gender","true")
                 .param("Password",sample).param("ConfirmPassword",sample)).andExpect(redirectedUrl("/Account/Login"));
         int person=number("SELECT PatientID FROM dbo.PatientAccounts WHERE PhoneNumber=?",phone);
         var patient=login(phone,Workspace.PATIENT);

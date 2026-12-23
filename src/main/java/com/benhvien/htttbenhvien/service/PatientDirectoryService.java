@@ -68,7 +68,7 @@ public class PatientDirectoryService {
         data.put("FullName", clean("FullName", form.fullName()));
         data.put("CitizenId", clean("CitizenId", form.citizenId()));
         data.put("BhytCode", clean("BhytCode", form.bhytCode()));
-        data.put("Phone", clean("Phone", form.phone()));
+        data.put("Phone", InputRules.phone(form.phone()));
         data.put("Email", InputRules.optionalEmail(form.email()));
         data.put("Address", clean("Address", form.address()));
         data.put("Notes", clean("Notes", form.notes()));

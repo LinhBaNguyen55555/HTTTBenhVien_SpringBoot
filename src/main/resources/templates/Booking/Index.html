@@ -170,18 +170,11 @@
                                     <div class="col-md-6">
                                         <div class="form-group mb-3">
                                             <label class="form-label">Giờ khám <span class="text-danger">*</span></label>
-                                            <select name="TimeSlot" id="TimeSlot" class="form-select" required>
+                                            <select name="TimeSlot" id="TimeSlot" class="form-select" required
+                                                    th:attr="data-current=${submitted?.get('TimeSlot')}" th:data-url="@{/Booking/GetTimeSlots}">
                                                 <option value="">-- Chọn giờ --</option>
-                                                <option value="07:00" th:selected="${submitted?.get('TimeSlot') == '07:00'}">07:00 - 08:00</option>
-                                                <option value="08:00" th:selected="${submitted?.get('TimeSlot') == '08:00'}">08:00 - 09:00</option>
-                                                <option value="09:00" th:selected="${submitted?.get('TimeSlot') == '09:00'}">09:00 - 10:00</option>
-                                                <option value="10:00" th:selected="${submitted?.get('TimeSlot') == '10:00'}">10:00 - 11:00</option>
-                                                <option value="11:00" th:selected="${submitted?.get('TimeSlot') == '11:00'}">11:00 - 12:00</option>
-                                                <option value="13:00" th:selected="${submitted?.get('TimeSlot') == '13:00'}">13:00 - 14:00</option>
-                                                <option value="14:00" th:selected="${submitted?.get('TimeSlot') == '14:00'}">14:00 - 15:00</option>
-                                                <option value="15:00" th:selected="${submitted?.get('TimeSlot') == '15:00'}">15:00 - 16:00</option>
-                                                <option value="16:00" th:selected="${submitted?.get('TimeSlot') == '16:00'}">16:00 - 17:00</option>
                                             </select>
+                                            <input type="hidden" id="bookingScheduleId" name="ScheduleId">
                                         </div>
                                     </div>
                                 </div>
@@ -251,53 +244,47 @@
                 if (!$('#doctorSelect').val()) $('#doctorSelect').val('');
             }
 
-            // Lọc các khung giờ khám đã trôi qua đối với ngày hôm nay
-            function filterTimeSlots() {
-                var selectedDateStr = $('#AppDate').val();
-                if (!selectedDateStr) return;
+            const slots = document.getElementById('TimeSlot');
+            const scheduleId = document.getElementById('bookingScheduleId');
+            let pendingSlots;
+            function updateShift() {
+                scheduleId.value = slots.selectedOptions[0]?.dataset.shift || '';
+            }
+            async function refreshSlots(savedTime) {
+                pendingSlots?.abort();
+                pendingSlots = null;
+                const doctorId = $('#doctorSelect').val();
+                const date = $('#AppDate').val();
+                scheduleId.value = '';
+                slots.replaceChildren(new Option('-- Chọn giờ --', ''));
+                if (!doctorId || !date) return;
 
-                var selectedParts = selectedDateStr.split('-');
-                var selectedDate = new Date(selectedParts[0], selectedParts[1] - 1, selectedParts[2]);
-                selectedDate.setHours(0, 0, 0, 0);
-
-                var today = new Date();
-                today.setHours(0, 0, 0, 0);
-
-                var currentTime = new Date();
-                var currentHours = currentTime.getHours();
-                var currentMinutes = currentTime.getMinutes();
-
-                $('#TimeSlot option').each(function() {
-                    var optionVal = $(this).val();
-                    if (optionVal === "") return; // Bỏ qua placeholder
-
-                    var parts = optionVal.split(':');
-                    var slotHour = parseInt(parts[0], 10);
-                    var slotMinute = parseInt(parts[1], 10);
-
-                    if (selectedDate.getTime() === today.getTime()) {
-                        // Nếu giờ của slot đã bắt đầu hoặc đã qua so với giờ hiện tại
-                        if (slotHour < currentHours || (slotHour === currentHours && slotMinute <= currentMinutes)) {
-                            $(this).prop('disabled', true).hide();
-                        } else {
-                            $(this).prop('disabled', false).show();
-                        }
-                    } else {
-                        // Hiển thị lại tất cả slot cho ngày tương lai
-                        $(this).prop('disabled', false).show();
+                const request = new AbortController();
+                pendingSlots = request;
+                slots.options[0].text = 'Đang tải giờ khám…';
+                try {
+                    const query = new URLSearchParams({doctorId, date});
+                    const response = await fetch(slots.dataset.url + '?' + query, {
+                        signal: request.signal, cache: 'no-store'
+                    });
+                    if (!response.ok) throw new Error('Không tải được lịch');
+                    const data = await response.json();
+                    if (request !== pendingSlots) return;
+                    slots.options[0].text = data.length ? '-- Chọn giờ --' : 'Không còn giờ khám phù hợp';
+                    for (const time of data) {
+                        const option = new Option(time.label, time.value, false, time.value === savedTime);
+                        option.dataset.shift = time.scheduleId ?? '';
+                        slots.add(option);
                     }
-                });
-
-                // Nếu slot đang chọn bị disabled hoặc ẩn, reset selection
-                var selectedOption = $('#TimeSlot option:selected');
-                if (selectedOption.is(':disabled') || selectedOption.css('display') === 'none') {
-                    $('#TimeSlot').val('');
+                    updateShift();
+                } catch (error) {
+                    if (!request.signal.aborted)
+                        slots.options[0].text = 'Không tải được giờ khám. Vui lòng chọn lại ngày.';
                 }
             }
-
-            // Gọi lọc khi thay đổi ngày hoặc ngay khi load trang
-            $('#AppDate').change(filterTimeSlots);
-            filterTimeSlots();
+            slots.addEventListener('change', updateShift);
+            $('#deptSelect, #doctorSelect, #AppDate').on('change', () => refreshSlots(''));
+            refreshSlots(slots.dataset.current);
 
             // --- Xử lý Đặt lịch khám cho Chính mình / Người thân ---
             

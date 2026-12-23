@@ -14,13 +14,17 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class PatientBookingService {
-    private static final List<String> SLOTS = List.of("07:00","08:00","09:00","10:00","11:00","13:00","14:00","15:00","16:00");
     private final PatientBookingRepository bookings;
     private final AppointmentAvailability availability;
 
     public PatientBookingService(PatientBookingRepository bookings, AppointmentAvailability availability) {
         this.bookings = bookings;
         this.availability = availability;
+    }
+
+    @Transactional(readOnly = true)
+    public List<AppointmentAvailability.TimeOption> slots(int doctor, LocalDate date) {
+        return bookings.isDoctor(doctor) ? availability.options(doctor, date) : List.of();
     }
 
     public BookingPage page(int owner, Integer department, Integer doctorId) {
@@ -43,7 +47,7 @@ public class PatientBookingService {
     public void book(int owner, BookingRequest request) {
         LocalDate day = LocalDate.parse(request.appDate());
         String slot = request.timeSlot();
-        if (slot == null || !SLOTS.contains(slot))
+        if (slot == null || slot.isBlank())
             throw new IllegalArgumentException("Vui lòng chọn khung giờ khám còn hiệu lực.");
         int doctor = Integer.parseInt(request.doctorId());
         var valid = bookings.lockDoctor(doctor);
@@ -101,6 +105,7 @@ public class PatientBookingService {
         String phone = field(request.patient().phone(), 15);
         if (name == null || phone == null)
             throw new IllegalArgumentException("Vui lòng nhập họ tên và số điện thoại người thân.");
+        phone = InputRules.phone(phone);
         if (id != null) {
             bookings.updateRelative(owner, id, name, phone, details);
             return id;

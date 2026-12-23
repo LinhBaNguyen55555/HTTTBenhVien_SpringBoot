@@ -41,6 +41,9 @@ public class DoctorScheduleService {
         } catch (NumberFormatException|java.time.format.DateTimeParseException ex) {
             throw new IllegalArgumentException("Vui lòng kiểm tra bác sĩ, ngày làm việc và giới hạn số ca khám.");
         }
+        boolean past = date.isBefore(LocalDate.now());
+        if (past && id == null)
+            throw new IllegalArgumentException("Không thể tạo ca trực cho ngày đã qua.");
         String shift=form.shiftType(),notes=form.notes();
         if (!Set.of("Sáng","Chiều","Tối").contains(shift) || capacity<1 || (notes!=null && notes.length()>255))
             throw new IllegalArgumentException("Vui lòng kiểm tra ca trực, giới hạn số ca khám và ghi chú.");
@@ -49,8 +52,11 @@ public class DoctorScheduleService {
         if (id != null) {
             if (repository.lock(id).isEmpty()) throw DoctorVisitService.missing();
             var existing = get(id);
-            if (existing.booked() > 0 && (doctor != existing.DoctorID()
-                    || !date.toString().equals(existing.WorkDate()) || !shift.equals(existing.ShiftType())))
+            boolean moved = doctor != existing.DoctorID() || !date.toString().equals(existing.WorkDate())
+                    || !shift.equals(existing.ShiftType());
+            if (past && moved)
+                throw new IllegalArgumentException("Không thể chuyển ca trực sang ngày đã qua.");
+            if (existing.booked() > 0 && moved)
                 throw new IllegalArgumentException("Ca đã có lịch hẹn, không thể thay đổi bác sĩ, ngày hoặc buổi trực.");
             if (capacity < existing.booked())
                 throw new IllegalArgumentException("Giới hạn không được thấp hơn số lịch hẹn đang có.");

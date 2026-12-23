@@ -220,14 +220,6 @@
                                                         <i class="fas fa-check mr-1"></i> Xác nhận
                                                     </button>
                                                 </form>
-                                                <form th:action="@{/Admin/ReceptionWorkspace/CancelAppointment}" method="post" class="d-inline" onsubmit="return confirmCancel(this);">
-                                                    
-                                                    <input type="hidden" name="id" th:value="${item.AppID}" />
-                                                    <input type="hidden" name="reason" value="" class="cancel-reason-input" />
-                                                    <button type="submit" class="btn btn-sm btn-outline-danger shadow-sm ml-1" title="Hủy lịch">
-                                                        <i class="fas fa-times"></i> Hủy
-                                                    </button>
-                                                </form>
                                             </th:block>
                                             <th:block th:if="${item.state == 'confirmed'}">
                                                 <button type="button" class="btn btn-sm btn-warm shadow-sm font-weight-bold" th:data-id="${item.AppID}" th:data-name="${item.FullName}" onclick="openCheckInModal(this.dataset.id,this.dataset.name)" title="Check-in & Chuyển phòng">
@@ -243,6 +235,16 @@
                                                         </button>
                                                     </form>
                                                 </th:block>
+                                            </th:block>
+
+                                            <th:block th:if="${item.state == 'pending' or (item.state == 'confirmed' and item.late != 1)}">
+                                                <form th:action="@{/Admin/ReceptionWorkspace/CancelAppointment}" method="post" class="d-inline" onsubmit="return confirmCancel(this);">
+                                                    <input type="hidden" name="id" th:value="${item.AppID}" />
+                                                    <input type="hidden" name="reason" value="" class="cancel-reason-input" />
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger shadow-sm ml-1" title="Hủy lịch">
+                                                        <i class="fas fa-times"></i> Hủy
+                                                    </button>
+                                                </form>
                                             </th:block>
                                         </td>
                                     </tr>

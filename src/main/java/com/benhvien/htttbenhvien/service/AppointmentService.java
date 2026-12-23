@@ -15,8 +15,22 @@ import org.springframework.transaction.annotation.Transactional;
 public class AppointmentService {
     static final Set<String> PENDING = Set.of("Pending","Chờ xác nhận","New","Mới","Đang chờ","ChoXacNhan");
     static final Set<String> CANCELLED = Set.of("Cancelled","Canceled","Huy","DaHuy","Đã hủy");
+    private static final Map<String,Set<String>> STATUS_GROUPS = Map.of(
+            "New", PENDING,
+            "Confirmed", Set.of("Confirmed","DaXacNhan","Đã xác nhận","Xác nhận"),
+            "CheckedIn", Set.of("CheckedIn","Đã tiếp nhận"),
+            "Completed", Set.of("Completed","Hoàn thành","Đã hoàn thành"),
+            "Cancelled", CANCELLED);
+
+    public static String statusKey(String status) {
+        if (status == null) return "";
+        for (var group : STATUS_GROUPS.entrySet())
+            if (group.getValue().contains(status)) return group.getKey();
+        return status;
+    }
+
     private final AppointmentRepository appointments;
-    private static final Map<String,List<String>> SLOTS=Map.of(
+    static final Map<String,List<String>> SLOTS=Map.of(
             "Sáng",List.of("07:30","08:00","08:30","09:00","09:30","10:00","10:30","11:00"),
             "Chiều",List.of("13:30","14:00","14:30","15:00","15:30","16:00","16:30","17:00"),
             "Tối",List.of("18:00","18:30","19:00","19:30","20:00","20:30"));
@@ -35,10 +49,12 @@ public class AppointmentService {
     }
 
     public List<AppointmentRow> list(String search,String status,HospitalPrincipal user) {
-        return appointments.list(search, status, scope(user)).stream()
+        String key = statusKey(status);
+        Set<String> states = key.isBlank() ? Set.of() : STATUS_GROUPS.getOrDefault(key, Set.of(key));
+        return appointments.list(search, states, scope(user)).stream()
                     .map(a -> new AppointmentRow(a.AppId(), a.PatientId(), a.DoctorID(), a.patientName(), a.Phone(),
                             a.doctorName(), a.Specialty(), PublicDirectory.avatarPath(a.AvatarUrl()), a.date(),
-                            a.TimeSlot(), a.Reason(), a.Status())).toList();
+                            a.TimeSlot(), a.Reason(), statusKey(a.Status()))).toList();
     }
 
     public AppointmentDetails get(int id,HospitalPrincipal user) {
@@ -63,6 +79,14 @@ public class AppointmentService {
         var old = id == null ? new Current(null, null, null, null) : lock(id, user);
         String which = form.scheduleId(), slot = form.timeSlot(), status = form.status();
         String reason = form.reason(), notes = form.notes();
+        if (id != null && "Cancelled".equals(status)) {
+            // Hủy trên chính lịch đã khóa, kể cả lịch web cũ chưa được gắn mã ca.
+            if (!Set.of("New","Confirmed","Cancelled").contains(statusKey(old.Status())))
+                throw new IllegalArgumentException("Không thể hủy lịch đã tiếp nhận hoặc hoàn thành.");
+            if (notes.length()>255) throw new IllegalArgumentException("Ghi chú không được vượt quá 255 ký tự.");
+            appointments.cancel(id, notes);
+            return;
+        }
         if (reason.isBlank() || reason.length()>255) throw new IllegalArgumentException("Vui lòng nhập lý do khám (tối đa 255 ký tự).");
         if (!Set.of("New","Confirmed","Completed","Cancelled").contains(status) && !Objects.equals(status,old.Status()))
             throw new IllegalArgumentException("Trạng thái lịch hẹn không hợp lệ.");

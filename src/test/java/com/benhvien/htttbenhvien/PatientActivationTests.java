@@ -48,9 +48,51 @@ class PatientActivationTests {
         owner=number("INSERT dbo.Patients(FullName,DOB,Gender) OUTPUT inserted.PatientID VALUES(N'Người đặt hộ','19800101',1)");
         patient=number("INSERT dbo.Patients(FullName,Phone,DOB,Gender,CreatedByPatientId) OUTPUT inserted.PatientID VALUES(?,?,'20010101',0,?)",name,phone,owner);
     }
-    private MockHttpServletRequestBuilder register(String label,String tel) {
+    private MockHttpServletRequestBuilder registrationForm(String label,String tel) {
         return post(REGISTER).with(csrf()).param("FullName",label).param("PhoneNumber",tel)
                 .param("Password",password).param("ConfirmPassword",password);
+    }
+    private MockHttpServletRequestBuilder register(String label,String tel) {
+        return registrationForm(label,tel).param("Dob","2001-01-01").param("Gender","false");
+    }
+
+    @Test void newAccountsPersistBirthDateAndGender() throws Exception {
+        mvc.perform(get(REGISTER)).andExpect(content().string(containsString("max=\""+LocalDate.now()+"\"")))
+                .andExpect(content().string(containsString("name=\"Gender\"")));
+        for (boolean male : new boolean[]{true,false}) {
+            String tel=(male?"07":"08")+phone.substring(2);
+            mvc.perform(registrationForm(name,tel).param("Dob","1996-02-29").param("Gender",Boolean.toString(male)))
+                    .andExpect(redirectedUrl("/Account/Login"));
+            assertThat(number("""
+                    SELECT COUNT(*) FROM dbo.Patients p JOIN dbo.PatientAccounts a ON a.PatientId=p.PatientID
+                    WHERE a.PhoneNumber=? AND p.DOB='19960229' AND p.Gender=?
+                    """,tel,male)).isOne();
+        }
+    }
+
+    @Test void registrationRejectsMissingInvalidAndFutureDemographics() throws Exception {
+        String tel="08"+phone.substring(2);
+        mvc.perform(registrationForm(name,tel)).andExpect(model().attributeExists("fieldErrors"))
+                .andExpect(content().string(containsString("Vui lòng chọn giới tính")))
+                .andExpect(content().string(containsString("Vui lòng nhập ngày sinh")));
+        for (String bad : new String[]{"1995-02-29",LocalDate.now().plusDays(1).toString()})
+            mvc.perform(registrationForm(name,tel).param("Dob",bad).param("Gender","false"))
+                    .andExpect(model().attribute("gender","false")).andExpect(model().attributeExists("fieldErrors"));
+        mvc.perform(registrationForm(name,tel).param("Dob","1996-02-29").param("Gender","unknown"))
+                .andExpect(model().attribute("dob","1996-02-29"))
+                .andExpect(content().string(containsString("Vui lòng chọn giới tính")));
+        assertThat(number("SELECT COUNT(*) FROM dbo.Patients WHERE Phone=?",tel)).isZero();
+        assertThat(number("SELECT COUNT(*) FROM dbo.PatientAccounts WHERE PhoneNumber=?",tel)).isZero();
+    }
+
+    @Test void activationCannotOverwriteAnExistingDateOrGender() throws Exception {
+        String code=issue();
+        for (String[] values : new String[][]{{"2001-01-02","false"},{"2001-01-01","true"}})
+            mvc.perform(registrationForm(name,phone).param("Dob",values[0]).param("Gender",values[1])
+                    .param("ActivationCode",code)).andExpect(model().attributeExists("formError"));
+        unchanged();
+        assertThat(number("SELECT COUNT(*) FROM dbo.Patients WHERE PatientID=? AND DOB='20010101' AND Gender=0",patient)).isOne();
+        mvc.perform(register(name,phone).param("ActivationCode",code)).andExpect(redirectedUrl("/Account/Login"));
     }
     private String issue() throws Exception {
         var result=mvc.perform(post(ISSUE+patient).with(as(Workspace.RECEPTION)).with(csrf()).param("verified","true"))

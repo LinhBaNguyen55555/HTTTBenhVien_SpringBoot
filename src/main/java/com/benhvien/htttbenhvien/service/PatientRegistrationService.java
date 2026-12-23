@@ -1,12 +1,15 @@
 package com.benhvien.htttbenhvien.service;
 
 import com.benhvien.htttbenhvien.dto.request.RegistrationRequest;
+import com.benhvien.htttbenhvien.validation.InputRules;
 import com.benhvien.htttbenhvien.repository.PatientRegistrationRepository.Profile;
 import com.benhvien.htttbenhvien.repository.PatientRegistrationRepository;
 import com.benhvien.htttbenhvien.security.HospitalAuthenticationProvider;
 import com.benhvien.htttbenhvien.security.HospitalPrincipal;
 import com.benhvien.htttbenhvien.security.Workspace;
 import java.text.Normalizer;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -30,7 +33,7 @@ public class PatientRegistrationService {
         if (name.isBlank()) errors.put("FullName","Vui lòng nhập họ tên");
         else if (name.length() > 100) errors.put("FullName","Họ tên không được vượt quá 100 ký tự.");
         if (phone.isBlank()) errors.put("PhoneNumber","Vui lòng nhập số điện thoại");
-        else if (phone.length() > 15 || !phone.matches("[+]?[0-9]{8,15}")) errors.put("PhoneNumber","Số điện thoại không hợp lệ");
+        else if (!InputRules.validPhone(phone)) errors.put("PhoneNumber","Số điện thoại không hợp lệ");
         if (password.isBlank()) errors.put("Password","Vui lòng nhập mật khẩu");
         else if (password.length() < 6 || password.length() > 100) errors.put("Password","Mật khẩu phải có từ 6 đến 100 ký tự");
         if (!password.equals(confirmation)) errors.put("ConfirmPassword","Mật khẩu xác nhận không khớp");
@@ -54,7 +57,7 @@ public class PatientRegistrationService {
     }
 
     private static String identity(Profile profile) {
-        return String.join("\0", normalizedName(profile.name()), profile.phone(), String.valueOf(profile.dob()),
+        return String.join("\0", normalizedName(profile.name()), profile.phone(), String.valueOf(profile.dob()), String.valueOf(profile.gender()),
                 String.valueOf(profile.citizenId()), String.valueOf(profile.owner()));
     }
 
@@ -85,7 +88,7 @@ public class PatientRegistrationService {
         if (!verified) throw new IllegalArgumentException("Cần đối chiếu giấy tờ tùy thân và số điện thoại trước khi cấp mã.");
         var phone=patients.phone(id).orElseThrow(DoctorVisitService::missing)
                 .replaceAll("[ .-]","");
-        if (!phone.matches("[+]?[0-9]{8,15}") || phone.length()>15)
+        if (!InputRules.validPhone(phone))
             throw new IllegalArgumentException("Vui lòng kiểm tra số điện thoại trong hồ sơ.");
         var profile=lookup(phone);
         if (profile==null || profile.id()!=id) throw new IllegalArgumentException(REVIEW);
@@ -100,15 +103,32 @@ public class PatientRegistrationService {
         String confirmation = request.confirmation();
         String code = request.activationCode();
         var errors=validationErrors(name,phone,password,confirmation);
+        LocalDate dob = null;
+        try {
+            dob = InputRules.birthDate(LocalDate.parse(request.dob()));
+            if (dob.getYear() < 1) errors.put("Dob","Vui lòng nhập ngày sinh hợp lệ.");
+        } catch (DateTimeParseException ex) {
+            errors.put("Dob","Vui lòng nhập ngày sinh hợp lệ.");
+        } catch (IllegalArgumentException ex) {
+            errors.put("Dob",ex.getMessage());
+        }
+        if (!"true".equals(request.gender()) && !"false".equals(request.gender()))
+            errors.put("Gender","Vui lòng chọn giới tính.");
         if (!errors.isEmpty()) throw new InvalidRegistration(errors);
+        boolean gender = Boolean.parseBoolean(request.gender());
         Profile profile=lookup(phone);
         int id;
         if (profile==null) {
             if (code!=null) throw new IllegalArgumentException(REVIEW);
-            id=patients.insertPatient(name.strip(), phone, "BN"+UUID.randomUUID().toString().replace("-",""));
+            id=patients.insertPatient(name.strip(), phone, "BN"+UUID.randomUUID().toString().replace("-",""), dob, gender);
         } else {
             if (!normalizedName(profile.name()).equals(normalizedName(name)))
                 throw new IllegalArgumentException(REVIEW);
+            if (!dob.equals(profile.dob()) || gender != profile.gender()) {
+                String message = "Thông tin chưa khớp với hồ sơ. Vui lòng kiểm tra ngày sinh, giới tính hoặc liên hệ quầy tiếp đón.";
+                if (code != null) throw new VerificationRequired(message);
+                throw new IllegalArgumentException(message);
+            }
             if (code==null || code.isBlank()) throw new VerificationRequired(
                     "Bạn đã có hồ sơ. Hãy mang giấy tờ tùy thân đến quầy tiếp đón để nhận mã kích hoạt, sau đó nhập mã bên dưới.");
             if (!codes.consume(profile.id(),identity(profile),code))

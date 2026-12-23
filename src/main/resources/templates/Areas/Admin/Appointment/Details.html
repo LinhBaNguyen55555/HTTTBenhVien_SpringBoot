@@ -30,12 +30,13 @@
                 
                 <div class="detail-body">
                     <div class="text-center mb-4">
-                        <th:block th:switch="${row.Status}">
+                        <th:block th:switch="${statusKey}">
 <span th:case="'New'" class="badge badge-info badge-status text-white" style="background-color: #4facfe;"><i class="fas fa-star mr-2"></i>Trạng thái: Mới đặt</span>
 <span th:case="'Confirmed'" class="badge badge-primary badge-status text-white" style="background-color: #11998e;"><i class="fas fa-check mr-2"></i>Trạng thái: Đã xác nhận</span>
 <span th:case="'Completed'" class="badge badge-success badge-status text-white" style="background-color: #28a745;"><i class="fas fa-check-double mr-2"></i>Trạng thái: Đã hoàn thành</span>
 <span th:case="'Cancelled'" class="badge badge-danger badge-status text-white" style="background-color: #eb3349;"><i class="fas fa-times mr-2"></i>Trạng thái: Đã hủy</span>
-<span th:case="*" class="badge badge-secondary badge-status">[[${row.Status}]]</span>
+<span th:case="'CheckedIn'" class="badge badge-info badge-status">Đã tiếp nhận</span>
+                            <span th:case="*" class="badge badge-secondary badge-status">[[${row.Status}]]</span>
 </th:block>
                     </div>
 

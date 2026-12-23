@@ -263,6 +263,7 @@ class LabWorkspaceTests {
                 .with(csrf()).param("verified","true")).andExpect(model().attributeExists("activationCode")).andReturn();
         String code=(String)receipt.getModelAndView().getModel().get("activationCode");
         mvc.perform(post("/Account/Register").with(csrf()).param("FullName",marker).param("PhoneNumber",phone)
+                .param("Dob","1992-03-04").param("Gender","true")
                 .param("Password",marker).param("ConfirmPassword",marker).param("ActivationCode",code))
                 .andExpect(redirectedUrl("/Account/Login"));
         mvc.perform(get(url).with(former)).andExpect(status().isNotFound());

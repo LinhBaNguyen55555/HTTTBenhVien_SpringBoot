@@ -1,5 +1,6 @@
 package com.benhvien.htttbenhvien.repository;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -11,7 +12,7 @@ import org.springframework.stereotype.Repository;
 public class PatientRegistrationRepository {
     private final JdbcClient db;
 
-    public record Profile(int id, String name, String phone, String dob, String citizenId, Integer owner) {
+    public record Profile(int id, String name, String phone, LocalDate dob, boolean gender, String citizenId, Integer owner) {
         @Override public String toString() { return "Profile[redacted]"; }
     }
 
@@ -22,11 +23,11 @@ public class PatientRegistrationRepository {
 
     public List<Profile> lockProfiles(List<String> variants) {
         return db.sql("""
-                SELECT TOP (2) PatientID,FullName,Phone,DOB,CitizenID,CreatedByPatientId
+                SELECT TOP (2) PatientID,FullName,Phone,DOB,Gender,CitizenID,CreatedByPatientId
                 FROM dbo.Patients WITH (UPDLOCK,HOLDLOCK)
                 WHERE REPLACE(REPLACE(REPLACE(Phone,' ',''),'-',''),'.','') IN (:phones)
                 """).param("phones",variants).query((rs,n)->new Profile(rs.getInt("PatientID"),
-                    rs.getString("FullName"),rs.getString("Phone"),rs.getString("DOB"),
+                    rs.getString("FullName"),rs.getString("Phone"),rs.getObject("DOB",LocalDate.class),rs.getBoolean("Gender"),
                     rs.getString("CitizenID"),rs.getObject("CreatedByPatientId",Integer.class))).list();
     }
 
@@ -40,11 +41,12 @@ public class PatientRegistrationRepository {
                 .param(id).query(String.class).optional();
     }
 
-    public int insertPatient(String name, String phone, String code) {
+    public int insertPatient(String name, String phone, String code, LocalDate dob, boolean gender) {
         return db.sql("""
                     INSERT dbo.Patients(FullName,Phone,PatientCode,DOB,Gender) OUTPUT inserted.PatientID
-                    VALUES(:name,:phone,:code,'20000101',0)
+                    VALUES(:name,:phone,:code,:dob,:gender)
                     """).param("name",name).param("phone",phone).param("code",code)
+                    .param("dob",dob).param("gender",gender)
                     .query(Integer.class).single();
     }
 

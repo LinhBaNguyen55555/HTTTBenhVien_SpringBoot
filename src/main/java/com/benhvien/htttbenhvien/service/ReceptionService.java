@@ -13,7 +13,11 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 public class ReceptionService {
     private final ReceptionRepository repository;
-    public ReceptionService(ReceptionRepository repository) { this.repository=repository; }
+    private final AppointmentAvailability availability;
+    public ReceptionService(ReceptionRepository repository, AppointmentAvailability availability) {
+        this.repository=repository;
+        this.availability=availability;
+    }
 
     public ReceptionBoard dashboard(LocalDateTime now) {
         LocalDate today=now.toLocalDate(), tomorrow=today.plusDays(1);
@@ -38,13 +42,25 @@ public class ReceptionService {
         return doctors.isEmpty()?repository.doctors():doctors;
     }
 
-    public int confirmAll() {
-        return repository.confirmAll(LocalDate.now());
+    public record Confirmation(int confirmed, int skipped) {}
+
+    private boolean confirmPending(ReceptionRepository.PendingVisit visit) {
+        return availability.canConfirm(visit.doctor(), visit.day().toLocalDate(), visit.slot(), visit.schedule())
+                && repository.confirm(visit.id()) == 1;
+    }
+
+    public Confirmation confirmAll() {
+        var pending = repository.pending(null, LocalDate.now());
+        int confirmed = 0;
+        for (var visit : pending) if (confirmPending(visit)) confirmed++;
+        return new Confirmation(confirmed, pending.size() - confirmed);
     }
 
     public void confirm(int id) {
-        if (repository.confirm(id)==0)
-            throw new IllegalArgumentException("Lịch hẹn không còn chờ xác nhận.");
+        var pending = repository.pending(id, LocalDate.now());
+        if (pending.isEmpty()) throw new IllegalArgumentException("Lịch hẹn đã qua ngày hoặc không còn chờ xác nhận.");
+        if (!confirmPending(pending.getFirst()))
+            throw new IllegalArgumentException("Không thể xác nhận vì ca trực đã đóng hoặc giờ hẹn không còn phù hợp.");
     }
 
     public void cancel(int id,String reason) {
@@ -59,7 +75,7 @@ public class ReceptionService {
     public void checkIn(int id,int doctor) {
         requireDoctor(doctor);
         int recorded=repository.checkIn(id, doctor);
-        if(recorded==0) throw new IllegalArgumentException("Lịch hẹn đã được tiếp nhận hoặc chưa được xác nhận.");
+        if(recorded==0) throw new IllegalArgumentException("Chỉ tiếp nhận lịch hẹn hôm nay đã xác nhận và chưa tiếp nhận.");
         repository.markArrived(id);
     }
 
@@ -67,6 +83,7 @@ public class ReceptionService {
         String name = request.name(), phone = request.phone();
         int doctor = request.doctor();
         if (name.isEmpty() || phone.isEmpty()) throw new IllegalArgumentException("Vui lòng nhập họ tên và số điện thoại.");
+        phone = InputRules.phone(phone);
         InputRules.birthDate(request.dob());
         String email = InputRules.optionalEmail(request.email());
         requireDoctor(doctor);

@@ -28,7 +28,7 @@ public class AppointmentController {
         for(var row:rows) counts.merge(Objects.toString(row.Status(),""),1,Integer::sum);
         model.addAttribute("rows",rows);
         model.addAttribute("counts",counts);
-        model.addAttribute("statusFilter",statusFilter);
+        model.addAttribute("statusFilter",AppointmentService.statusKey(statusFilter));
         model.addAttribute("searchString",searchString);
         return VIEWS+"Index";
     }
@@ -57,6 +57,7 @@ public class AppointmentController {
         if (key==null) throw DoctorVisitService.missing();
         var row=visits.get(key,user);
         model.addAttribute("row",row);
+        model.addAttribute("statusKey",AppointmentService.statusKey(row.Status()));
         if ("Edit".equals(page)) options(model, visits.options(true,row.ScheduleId(),user));
         return VIEWS+page;
     }
@@ -78,6 +79,7 @@ public class AppointmentController {
             Integer existing=edit?visits.get(id,user).ScheduleId():null;
             options(model, visits.options(edit,existing,user));
             model.addAttribute("row",row);
+            model.addAttribute("statusKey",AppointmentService.statusKey(form.get("Status")));
             model.addAttribute("error",ex instanceof IllegalArgumentException?ex.getMessage():"Vui lòng kiểm tra thông tin lịch hẹn.");
             return VIEWS+(edit?"Edit":"Create");
         }

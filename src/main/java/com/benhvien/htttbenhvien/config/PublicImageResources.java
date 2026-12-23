@@ -14,6 +14,20 @@ public class PublicImageResources implements WebMvcConfigurer {
         this.uploads=uploads.toAbsolutePath().normalize();
     }
 
+    public String doctorImage(String path) {
+        String prefix = "/assets/img/imagedoctor/";
+        if (path != null) {
+            if (path.startsWith("http://") || path.startsWith("https://")) return path;
+            if (path.startsWith(prefix)) {
+                Path root = uploads.resolve("imagedoctor");
+                Path file = root.resolve(path.substring(prefix.length())).normalize();
+                if (file.startsWith(root) && (java.nio.file.Files.isRegularFile(file)
+                        || new org.springframework.core.io.ClassPathResource("static" + path).exists())) return path;
+            }
+        }
+        return "/assets/his/patient-avatar.svg";
+    }
+
     @Override public void addResourceHandlers(ResourceHandlerRegistry registry) {
         for(String folder:java.util.List.of("imagedoctor","articles")) {
             String uri=uploads.resolve(folder).toUri().toASCIIString();

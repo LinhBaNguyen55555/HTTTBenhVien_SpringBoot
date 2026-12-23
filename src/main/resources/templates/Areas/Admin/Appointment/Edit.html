@@ -67,11 +67,12 @@
                         <div class="form-group mb-3">
                             <label for="Status" class="control-label font-weight-bold">Trạng thái</label>
                             <select name="Status" id="Status" class="form-control">
-<option th:if="${row['Status'] != null and !{'New','Confirmed','Completed','Cancelled'}.contains(row['Status'])}" th:value="${row['Status']}" th:text="${row['Status']}" selected></option>
-                                <option value="New" th:selected="${row['Status'] == 'New'}">Mới đặt</option>
-                                <option value="Confirmed" th:selected="${row['Status'] == 'Confirmed'}">Đã xác nhận</option>
-                                <option value="Completed" th:selected="${row['Status'] == 'Completed'}">Đã hoàn thành</option>
-                                <option value="Cancelled" th:selected="${row['Status'] == 'Cancelled'}">Đã hủy</option>
+                                <option th:if="${statusKey == 'CheckedIn'}" value="CheckedIn" selected>Đã tiếp nhận</option>
+                                <option th:if="${!#strings.isEmpty(statusKey) and !{'New','Confirmed','Completed','Cancelled','CheckedIn'}.contains(statusKey)}" th:value="${row['Status']}" th:text="${row['Status']}" selected></option>
+                                <option value="New" th:selected="${statusKey == 'New'}">Mới đặt</option>
+                                <option value="Confirmed" th:selected="${statusKey == 'Confirmed'}">Đã xác nhận</option>
+                                <option value="Completed" th:selected="${statusKey == 'Completed'}">Đã hoàn thành</option>
+                                <option value="Cancelled" th:selected="${statusKey == 'Cancelled'}">Đã hủy</option>
                             </select>
                             <span  class="text-danger"></span>
                         </div>
@@ -116,6 +117,14 @@
     <th:block th:replace="~{Areas/Admin/Shared/_ValidationScriptsPartial :: scripts}"></th:block>
 
 <th:block th:replace="~{Areas/Admin/Appointment/Create :: slotSelection}"/>
+<script>
+    $(function () {
+        // Khi hủy, chỉ gửi trạng thái và ghi chú, giữ nguyên thông tin lịch ban đầu.
+        $('#Status').on('change', function () {
+            $('#ScheduleIdSelect, #TimeSlotSelect, #PatientId, #Reason').prop('disabled', this.value === 'Cancelled');
+        }).trigger('change');
+    });
+</script>
 
 </th:block>
 </html>

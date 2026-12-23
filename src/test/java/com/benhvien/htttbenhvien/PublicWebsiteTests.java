@@ -302,6 +302,7 @@ class PublicWebsiteTests {
     @Test void registerBookAndReceiveScopedNotification() throws Exception {
         String phone="08"+String.format("%08d",Integer.toUnsignedLong(sample.hashCode())%100000000);
         mvc.perform(post("/Account/Register").with(csrf()).param("FullName",sample).param("PhoneNumber",phone)
+                .param("Dob","1995-01-01").param("Gender","true")
                 .param("Password",sample).param("ConfirmPassword",sample)).andExpect(redirectedUrl("/Account/Login"));
         int patient=db.queryForObject("SELECT PatientId FROM dbo.PatientAccounts WHERE PhoneNumber=?",Integer.class,phone);
         int clinical=db.queryForObject("INSERT dbo.DeptTypes(DeptTypeName) OUTPUT inserted.DeptTypeID VALUES(N'Lâm sàng')",Integer.class);
@@ -365,7 +366,14 @@ class PublicWebsiteTests {
         db.update("UPDATE dbo.Appointments SET Status='Pending' WHERE AppID=?",app);
         mvc.perform(get("/Admin/ReceptionWorkspace/Index").with(reception)).andExpect(status().isOk()).andExpect(content().string(containsString(phone)));
         mvc.perform(post("/Admin/ReceptionWorkspace/UpdateStatus").with(reception).with(csrf()).param("id",""+app).param("status","Confirmed")).andExpect(status().is3xxRedirection());
-        for(int i=0;i<2;i++) mvc.perform(post("/Admin/ReceptionWorkspace/CheckIn").with(reception).with(csrf()).param("appointmentId",""+app).param("doctorId",""+doctor)).andExpect(status().is3xxRedirection());
+        var checkIn = post("/Admin/ReceptionWorkspace/CheckIn").with(reception).with(csrf())
+                .param("appointmentId",""+app).param("doctorId",""+doctor);
+        // The online booking is two days ahead. Only accept it on the appointment date.
+        mvc.perform(checkIn).andExpect(flash().attributeExists("error"));
+        assertThat(db.queryForObject("SELECT COUNT(*) FROM dbo.MedicalRecords WHERE AppointmentID=?",Integer.class,app)).isZero();
+        db.update("UPDATE dbo.Appointments SET AppDate=CONVERT(date,GETDATE()) WHERE AppID=?",app);
+        mvc.perform(checkIn).andExpect(flash().attributeExists("success"));
+        mvc.perform(checkIn).andExpect(flash().attributeExists("error"));
         assertThat(db.queryForObject("SELECT COUNT(*) FROM dbo.MedicalRecords WHERE AppointmentID=?",Integer.class,app)).isOne();
         mvc.perform(post("/Admin/ReceptionWorkspace/WalkIn").with(reception).with(csrf())
                 .param("DateOfBirth","2010-02-01").param("FullName","Hồ sơ khác").param("Gender","Nữ")

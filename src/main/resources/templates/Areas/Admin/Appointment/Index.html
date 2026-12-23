@@ -131,8 +131,8 @@
                                     </td>
                                     <td>
                                         <th:block th:if="${item.DoctorID != null}">
-                                            <div class="d-flex align-items-center">
-                                                <img th:src="${item.avatar}" class="avatar-circle mr-2" style="width:30px; height:30px;" alt="Doctor">
+                                            <div class="d-flex align-items-center" th:with="doctorImage=${@publicImageResources.doctorImage(item.avatar)}">
+                                                <img th:src="${doctorImage}" class="avatar-circle mr-2" style="width:30px; height:30px;" alt="Doctor">
                                                 <div>
                                                     <strong class="text-info d-block">[[${item.doctorName}]]</strong>
                                                     <span class="text-muted" style="font-size: 0.75rem;">[[${item.Specialty}]]</span>

@@ -36,6 +36,11 @@ public class PatientBookingRepository {
                 """).query(BookingPage.Department.class).list();
     }
 
+    public boolean isDoctor(int doctor) {
+        return db.sql("SELECT EmpID FROM dbo.Employees WHERE EmpID=:id AND JobTitle LIKE N'%Bác sĩ%'")
+                .param("id", doctor).query(Integer.class).optional().isPresent();
+    }
+
     public Optional<Integer> lockDoctor(int doctor) {
         return db.sql("SELECT EmpID FROM dbo.Employees WITH (UPDLOCK,HOLDLOCK) WHERE EmpID=:id AND JobTitle LIKE N'%Bác sĩ%'")
                 .param("id",doctor).query(Integer.class).optional();

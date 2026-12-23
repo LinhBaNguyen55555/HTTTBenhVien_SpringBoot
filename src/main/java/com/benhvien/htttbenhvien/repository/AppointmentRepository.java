@@ -32,11 +32,12 @@ public class AppointmentRepository {
             FROM dbo.DoctorSchedules s WITH(UPDLOCK,HOLDLOCK)
             """.formatted(ScheduleSql.BOOKED);
 
-    public List<AppointmentDetails> list(String search, String status, int doctor) {
+    public List<AppointmentDetails> list(String search, Set<String> statuses, int doctor) {
         return db.sql(SELECT+"""
                 WHERE (:doc=0 OR a.DoctorID=:doc) AND (:s='' OR CHARINDEX(:s,p.FullName)>0 OR CHARINDEX(:s,e.FullName)>0)
-                AND (:status='' OR a.Status=:status) ORDER BY a.AppDate DESC,a.AppID DESC
-                """).param("doc",doctor).param("s",search).param("status",status).query(AppointmentDetails.class).list();
+                AND (:allStates=1 OR a.Status IN (:states)) ORDER BY a.AppDate DESC,a.AppID DESC
+                """).param("doc",doctor).param("s",search).param("allStates",statuses.isEmpty()?1:0)
+                .param("states",statuses.isEmpty()?Set.of(""):statuses).query(AppointmentDetails.class).list();
     }
 
     public Optional<AppointmentDetails> get(int id, int doctor) {
@@ -70,6 +71,23 @@ public class AppointmentRepository {
     public Optional<Schedule> lockSchedule(String which, int doctor) {
         return db.sql(LOCK_SCHEDULE + " WHERE s.ScheduleID=TRY_CONVERT(int,:id) AND (:doc=0 OR s.DoctorID=:doc)")
                 .param("id",which).param("doc",doctor).query(Schedule.class).optional();
+    }
+
+    public List<Schedule> day(int doctor, LocalDate day) {
+        return db.sql("""
+                SELECT s.ScheduleID,s.WorkDate,s.DoctorID,s.ShiftType,s.IsAvailable,s.MaxAppointments,
+                       %s booked
+                FROM dbo.DoctorSchedules s WHERE s.DoctorID=? AND s.WorkDate=?
+                """.formatted(ScheduleSql.BOOKED)).param(doctor).param(day).query(Schedule.class).list();
+    }
+
+    public Set<String> fullSlots(int doctor, LocalDate day, Set<String> cancelled) {
+        return new HashSet<>(db.sql("""
+                SELECT TimeSlot FROM dbo.Appointments WHERE DoctorID=:doctor
+                  AND AppDate>=:day AND AppDate<:tomorrow AND (Status IS NULL OR Status NOT IN (:cancelled))
+                GROUP BY TimeSlot HAVING COUNT(*)>=15
+                """).param("doctor", doctor).param("day",day).param("tomorrow",day.plusDays(1))
+                .param("cancelled",cancelled).query(String.class).list());
     }
 
     public List<Schedule> lockDay(int doctor, LocalDate day) {
@@ -116,6 +134,11 @@ public class AppointmentRepository {
                 .param("day",schedule.WorkDate()).param("slot",slot).param("reason",reason).param("status",status).param("notes",notes);
         if(id!=null) q=q.param("id",id);
         q.update();
+    }
+
+    public void cancel(int id, String notes) {
+        db.sql("UPDATE dbo.Appointments SET Status='Cancelled',Notes=COALESCE(NULLIF(?,''),Notes) WHERE AppID=?")
+                .param(notes).param(id).update();
     }
 
     public void delete(int id) {

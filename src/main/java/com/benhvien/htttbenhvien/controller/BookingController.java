@@ -2,8 +2,10 @@ package com.benhvien.htttbenhvien.controller;
 
 import com.benhvien.htttbenhvien.dto.request.BookingRequest;
 import com.benhvien.htttbenhvien.security.HospitalPrincipal;
+import com.benhvien.htttbenhvien.service.AppointmentAvailability.TimeOption;
 import com.benhvien.htttbenhvien.service.PatientBookingService;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Map;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -29,6 +31,12 @@ public class BookingController {
         model.addAttribute("selectedDoctor", page.selectedDoctor());
         model.addAttribute("today",LocalDate.now());
         return "Booking/Index";
+    }
+
+    @GetMapping("/Booking/GetTimeSlots")
+    @ResponseBody
+    List<TimeOption> slots(@RequestParam int doctorId, @RequestParam LocalDate date) {
+        return bookings.slots(doctorId, date);
     }
 
     @PostMapping("/Booking/Index")

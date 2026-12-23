@@ -26,6 +26,27 @@
                 <label for="PhoneNumber">Số điện thoại</label>
                 <span class="text-danger small" th:if="${fieldErrors != null}" th:text="${fieldErrors['PhoneNumber']}"></span>
             </div>
+            <div class="row gx-3">
+                <div class="col-md-6">
+                    <div class="form-floating mb-3">
+                        <input id="Dob" name="Dob" type="date" class="form-control" autocomplete="bday"
+                               th:value="${dob}" th:max="${today}" required />
+                        <label for="Dob">Ngày sinh</label>
+                        <span class="text-danger small" th:if="${fieldErrors != null}" th:text="${fieldErrors['Dob']}"></span>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-floating mb-3">
+                        <select id="Gender" name="Gender" class="form-select" required>
+                            <option value="">Chọn giới tính</option>
+                            <option value="true" th:selected="${gender == 'true'}">Nam</option>
+                            <option value="false" th:selected="${gender == 'false'}">Nữ</option>
+                        </select>
+                        <label for="Gender">Giới tính</label>
+                        <span class="text-danger small" th:if="${fieldErrors != null}" th:text="${fieldErrors['Gender']}"></span>
+                    </div>
+                </div>
+            </div>
             <div th:if="${needsCode}" class="form-floating mb-3">
                 <input id="ActivationCode" name="ActivationCode" type="text" autocomplete="one-time-code"
                        maxlength="12" class="form-control" placeholder="Mã kích hoạt" aria-describedby="codeHelp" required />

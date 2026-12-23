@@ -35,6 +35,9 @@ public class DoctorScheduleController {
         return VIEWS+"Personal";
     }
 
+    @ModelAttribute("today")
+    LocalDate today() { return LocalDate.now(); }
+
     @GetMapping("/Create")
     String create(Model model) {
         model.addAttribute("row",Map.of("WorkDate",LocalDate.now().plusDays(1),"MaxAppointments",20,"IsAvailable",true));
@@ -46,7 +49,9 @@ public class DoctorScheduleController {
     String page(@PathVariable String page,@PathVariable(required=false) Integer scheduleId,@RequestParam(required=false) Integer id,Model model) {
         Integer key=scheduleId==null?id:scheduleId;
         if(key==null) throw DoctorVisitService.missing();
-        model.addAttribute("row",schedules.get(key));
+        var row=schedules.get(key);
+        model.addAttribute("row",row);
+        model.addAttribute("historical",LocalDate.parse(row.WorkDate()).isBefore(today()));
         if(page.equals("Edit")) model.addAttribute("doctors",schedules.doctors());
         return VIEWS+page;
     }
@@ -68,6 +73,7 @@ public class DoctorScheduleController {
             row.put("IsAvailable",request.available());
             row.put("ScheduleId",id);
             model.addAttribute("row",row);
+            if (edit) model.addAttribute("historical",LocalDate.parse(schedules.get(id).WorkDate()).isBefore(today()));
             model.addAttribute("error",ex.getMessage());
             model.addAttribute("doctors",schedules.doctors());
             return VIEWS+(edit?"Edit":"Create");

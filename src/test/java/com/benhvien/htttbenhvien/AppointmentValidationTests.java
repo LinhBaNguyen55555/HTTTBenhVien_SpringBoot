@@ -100,7 +100,8 @@ class AppointmentValidationTests {
         mvc.perform(online("08:00").param("ScheduleId",""+afternoon)).andExpect(model().attributeExists("formError"));
         mvc.perform(online("13:00").param("ScheduleId",""+morning)).andExpect(model().attributeExists("formError"));
         assertThat(visits()).isZero();
-        mvc.perform(online("13:00")).andExpect(redirectedUrl("/Booking/Index"));
+        mvc.perform(online("13:00")).andExpect(model().attributeExists("formError"));
+        mvc.perform(online("13:30")).andExpect(redirectedUrl("/Booking/Index"));
         assertThat(number("SELECT ScheduleID FROM dbo.Appointments WHERE PatientID=?",patient)).isEqualTo(afternoon);
     }
 
@@ -220,6 +221,87 @@ class AppointmentValidationTests {
         mvc.perform(online("08:00").param("Patient.Email","a@@example.org"))
                 .andExpect(model().attribute("formError",containsString("email")));
         assertThat(visits()).isZero();
+    }
+
+    @Test
+    void portalHidesUnknownDoctorsAndFullShiftsUntilCancelled() throws Exception {
+        mvc.perform(get("/Booking/GetTimeSlots").with(as(Workspace.PATIENT))
+                        .param("doctorId","-1").param("date",day.toString()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+        int morning = shift("Sáng",true,1);
+        mvc.perform(online("08:30")).andExpect(redirectedUrl("/Booking/Index"));
+        var slots = get("/Booking/GetTimeSlots").with(as(Workspace.PATIENT))
+                .param("doctorId",""+doctor).param("date",day.toString());
+        mvc.perform(slots).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+        int id = number("SELECT AppID FROM Appointments WHERE ScheduleID=?",morning);
+        mvc.perform(post("/Admin/ReceptionWorkspace/CancelAppointment").with(as(Workspace.RECEPTION)).with(csrf())
+                        .param("id",""+id).param("reason","Đổi lịch"))
+                .andExpect(flash().attributeExists("success"));
+        mvc.perform(slots).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(8));
+    }
+
+    @Test
+    void portalUsesPublishedHalfHoursIncludingEvenings() throws Exception {
+        shift("Sáng", true, 3);
+        shift("Chiều", false, 3);
+        int evening = shift("Tối", true, 3);
+        mvc.perform(get("/Booking/GetTimeSlots").with(as(Workspace.PATIENT))
+                        .param("doctorId", "" + doctor).param("date", day.toString()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(14))
+                .andExpect(jsonPath("$[0].value").value("07:30"))
+                .andExpect(jsonPath("$[8].scheduleId").value(evening))
+                .andExpect(jsonPath("$[13].value").value("20:30"));
+        mvc.perform(online("07:00")).andExpect(model().attributeExists("formError"));
+        mvc.perform(online("18:30")).andExpect(redirectedUrl("/Booking/Index"));
+        assertThat(number("SELECT ScheduleID FROM dbo.Appointments WHERE PatientID=?",patient)).isEqualTo(evening);
+    }
+
+    @Test
+    void closedShiftBlocksConfirmationAndFutureVisitCannotCheckIn() throws Exception {
+        String desk="/Admin/ReceptionWorkspace/";
+        int morning=shift("Sáng",true,5);
+        shift("Chiều",true,5);
+        mvc.perform(online("08:00")).andExpect(redirectedUrl("/Booking/Index"));
+        mvc.perform(online("14:00")).andExpect(redirectedUrl("/Booking/Index"));
+        int am=number("SELECT AppID FROM Appointments WHERE PatientID=? AND ScheduleID=?",patient,morning);
+        int pm=number("SELECT AppID FROM Appointments WHERE PatientID=? AND TimeSlot='14:00'",patient);
+        db.update("UPDATE DoctorSchedules SET IsAvailable=0 WHERE ScheduleID=?",morning);
+        mvc.perform(post(desk+"UpdateStatus").with(as(Workspace.RECEPTION)).with(csrf())
+                .param("id",""+am).param("status","Confirmed")).andExpect(flash().attributeExists("error"));
+        mvc.perform(staff("Edit/"+am,patient,morning,"08:00","Confirmed")).andExpect(model().attributeExists("error"));
+        mvc.perform(post(desk+"AutoConfirmAll").with(as(Workspace.RECEPTION)).with(csrf()))
+                .andExpect(flash().attributeExists("success"));
+        assertThat(number("SELECT COUNT(*) FROM Appointments WHERE AppID=? AND Status='ChoXacNhan'",am)).isOne();
+        db.update("INSERT dbo.DoctorSchedules(DoctorID,WorkDate,ShiftType,IsAvailable) VALUES(?,?,N'Sáng',1)",doctor,LocalDate.now());
+        mvc.perform(post(desk+"CheckIn").with(as(Workspace.RECEPTION)).with(csrf())
+                .param("appointmentId",""+pm).param("doctorId",""+doctor)).andExpect(flash().attributeExists("error"));
+        assertThat(number("SELECT COUNT(*) FROM MedicalRecords WHERE AppointmentID=?",pm)).isZero();
+        assertThat(number("SELECT COUNT(*) FROM Appointments WHERE AppID=? AND Status='Confirmed'",pm)).isOne();
+    }
+
+    @Test
+    void webVisitAppearsAsNewAndCanBeCancelledWithoutAssigningShift() throws Exception {
+        mvc.perform(online("08:00")).andExpect(redirectedUrl("/Booking/Index"));
+        int app=number("SELECT AppID FROM Appointments WHERE PatientID=?",patient);
+        mvc.perform(get("/Admin/Appointment/Index").with(as(Workspace.RECEPTION))
+                        .param("searchString",tag).param("statusFilter","New"))
+                .andExpect(status().isOk()).andExpect(content().string(containsString("08:00")))
+                .andExpect(model().attribute("counts", java.util.Map.of("New",1)));
+        mvc.perform(post("/Admin/Appointment/Edit/"+app).with(as(Workspace.RECEPTION)).with(csrf())
+                .param("Status","Cancelled")).andExpect(flash().attributeExists("success"));
+        assertThat(number("SELECT COUNT(*) FROM Appointments WHERE AppID=? AND ScheduleID IS NULL AND Status='Cancelled'",app)).isOne();
+    }
+
+    @Test
+    void rejectShortNumbersBeforeCreatingPatients() throws Exception {
+        mvc.perform(post("/Admin/ReceptionWorkspace/WalkIn").with(as(Workspace.RECEPTION)).with(csrf())
+                .param("FullName",tag+" short").param("PhoneNumber","12345").param("DoctorId",""+doctor)
+                .param("Gender","Nam").param("DateOfBirth","2000-01-01"))
+                .andExpect(flash().attribute("error",containsString("điện thoại")));
+        mvc.perform(online("08:00").param("BookingType","relative").param("Patient.FullName",tag+" short")
+                .param("Patient.Phone","123").param("Patient.Dob","2000-01-01"))
+                .andExpect(model().attribute("formError",containsString("điện thoại")));
+        assertThat(number("SELECT COUNT(*) FROM Patients WHERE FullName=?",tag+" short")).isZero();
     }
 
     @Test
